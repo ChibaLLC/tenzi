@@ -379,7 +379,9 @@ export function accountFor(a: DestinationAccess): Destination[] {
   })
   return [
     s('profile', 'Profile', 'i-lucide-user', 'name username email avatar picture time zone'),
-    ...(a.internal ? [s('appearance', 'Appearance', 'i-lucide-palette', 'phone bottom tabs mobile navigation trial')] : []),
+    ...(a.internal
+      ? [s('appearance', 'Appearance', 'i-lucide-palette', 'phone bottom tabs mobile navigation trial')]
+      : []),
     s('notifications', 'Notification preferences', 'i-lucide-bell', 'push email reminders'),
     ...(a.internal ? [s('paging', 'Personal paging', 'i-lucide-siren', 'telegram ntfy phone on-call')] : []),
     s('security', 'Two-factor sign-in', 'i-lucide-shield', '2fa passkeys recovery codes authenticator'),
