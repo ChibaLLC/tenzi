@@ -11,9 +11,19 @@ where you're signed in and sign other devices out.
   **Notification preferences**, **Personal paging** (the team) and **Two-factor sign-in**. You can also press
   `Ctrl+K` and type a section's name, such as `two-factor` or `devices`.
 
-The page lists its sections on the side (at the top, as a menu, on a phone): **Profile**, **Notifications**,
+The page lists its sections on the side (at the top, as a menu, on a phone): **Profile**, **Appearance** (the team), **Notifications**,
 **Paging** (the team), **Two-factor sign-in**, **Signed-in devices**, **Access tokens** (the team), **Password** and
 **Delete account**. Select one to go to it. Links to a section, such as `/account#paging`, open it the same way.
+
+## Try phone bottom tabs
+
+1. Open **Account** > **Appearance**.
+2. Turn on **Phone bottom tabs**. The trial is off by default and your choice applies to your account on this device.
+3. Open **Home**, **Chats**, **Tickets**, **My tasks** or **Projects** in a phone-width window. **More** opens the sidebar
+   and **Search** stays in the top bar. Tabs hide when you're typing or a composer is open. Detail pages and wider
+   windows keep the usual navigation.
+
+To go back to the usual phone menu, turn off **Phone bottom tabs**. Admins, members and viewers can try the tabs.
 
 ## Change your profile picture
 

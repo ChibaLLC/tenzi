@@ -238,6 +238,9 @@ touches the server), and checks the `DESIGN.md` craft list.
   - A phone-viewport Playwright project.
   - axe checks on the main pages.
 - **Acceptance**: the `DESIGN.md` checklist passes on every page touched.
+- **Implementation:** off by default in **Account** > **Appearance**, per team account and device. At phone widths it
+  applies to Home and the Chats, Tickets, My tasks and Projects lists. Chat threads, ticket details, project details,
+  settings and operations keep the usual navigation. **More** uses the existing permission-aware sidebar.
 
 **Release gate for packages 1–3** (owner decision: no testers available now):
 

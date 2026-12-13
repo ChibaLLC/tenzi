@@ -59,6 +59,9 @@ type its reference (such as `WEB-12`) or words from its title in the command pal
 **My tasks** in the sidebar (or `G` then `M`) lists the open tasks assigned to you across projects, grouped by **Overdue**, **Due soon**,
 **Later** and **No due date**.
 
+If **My tasks** or **Projects** can't load, select **Try again**. When nothing is assigned to you, select **Browse
+projects** to see your team's projects.
+
 ## Keyboard shortcuts
 
 | Key | Action | Where |
