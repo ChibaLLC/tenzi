@@ -32,7 +32,10 @@ function setQuery(patch: Partial<{ view: View; q: string | undefined; c: number 
 }
 
 const searchText = ref(filters.value.q ?? '')
-watchDebounced(searchText, (q) => setQuery({ q: q.trim() || undefined }), { debounce: 300 })
+watch(() => filters.value.q, q => { if (searchText.value.trim() !== (q ?? '')) searchText.value = q ?? '' })
+watchDebounced(searchText, (q) => {
+  if (q.trim() !== (filters.value.q ?? '')) setQuery({ q: q.trim() || undefined })
+}, { debounce: 300 })
 
 const pageSize = ref(50)
 const apiQuery = computed(() => {
@@ -72,9 +75,9 @@ function onChanged(conversation: ConversationDTO) {
 }
 
 const tabs = computed(() => [
-  { label: 'Open', value: 'open', badge: stats.value.open ? String(stats.value.open) : undefined },
-  { label: 'Mine', value: 'mine', badge: stats.value.mine ? String(stats.value.mine) : undefined },
-  { label: 'Unassigned', value: 'unassigned', badge: stats.value.unassigned ? String(stats.value.unassigned) : undefined },
+  { label: 'Open', value: 'open', badge: status.value === 'success' && stats.value.open ? String(stats.value.open) : undefined },
+  { label: 'Mine', value: 'mine', badge: status.value === 'success' && stats.value.mine ? String(stats.value.mine) : undefined },
+  { label: 'Unassigned', value: 'unassigned', badge: status.value === 'success' && stats.value.unassigned ? String(stats.value.unassigned) : undefined },
   { label: 'Closed', value: 'closed' },
 ])
 const activeTab = computed({
@@ -95,6 +98,11 @@ const emptyText = computed(() => {
       return { title: 'No open chats', description: 'When someone outside the team starts a chat, it lands here.' }
   }
 })
+const emptyActions = computed(() => {
+  if (filters.value.q) return [{ label: 'Clear search', onClick: () => (searchText.value = ''), class: 'max-sm:min-h-11' }]
+  if (filters.value.view === 'open') return []
+  return [{ label: 'Show open chats', onClick: () => setQuery({ view: 'open' }), class: 'max-sm:min-h-11' }]
+})
 </script>
 
 <template>
@@ -112,19 +120,26 @@ const emptyText = computed(() => {
       <!-- List -->
       <aside class="min-h-0 w-full flex-col border-default lg:flex lg:w-96 lg:shrink-0 lg:border-e" :class="selectedId ? 'hidden' : 'flex'" aria-label="Chats">
         <div class="space-y-2 border-b border-default p-3">
-          <UTabs v-model="activeTab" :items="tabs" :content="false" size="xs" variant="link" class="w-full" />
-          <UInput v-model="searchText" icon="i-lucide-search" placeholder="Search name, email, subject, message…" size="sm" class="w-full" aria-label="Search chats">
+          <UTabs v-model="activeTab" :items="tabs" :content="false" size="xs" variant="link" class="w-full overflow-x-auto" :ui="{ trigger: 'max-sm:min-h-11 tabular-nums', indicator: 'transition-none' }" />
+          <UInput v-model="searchText" icon="i-lucide-search" placeholder="Search name, email, subject, message…" size="sm" class="w-full" :ui="{ base: 'max-sm:min-h-11' }" aria-label="Search chats">
             <template v-if="searchText" #trailing>
-              <UButton icon="i-lucide-x" color="neutral" variant="link" size="xs" aria-label="Clear search" @click="searchText = ''" />
+              <UButton icon="i-lucide-x" color="neutral" variant="link" size="xs" aria-label="Clear search" class="max-sm:size-11 max-sm:justify-center" @click="searchText = ''" />
             </template>
           </UInput>
         </div>
         <div class="min-h-0 flex-1 overflow-y-auto">
-          <UEmpty v-if="status !== 'pending' && !data.items.length" icon="i-lucide-inbox" :title="emptyText.title" :description="emptyText.description" class="py-14" />
-          <ConversationListItem v-for="c in data.items" :key="c.id" :conversation="c" :selected="c.id === selectedId" />
-          <div v-if="data.total > data.items.length" class="p-3">
-            <UButton block color="neutral" variant="ghost" label="Load more" :loading="status === 'pending'" @click="pageSize += 50" />
+          <UAlert v-if="status === 'error'" color="error" variant="subtle" title="Could not load chats" :actions="[{ label: 'Try again', onClick: () => refresh(), class: 'max-sm:min-h-11' }]" class="m-3" />
+          <div v-else-if="status === 'pending' && !data.items.length" class="space-y-2 p-3" role="status">
+            <span class="sr-only">Loading chats</span>
+            <USkeleton v-for="row in 4" :key="row" class="h-16 w-full motion-reduce:animate-none" />
           </div>
+          <UEmpty v-else-if="!data.items.length" icon="i-lucide-inbox" :title="emptyText.title" :description="emptyText.description" :actions="emptyActions" class="py-14" />
+          <template v-else>
+            <ConversationListItem v-for="c in data.items" :key="c.id" :conversation="c" :selected="c.id === selectedId" />
+            <div v-if="data.total > data.items.length" class="p-3">
+              <UButton block color="neutral" variant="ghost" label="Load more" :loading="status === 'pending'" class="max-sm:min-h-11" @click="pageSize += 50" />
+            </div>
+          </template>
         </div>
       </aside>
 

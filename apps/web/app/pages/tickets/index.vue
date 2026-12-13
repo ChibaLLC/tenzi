@@ -287,8 +287,8 @@ const emptyText = computed(() => {
       </AppNavbar>
       <UDashboardToolbar :ui="{ left: 'min-w-0' }">
         <template #left>
-          <UTabs v-if="!internal" v-model="scope" :items="scopeTabs" :content="false" size="sm" variant="link" class="-mb-px max-w-full overflow-x-auto" :ui="{ trigger: 'max-sm:min-h-11', leadingIcon: 'hidden sm:block' }" />
-          <UTabs v-else v-model="activeView" :items="views" :content="false" size="sm" variant="link" class="-mb-px max-w-full overflow-x-auto" :ui="{ trigger: 'max-sm:min-h-11', leadingIcon: 'hidden sm:block' }" />
+          <UTabs v-if="!internal" v-model="scope" :items="scopeTabs" :content="false" size="sm" variant="link" class="-mb-px max-w-full overflow-x-auto" :ui="{ trigger: 'max-sm:min-h-11', leadingIcon: 'hidden sm:block', indicator: 'transition-none' }" />
+          <UTabs v-else v-model="activeView" :items="views" :content="false" size="sm" variant="link" class="-mb-px max-w-full overflow-x-auto" :ui="{ trigger: 'max-sm:min-h-11', leadingIcon: 'hidden sm:block', indicator: 'transition-none' }" />
         </template>
       </UDashboardToolbar>
     </template>
@@ -296,7 +296,7 @@ const emptyText = computed(() => {
     <template #body>
       <div ref="listRoot" :data-ticket-list-ready="mounted && status === 'success' ? '' : undefined" class="space-y-4">
         <div class="flex flex-wrap items-end gap-3">
-          <UInput v-model="searchText" icon="i-lucide-search" :maxlength="200" :placeholder="internal ? 'Search title, text, reference, reporter…' : 'Search tickets…'" class="w-full max-sm:min-h-11 sm:w-64" aria-label="Search tickets" />
+          <UInput v-model="searchText" icon="i-lucide-search" :maxlength="200" :placeholder="internal ? 'Search title, text, reference, reporter…' : 'Search tickets…'" class="w-full sm:w-64" :ui="{ base: 'max-sm:min-h-11' }" aria-label="Search tickets" />
           <template v-if="internal">
             <USelect v-model="assigneeFilter" :items="assigneeFilterItems" icon="i-lucide-user" class="w-[calc(50%-0.375rem)] max-sm:min-h-11 sm:w-44" aria-label="Filter by assignee" />
             <USelect v-model="visibilityFilter" :items="visibilityItems" class="w-[calc(50%-0.375rem)] max-sm:min-h-11 sm:w-44" aria-label="Filter by visibility" />
@@ -320,7 +320,7 @@ const emptyText = computed(() => {
           <UBadge v-for="filter in summary" :key="String(filter)" color="neutral" variant="subtle" class="max-w-full break-all" :label="String(filter)" />
           <UButton variant="ghost" color="neutral" icon="i-lucide-x" label="Clear" class="max-sm:min-h-11" @click="clearFilters" />
         </div>
-        <UAlert v-if="status === 'error'" color="error" variant="subtle" title="Could not load tickets" :actions="[{ label: 'Try again', onClick: () => refresh() }]" />
+        <UAlert v-if="status === 'error'" color="error" variant="subtle" title="Could not load tickets" :actions="[{ label: 'Try again', onClick: () => refresh(), class: 'max-sm:min-h-11' }]" />
         <div v-else-if="status === 'pending' && !data.items.length" class="space-y-2" aria-busy="true">
           <USkeleton v-for="n in 5" :key="n" class="h-12 w-full" />
         </div>
@@ -339,14 +339,14 @@ const emptyText = computed(() => {
                 <UTooltip v-if="row.original.visibility === 'public'" text="Public">
                   <UIcon name="i-lucide-globe" class="size-4 shrink-0 text-info" aria-label="Public" />
                 </UTooltip>
-                <NuxtLink :to="ticketLocation(row.original.id)" class="truncate hover:underline" @click.stop="remember(row.original.id)">{{ row.original.title }}</NuxtLink>
+                <NuxtLink :to="ticketLocation(row.original.id)" class="truncate rounded-sm hover:underline focus-visible:outline-2 focus-visible:outline-primary max-sm:inline-block max-sm:min-h-11 max-sm:content-center" @click.stop="remember(row.original.id)">{{ row.original.title }}</NuxtLink>
               </p>
               <span v-if="row.original.labelIds.length" class="mt-1 flex flex-wrap gap-1">
                 <template v-for="labelId in row.original.labelIds" :key="labelId">
                   <LabelChip v-if="labelsById.get(labelId)" :label="labelsById.get(labelId)!" />
                 </template>
               </span>
-              <p class="mt-0.5 flex items-center gap-1.5 text-xs text-muted">
+              <p class="mt-0.5 flex items-center gap-1.5 text-xs text-muted tabular-nums">
                 <span class="ref-chip">#{{ shortRef(row.original.reference) }}</span><span class="md:hidden"><NuxtTime :datetime="row.original.updatedAt ?? row.original.createdAt" relative /></span>
               </p>
             </div>
@@ -399,7 +399,7 @@ const emptyText = computed(() => {
               icon="i-lucide-ticket-x"
               :title="emptyText.title"
               :description="emptyText.description"
-              :actions="hasFilters ? [] : [{ label: 'New ticket', to: '/tickets/new', icon: 'i-lucide-plus' }]"
+              :actions="hasFilters ? [] : [{ label: 'New ticket', to: '/tickets/new', icon: 'i-lucide-plus', class: 'max-sm:min-h-11' }]"
             />
           </template>
         </UTable>
@@ -408,7 +408,7 @@ const emptyText = computed(() => {
         <template v-else>
           <ul v-if="data.items.length" class="divide-y divide-default overflow-hidden rounded-lg ring ring-default">
             <li v-for="t in data.items" :key="t.id" :data-ticket-row="t.id" :class="selected === t.id && 'border-s-2 border-primary'">
-              <NuxtLink :to="ticketLocation(t.id)" @click="remember(t.id)" class="flex items-start gap-3 px-4 py-3 transition hover:bg-elevated/50">
+              <NuxtLink :to="ticketLocation(t.id)" @click="remember(t.id)" class="flex items-start gap-3 px-4 py-3 hover:bg-elevated/50 focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-primary">
                 <UIcon :name="statusMeta[t.status].icon" class="mt-0.5 size-5 shrink-0" :class="statusText[t.status]" />
                 <div class="min-w-0 flex-1">
                   <p class="flex items-center gap-1.5 font-medium text-highlighted">
@@ -441,8 +441,8 @@ const emptyText = computed(() => {
           </p>
         </template>
 
-        <div v-if="data.total > pageSize" class="flex justify-center border-t border-default pt-4">
-          <UPagination :page="filters.page" :total="data.total" :items-per-page="pageSize" @update:page="(p) => setFilters({ ...filters, page: p })" />
+        <div v-if="status === 'success' && data.total > pageSize" class="flex justify-center border-t border-default pt-4">
+          <UPagination :page="filters.page" :total="data.total" :items-per-page="pageSize" class="tabular-nums" @update:page="(p) => setFilters({ ...filters, page: p })" />
         </div>
 
       </div>

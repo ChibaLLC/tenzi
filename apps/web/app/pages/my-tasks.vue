@@ -4,7 +4,7 @@ useSeoMeta({ title: 'My tasks' })
 
 const { filters, setFilters } = useTaskFilters()
 const { user } = useUserSession()
-const { data, refresh } = await useFetch('/api/tasks/mine', {
+const { data, status, refresh } = await useFetch('/api/tasks/mine', {
   default: () => ({ tasks: [] as TaskDTO[], projects: [] as ProjectDTO[], labels: [] as LabelDTO[] }),
 })
 onRealtime('task.created', (t) => t.assigneeId === user.value?.id && refresh())
@@ -42,24 +42,29 @@ const open = ref<{ id: number; key: string } | null>(null)
       <div class="mx-auto w-full max-w-4xl space-y-8">
         <UButton label="From a ticket" icon="i-lucide-ticket" color="neutral" :variant="filters.origin ? 'soft' : 'outline'"
           :aria-pressed="!!filters.origin" class="max-sm:min-h-11" @click="setFilters({ origin: filters.origin ? undefined : 'ticket' })" />
-        <UEmpty v-if="!groups.length && filters.origin" icon="i-lucide-ticket" title="No tasks from tickets" :actions="[{ label: 'Show all tasks', onClick: () => setFilters({ origin: undefined }) }]" />
-        <UEmpty v-else-if="!groups.length" icon="i-lucide-party-popper" title="Nothing assigned to you" description="Open tasks assigned to you across all projects show up here." />
+        <UAlert v-if="status === 'error'" color="error" variant="subtle" title="Could not load your tasks" :actions="[{ label: 'Try again', onClick: () => refresh(), class: 'max-sm:min-h-11' }]" />
+        <div v-else-if="status === 'pending'" class="space-y-2" role="status">
+          <span class="sr-only">Loading your tasks</span>
+          <USkeleton v-for="row in 4" :key="row" class="h-12 w-full motion-reduce:animate-none" />
+        </div>
+        <UEmpty v-else-if="!groups.length && filters.origin" icon="i-lucide-ticket" title="No tasks from tickets" :actions="[{ label: 'Show all tasks', onClick: () => setFilters({ origin: undefined }), class: 'max-sm:min-h-11' }]" />
+        <UEmpty v-else-if="!groups.length" icon="i-lucide-party-popper" title="Nothing assigned to you" description="Open tasks assigned to you across all projects show up here." :actions="[{ label: 'Browse projects', to: '/projects', class: 'max-sm:min-h-11' }]" />
 
-        <section v-for="group in groups" :key="group.label" class="space-y-2">
+        <section v-for="group in status === 'success' ? groups : []" :key="group.label" class="space-y-2">
           <h2 class="flex items-center gap-2 text-sm font-semibold text-highlighted">
             <UIcon :name="group.icon" class="size-4 text-muted" />
             {{ group.label }}
-            <UBadge :label="String(group.tasks.length)" color="neutral" variant="subtle" size="sm" />
+            <UBadge :label="String(group.tasks.length)" color="neutral" variant="subtle" size="sm" class="tabular-nums" />
           </h2>
           <ul class="divide-y divide-default overflow-hidden rounded-xl ring ring-default">
             <li v-for="t in group.tasks" :key="t.id">
               <button
                 type="button"
-                class="flex w-full items-center gap-3 bg-default px-4 py-2.5 text-left transition hover:bg-elevated/60"
+                class="flex w-full items-center gap-2 bg-default px-3 py-2.5 text-left hover:bg-elevated/60 focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-primary max-sm:min-h-11 sm:gap-3 sm:px-4"
                 @click="open = { id: t.id, key: projectById.get(t.projectId)!.key }"
               >
-                <UIcon :name="priorityMeta[t.priority].icon" class="size-4 shrink-0" :class="priorityMeta[t.priority].class" />
-                <span class="w-16 shrink-0 font-mono text-xs text-muted">{{ t.ref }}</span>
+                <UIcon :name="priorityMeta[t.priority].icon" class="size-4 shrink-0" :class="priorityMeta[t.priority].class" :aria-label="priorityMeta[t.priority].label" role="img" />
+                <span class="shrink-0 font-mono text-xs text-muted sm:w-16">{{ t.ref }}</span>
                 <span class="min-w-0 flex-1 text-sm text-highlighted">
                   <span class="block truncate">{{ t.title }}</span>
                   <ProjectOriginBadge v-if="t.ticketId" />
@@ -75,12 +80,12 @@ const open = ref<{ id: number; key: string } | null>(null)
                 </span>
                 <span
                   v-if="t.dueDate"
-                  class="w-16 shrink-0 text-right text-xs"
+                  class="shrink-0 text-right text-xs tabular-nums sm:w-16"
                   :class="dueState(t.dueDate) === 'overdue' ? 'text-error' : dueState(t.dueDate) === 'soon' ? 'text-warning' : 'text-muted'"
                 >
                   {{ formatDay(t.dueDate) }}
                 </span>
-                <span class="flex w-20 shrink-0 items-center justify-end gap-1.5 text-xs text-muted">
+                <span class="hidden w-20 shrink-0 items-center justify-end gap-1.5 text-xs text-muted sm:flex">
                   <span class="size-2 rounded-sm" :class="color(projectById.get(t.projectId)?.color).dot" />
                   <span class="truncate">{{ projectById.get(t.projectId)?.key }}</span>
                 </span>

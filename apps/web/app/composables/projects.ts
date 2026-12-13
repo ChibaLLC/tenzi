@@ -3,18 +3,23 @@ import { useDebounceFn } from '@vueuse/core'
 /** Project list shared by the sidebar, pickers and the projects page; kept live through realtime events. */
 export function useProjects() {
   const projects = useState<ProjectDTO[]>('projects', () => [])
-  const loaded = useState('projects-loaded', () => false)
+  const status = useState<'idle' | 'pending' | 'success' | 'error'>('projects-status', () => 'idle')
   const { user } = useUserSession()
   // Forwards the visitor's cookies during SSR (a bare $fetch would render the list logged-out, then mismatch).
   const request = useRequestFetch()
 
   async function refresh() {
-    if (!isInternal(user.value)) {
-      projects.value = []
-      return
+    const account = user.value
+    if (!isInternal(account)) return
+    if (status.value !== 'success') status.value = 'pending'
+    try {
+      const list = await request<ProjectDTO[]>('/api/projects')
+      if (user.value?.id !== account?.id || !isInternal(user.value)) return
+      projects.value = list
+      status.value = 'success'
+    } catch {
+      if (user.value?.id === account?.id && isInternal(user.value)) status.value = 'error'
     }
-    projects.value = await request<ProjectDTO[]>('/api/projects').catch(() => projects.value)
-    loaded.value = true
   }
 
   function upsert(project: ProjectDTO) {
@@ -23,7 +28,7 @@ export function useProjects() {
     else projects.value = projects.value.map((p) => (p.id === project.id ? project : p))
   }
 
-  return { projects, loaded, refresh, upsert, active: computed(() => projects.value.filter((p) => !p.archivedAt)) }
+  return { projects, status, refresh, upsert, active: computed(() => projects.value.filter((p) => !p.archivedAt)) }
 }
 
 /** Installed once from the default layout. */

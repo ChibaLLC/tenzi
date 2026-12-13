@@ -77,6 +77,54 @@ const path = computed(() => route.path)
 const under = (prefix: string) => path.value === prefix || path.value.startsWith(`${prefix}/`)
 const access = computed(() => ({ internal: internal.value, staff: staff.value, admin: admin.value, managed: managed.value }))
 
+// A selected chat is a detail view even though it shares the list's path.
+const phoneTabsPreference = usePhoneTabsPreference()
+provide(phoneTabsPreferenceKey, phoneTabsPreference)
+const phoneTabs = computed(() => phoneTabsPreference.value && (
+  ['/', '/tickets', '/my-tasks', '/projects'].includes(path.value) ||
+  (path.value === '/conversations' && route.query.c == null)
+))
+provide(phoneTabsKey, phoneTabs)
+if (!__NATIVE__) {
+  useHead(() => ({ meta: phoneTabs.value ? [{ name: 'viewport', content: 'width=device-width, initial-scale=1, viewport-fit=cover' }] : [] }))
+}
+
+const sidebarOpen = ref(false)
+const phoneNav = useTemplateRef('phoneNav')
+const pageContent = useTemplateRef('pageContent')
+const chatOpen = useState<boolean>('support-chat-open', () => false)
+const editing = ref(false)
+const keyboard = ref(false)
+const browserWindow = import.meta.client ? window : undefined
+const viewport = browserWindow?.visualViewport
+// Focus covers keyboards that resize the whole WebView; visualViewport also covers keyboards that overlay it.
+function checkFocus() {
+  const el = document.activeElement
+  if (el instanceof HTMLInputElement) {
+    editing.value = !el.readOnly && ['text', 'search', 'email', 'password', 'number', 'tel', 'url'].includes(el.type)
+  } else {
+    editing.value = el instanceof HTMLTextAreaElement ? !el.readOnly : el instanceof HTMLElement && el.isContentEditable
+  }
+}
+useEventListener(browserWindow, ['focusin', 'focusout'], () => nextTick(checkFocus))
+useEventListener(viewport, 'resize', () => {
+  keyboard.value = viewport?.scale === 1 && window.innerHeight - viewport.height > 120
+})
+
+function restoreMoreFocus(event: Event) {
+  if (phoneTabs.value && phoneNav.value?.focusMore()) event.preventDefault()
+}
+
+let phoneDestination: string | undefined
+watch(path, (current) => {
+  const destination = phoneDestination
+  phoneDestination = undefined
+  if (current !== destination) return
+  const heading = pageContent.value?.querySelector('h1')
+  heading?.setAttribute('tabindex', '-1')
+  heading?.focus({ preventScroll: true })
+}, { flush: 'post' })
+
 // --- sidebar ------------------------------------------------------------------------------------------------------
 const mainLinks = computed<NavigationMenuItem[]>(() =>
   internal.value
@@ -204,6 +252,22 @@ const createItems = computed<DropdownMenuItem[][]>(() => [
 // --- command palette (Ctrl/Cmd+K) ---------------------------------------------------------------------------------
 // Places and actions, then tickets, tasks and chats found as you type.
 const searchTerm = ref('')
+const searchOpen = ref(false)
+let searchTrigger: HTMLElement | undefined
+let searchPath: string | undefined
+watch(searchOpen, (open) => {
+  if (!open || !phoneTabs.value || !import.meta.client) return
+  const active = document.activeElement
+  searchTrigger = active instanceof HTMLElement && active.matches('.phone-search') ? active : undefined
+  searchPath = path.value
+}, { flush: 'sync' })
+function restoreSearchFocus(event: Event) {
+  if (searchPath === path.value && searchTrigger?.getClientRects().length) {
+    searchTrigger.focus()
+    if (document.activeElement === searchTrigger) event.preventDefault()
+  }
+  searchTrigger = undefined
+}
 const { groups: contentGroups, loading: searching } = usePaletteSearch(searchTerm)
 const navigationGroups = computed(() => [
   { id: 'go', label: 'Go to', items: [...placesFor(access.value), { label: 'Notifications', icon: 'i-lucide-bell', kbds: ['g', 'n'], aliases: 'updates mentions unread', onSelect: openNotifications }] },
@@ -264,6 +328,7 @@ const accountItems = computed<DropdownMenuItem[][]>(() => [
   [
     // Account, and straight to its most used parts (anchors on the Account page).
     { label: 'Account', icon: 'i-lucide-user-cog', to: '/account#profile' },
+    ...(internal.value ? [{ label: 'Appearance', icon: 'i-lucide-palette', to: '/account#appearance' }] : []),
     { label: 'Notification preferences', icon: 'i-lucide-bell', to: '/account#notifications' },
     ...(internal.value ? [{ label: 'Personal paging', icon: 'i-lucide-siren', to: '/account#paging' }] : []),
     { label: 'Two-factor sign-in', icon: 'i-lucide-shield', to: '/account#security' },
@@ -302,8 +367,8 @@ const navUi = { linkTrailingBadge: 'tabular-nums', link: 'max-lg:min-h-11' }
 </script>
 
 <template>
-  <UDashboardGroup unit="rem" :storage-options="sidebarCookie">
-    <UDashboardSidebar collapsible resizable class="bg-muted" :ui="{ footer: 'lg:border-t lg:border-default' }">
+  <UDashboardGroup unit="rem" :storage-options="sidebarCookie" :class="{ 'phone-tab-shell': phoneTabs, 'phone-tab-drawer-open': sidebarOpen }">
+    <UDashboardSidebar v-model:open="sidebarOpen" collapsible resizable class="bg-muted" :ui="{ footer: 'lg:border-t lg:border-default' }" :menu="{ content: { onCloseAutoFocus: restoreMoreFocus } }">
       <template #header="{ collapsed }">
         <NuxtLink to="/" class="flex min-w-0 items-center px-1 font-semibold text-highlighted">
           <BrandMark :hide-name="collapsed" />
@@ -311,10 +376,9 @@ const navUi = { linkTrailingBadge: 'tabular-nums', link: 'max-lg:min-h-11' }
       </template>
 
       <template #default="{ collapsed }">
-        <div class="flex items-center gap-1.5" :class="collapsed && 'flex-col'">
-          <!-- No Ctrl K hint here: it doesn't fit beside New. The palette and the docs show it; the tooltip too. -->
+        <div class="@container flex items-center gap-1.5" :class="collapsed && 'flex-col'">
           <UTooltip text="Search or jump to" :kbds="['meta', 'k']" :disabled="collapsed">
-            <UDashboardSearchButton :collapsed="collapsed" :kbds="[]" class="min-w-0 bg-transparent ring-default max-lg:min-h-11" :class="!collapsed && 'flex-1'" />
+            <UDashboardSearchButton :collapsed="collapsed" class="min-w-0 bg-transparent ring-default max-lg:min-h-11" :class="!collapsed && 'flex-1'" :ui="{ trailing: 'hidden @min-[13rem]:inline-flex' }" />
           </UTooltip>
           <UDropdownMenu v-if="internal" :items="createItems" :content="{ align: 'end' }">
             <!-- Neutral: each page's own main action is the one accent in view. -->
@@ -393,7 +457,18 @@ const navUi = { linkTrailingBadge: 'tabular-nums', link: 'max-lg:min-h-11' }
       </template>
     </UDashboardSidebar>
 
-    <slot />
+    <main ref="pageContent" class="phone-page contents">
+      <slot />
+    </main>
+    <PhoneTabs
+      v-if="phoneTabs && !chatOpen && !editing && !keyboard"
+      ref="phoneNav"
+      :current="path"
+      :unread="inbox.unread"
+      :menu-open="sidebarOpen"
+      @more="sidebarOpen = true"
+      @navigate="(to) => phoneDestination = to === path ? undefined : to"
+    />
     <USlideover v-model:open="notificationsOpen" title="Notifications" :description="internal ? 'Mentions, replies, assignments and ticket updates' : 'Replies and updates on your tickets and chats'">
       <template #body>
         <NotificationList @navigate="notificationsOpen = false" />
@@ -401,11 +476,13 @@ const navUi = { linkTrailingBadge: 'tabular-nums', link: 'max-lg:min-h-11' }
     </USlideover>
 
     <UDashboardSearch
+      v-model:open="searchOpen"
       v-model:search-term="searchTerm"
       :groups="searchGroups"
       :loading="searching"
       :fuse="paletteFuse"
       :transition="false"
+      :content="{ onCloseAutoFocus: restoreSearchFocus }"
       :placeholder="internal ? 'Search or jump to: tickets, tasks, chats, projects, settings…' : 'Search your tickets and public issues, or jump to a page…'"
     >
       <template #ticket-trailing="{ item }">
@@ -416,3 +493,36 @@ const navUi = { linkTrailingBadge: 'tabular-nums', link: 'max-lg:min-h-11' }
     <ProjectCloseLinkedModal v-if="internal" />
   </UDashboardGroup>
 </template>
+
+<style>
+@media (width < 40rem) {
+  .phone-tab-shell {
+    display: grid;
+    grid-template-rows: minmax(0, 1fr) auto;
+    padding: env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left);
+  }
+  .phone-tab-shell > .phone-page {
+    display: flex;
+    min-height: 0;
+  }
+  .phone-tab-shell > .phone-page > [data-slot='root'] {
+    min-height: 0;
+  }
+  .phone-tab-shell > .phone-page > [data-slot='root'] > [data-slot='body'] {
+    scroll-padding-block: 0.5rem;
+  }
+  .phone-tab-shell > .phone-tabs {
+    display: flex;
+  }
+  /* Modal composers cover the workspace. Keep the More trigger mounted when its own drawer is open. */
+  body:has([role='dialog'][data-state='open']) .phone-tab-shell:not(.phone-tab-drawer-open) > .phone-tabs {
+    display: none;
+  }
+  .phone-tab-shell:has(> .phone-tabs) .phone-header-menu {
+    display: none;
+  }
+  .phone-tab-shell .phone-header-actions > [aria-label] > [data-slot='label'] {
+    display: none;
+  }
+}
+</style>
