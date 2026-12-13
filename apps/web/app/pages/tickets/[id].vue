@@ -15,6 +15,7 @@ const route = useRoute()
 const id = computed(() => Number(route.params.id))
 const { user, internal, staff, admin, registered } = useAccess()
 const toast = useToast()
+const composer = useTemplateRef('composer')
 const sitePaths = useSitePaths()
 
 const listContext = computed(() => registered.value && route.query.list === '1')
@@ -373,6 +374,16 @@ const overflow = computed(() => [
               />
             </div>
 
+            <AiTicketPanel
+              v-if="internal"
+              :key="`ai-${ticket.id}`"
+              :ticket="ticket"
+              :labels="labels"
+              :can-edit="staff"
+              :drafting-note="composer?.internal ?? false"
+              @updated="applyTicket"
+              @draft="composer?.draft()"
+            />
             <MDC :value="ticket.info" :parser-options="userMarkdown" class="[&>*:first-child]:mt-0 [&>*:last-child]:mb-0 text-base leading-relaxed text-default" />
             <AttachmentGrid :attachments="ticket.attachments" />
           </section>
@@ -427,6 +438,7 @@ const overflow = computed(() => [
 
             <CommentComposer
               v-if="canReply"
+              ref="composer"
               :endpoint="`/api/tickets/${ticket.id}/comments`"
               :people="people"
               :ai-ticket-id="ticket.id"
@@ -595,7 +607,6 @@ const overflow = computed(() => [
 
           </div>
 
-          <AiTicketPanel v-if="internal" :key="`ai-${ticket.id}`" :ticket="ticket" :labels="labels" :can-edit="staff" @updated="applyTicket" />
 
           <AppsAgentSessions v-if="internal" :key="`agents-${ticket.id}`" subject="ticket" :id="ticket.id" :can-stop="staff" />
 

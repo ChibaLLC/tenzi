@@ -75,8 +75,8 @@ const CLASSIFIERS = [
 const needsCloudflare = computed(() => !data.value?.hasBinding && (draft.value.provider === 'workers-ai' || draft.value.classifier.startsWith('clef')))
 const FEATURES: { key: keyof AiView['features']; label: string; description: string }[] = [
   { key: 'triage', label: 'Triage new tickets', description: 'Labels, urgency and possible spam, when a ticket is opened.' },
-  { key: 'summaries', label: 'Summaries', description: 'A **Summarise** button on tickets for the team.' },
-  { key: 'writing', label: 'Writing help', description: 'Draft a reply, or improve, shorten or fix text, in the reply box.' },
+  { key: 'summaries', label: 'Summaries', description: 'Show a team-only summary under the ticket title on request.' },
+  { key: 'writing', label: 'Writing help', description: 'Preview replies, follow-up questions and internal handoffs before posting.' },
 ]
 const featureLabel = (f: string) => ({ triage: 'Triage', summary: 'Summaries', writing: 'Writing', test: 'Tests' })[f] ?? f
 
@@ -102,6 +102,7 @@ async function save(extra: Record<string, unknown> = {}) {
       },
     })
     await refresh()
+    clearNuxtData('ai-status')
     toast.add({ title: 'AI settings saved', color: 'success' })
     return true
   } catch (e) {
@@ -143,7 +144,7 @@ const todayTokens = computed(() => data.value?.usage.today.reduce((s, r) => s + 
       <div>
         <h2 class="text-lg font-semibold text-highlighted">AI</h2>
         <p class="text-sm text-muted">
-          Triage, summaries and writing help for the team. Off until you turn it on. Ticket text is sent to the provider you choose.
+          Ticket tools for your team. Enabled features send ticket text to your provider.
         </p>
       </div>
       <USwitch :model-value="v.enabled" :loading="saving" label="AI on" @update:model-value="setEnabled" />
@@ -233,12 +234,13 @@ const todayTokens = computed(() => data.value?.usage.today.reduce((s, r) => s + 
     <!-- Features -->
     <section class="space-y-3">
       <h3 class="font-medium text-highlighted">Features</h3>
+      <p v-if="v.enabled && !FEATURES.some(f => v.features[f.key])" class="text-sm text-muted">Turn on a feature below to use AI on tickets.</p>
       <div v-for="f in FEATURES" :key="f.key" class="flex items-start justify-between gap-4 rounded-lg border border-default p-3">
         <div>
           <p class="text-sm font-medium text-default">{{ f.label }}</p>
-          <p class="text-sm text-muted">{{ f.description.replaceAll('**', '') }}</p>
+          <p class="text-sm text-muted">{{ f.description }}</p>
         </div>
-        <USwitch :model-value="v.features[f.key]" :aria-label="f.label" @update:model-value="(v: boolean) => setFeature(f.key, v)" />
+        <USwitch :model-value="v.features[f.key]" :disabled="saving" :aria-label="f.label" @update:model-value="(v: boolean) => setFeature(f.key, v)" />
       </div>
     </section>
 

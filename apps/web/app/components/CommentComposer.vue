@@ -76,23 +76,51 @@ const { staff } = useAccess()
 const { data: aiStatus } = useFetch<AiStatusDTO>('/api/ai/status', { key: 'ai-status', getCachedData: keepAcrossPages, default: () => ({ summaries: false, writing: false, triage: false }), immediate: !!props.aiTicketId && staff.value })
 const aiOn = computed(() => !!props.aiTicketId && staff.value && aiStatus.value.writing)
 const writing = ref(false)
-async function aiWrite(writeMode: 'draft' | 'improve' | 'shorter' | 'friendlier' | 'formal' | 'fix') {
+const preview = ref('')
+const original = ref<string | null>(null)
+const writingError = ref('')
+let generation = 0
+function clearWriting() {
+  generation++
+  writing.value = false
+  preview.value = ''
+  writingError.value = ''
+  original.value = null
+}
+function insertDraft() {
+  original.value = body.value
+  body.value = preview.value
+  preview.value = ''
+  nextTick(() => textarea.value?.textareaRef.focus())
+}
+function draft() {
+  if (!aiOn.value || writing.value || sending.value) return
+  textarea.value?.textareaRef.scrollIntoView({ block: 'center' })
+  if (!preview.value) void aiWrite('draft')
+  textarea.value?.textareaRef.focus({ preventScroll: true })
+}
+async function aiWrite(writeMode: 'draft' | 'clarify' | 'handoff' | 'improve' | 'shorter' | 'friendlier' | 'formal' | 'fix') {
+  if (!aiOn.value || writing.value || sending.value) return
+  const request = ++generation
+  writingError.value = ''
+  preview.value = ''
   writing.value = true
   try {
     const { text } = await $fetch<{ text: string }>('/api/ai/write', {
       method: 'POST',
-      body: { mode: writeMode, ticketId: props.aiTicketId, text: writeMode === 'draft' ? undefined : body.value, internal: internal.value },
+      body: { mode: writeMode, ticketId: props.aiTicketId, text: ['draft', 'clarify', 'handoff'].includes(writeMode) ? undefined : body.value, internal: internal.value },
     })
-    body.value = text
-    nextTick(() => textarea.value?.textareaRef?.focus())
+    if (request === generation) {
+      preview.value = text.trim()
+      if (!preview.value) writingError.value = 'The model returned an empty draft. Try again.'
+    }
   } catch (e) {
-    toast.add({ title: errorMessage(e), color: 'error' })
+    if (request === generation) writingError.value = errorMessage(e, 'Couldn’t prepare a draft. Try again.')
   } finally {
-    writing.value = false
+    if (request === generation) writing.value = false
   }
 }
 const aiItems = computed(() => [
-  [{ label: internal.value ? 'Draft a note' : 'Draft a reply', icon: 'i-lucide-pen-line', onSelect: () => aiWrite('draft') }],
   [
     { label: 'Improve', icon: 'i-lucide-wand-sparkles', disabled: !body.value.trim(), onSelect: () => aiWrite('improve') },
     { label: 'Shorter', icon: 'i-lucide-minimize-2', disabled: !body.value.trim(), onSelect: () => aiWrite('shorter') },
@@ -103,6 +131,20 @@ const aiItems = computed(() => [
 ])
 const showSwitch = computed(() => !!props.allowInternal && !props.forceInternal && !props.parentId)
 const internal = computed(() => !!props.forceInternal || (showSwitch.value && mode.value === 'internal'))
+defineExpose({ draft, internal })
+// Never carry an AI-generated internal note into a public reply, including a late result.
+const alternateDraft = ref({ body: '', files: [] as File[], mentioned: new Map<string, PublicUser>() })
+watch(internal, () => {
+  if (props.aiTicketId && staff.value) {
+    const current = { body: body.value, files: files.value, mentioned: mentioned.value }
+    body.value = alternateDraft.value.body
+    files.value = alternateDraft.value.files
+    mentioned.value = alternateDraft.value.mentioned
+    query.value = null
+    alternateDraft.value = current
+  }
+  clearWriting()
+}, { flush: 'sync' })
 /** A staff message people outside the team will read. */
 const outward = computed(() => !!props.allowInternal && !internal.value)
 const modeItems = [
@@ -168,9 +210,10 @@ function onKeydown(event: KeyboardEvent) {
 // --- submit -----------------------------------------------------------------------------------------------------
 async function submit() {
   if (sending.value || (!body.value.trim() && !files.value.length)) return
+  clearWriting()
   sending.value = true
   // What was sent, so changes made while it is on its way (more typing, picking Reply) survive.
-  const sent = { body: body.value, files: files.value }
+  const sent = { body: body.value, files: files.value, internal: internal.value }
   try {
     const form = new FormData()
     form.set('body', body.value.trim())
@@ -191,9 +234,16 @@ async function submit() {
     for (const file of files.value) form.append('files', file)
     const comment = await $fetch<CommentDTO>(props.endpoint, { method: 'POST', body: form })
     // Drop the sent text; keep anything typed after it while it was sending.
-    if (body.value.startsWith(sent.body)) body.value = body.value.slice(sent.body.length).trimStart()
-    if (!body.value) mentioned.value = new Map()
-    if (files.value === sent.files) files.value = []
+    if (props.aiTicketId && staff.value && internal.value !== sent.internal) {
+      const previous = alternateDraft.value
+      if (previous.body.startsWith(sent.body)) previous.body = previous.body.slice(sent.body.length).trimStart()
+      if (!previous.body) previous.mentioned.clear()
+      if (previous.files === sent.files) previous.files = []
+    } else {
+      if (body.value.startsWith(sent.body)) body.value = body.value.slice(sent.body.length).trimStart()
+      if (!body.value) mentioned.value = new Map()
+      if (files.value === sent.files) files.value = []
+    }
     emit('posted', comment)
   } catch (e) {
     toast.add({ color: 'error', title: errorMessage(e, 'Could not post the comment') })
@@ -247,6 +297,26 @@ function onPaste(event: ClipboardEvent) {
         Reply — visible to {{ audience ?? 'people outside the team' }}
       </p>
     </div>
+    <div v-if="aiOn" class="flex flex-wrap items-center gap-1 px-2 pt-2">
+      <UButton color="neutral" variant="ghost" size="sm" class="max-sm:min-h-11" icon="i-lucide-sparkles" :label="internal ? 'Draft a note' : 'Draft a reply'" :disabled="writing || sending" @click="aiWrite('draft')" />
+      <UButton color="neutral" variant="ghost" size="sm" class="max-sm:min-h-11" :icon="internal ? 'i-lucide-arrow-right-left' : 'i-lucide-message-circle-question-mark'" :label="internal ? 'Draft handoff' : 'Ask for missing details'" :disabled="writing || sending" @click="aiWrite(internal ? 'handoff' : 'clarify')" />
+      <UDropdownMenu v-if="body.trim()" :items="aiItems">
+        <UButton size="sm" class="max-sm:min-h-11" color="neutral" variant="ghost" trailing-icon="i-lucide-chevron-down" label="Rewrite" :disabled="writing || sending" />
+      </UDropdownMenu>
+      <UButton v-if="original !== null" size="sm" color="neutral" variant="ghost" label="Undo AI edit" @click="body = original ?? ''; original = null" />
+    </div>
+    <div v-if="aiOn && (writing || preview || writingError)" class="mx-3 mt-2 space-y-2 rounded-lg bg-muted p-3 text-sm" aria-live="polite">
+      <p v-if="writing" role="status">Preparing a draft…</p>
+      <p v-else-if="writingError" role="alert" class="text-error">{{ writingError }}</p>
+      <template v-if="preview && !writing">
+        <p class="text-xs font-medium text-muted">{{ internal ? 'Internal note' : 'Reply' }} preview · Not sent</p>
+        <MDC :value="preview" :parser-options="userMarkdown" class="break-words [&>*:first-child]:mt-0 [&>*:last-child]:mb-0" />
+      </template>
+      <div class="flex flex-wrap gap-2">
+        <UButton v-if="preview && !writing" size="sm" class="max-sm:min-h-11" :label="body ? 'Replace text' : 'Use draft'" @click="insertDraft" />
+        <UButton size="sm" class="max-sm:min-h-11" color="neutral" variant="ghost" :label="writing ? 'Cancel' : 'Dismiss'" @click="clearWriting" />
+      </div>
+    </div>
     <UTextarea
       ref="textarea"
       v-model="body"
@@ -257,7 +327,7 @@ function onPaste(event: ClipboardEvent) {
       variant="none"
       class="w-full"
       :autofocus="autofocus"
-      @input="updateQuery"
+      @input="original = null; updateQuery()"
       @click="updateQuery"
       @keydown="onKeydown"
       @paste="onPaste"
@@ -340,9 +410,6 @@ function onPaste(event: ClipboardEvent) {
 
     <div class="flex items-center gap-2 border-t px-2 py-1.5" :class="internal ? 'border-amber-200 dark:border-amber-900' : 'border-default'">
       <FileChips ref="chips" v-model="files" :disabled="sending" class="flex-1" />
-      <UDropdownMenu v-if="aiOn" :items="aiItems" :content="{ align: 'end' }">
-        <UButton size="sm" color="neutral" variant="ghost" icon="i-lucide-sparkles" label="AI" :loading="writing" aria-label="AI writing help" />
-      </UDropdownMenu>
       <span class="hidden text-xs text-dimmed sm:inline">Ctrl + Enter</span>
       <UButton v-if="parentId" size="sm" color="neutral" variant="ghost" label="Cancel" @click="emit('cancel')" />
       <UButton

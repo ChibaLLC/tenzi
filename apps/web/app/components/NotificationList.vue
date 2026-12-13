@@ -7,12 +7,7 @@ const push = usePush()
 const toast = useToast()
 onMounted(() => push.refresh())
 async function enablePush() {
-  try {
-    if (await push.enable()) toast.add({ title: 'Push notifications are on for this browser', color: 'success' })
-    else toast.add({ title: 'Notifications are blocked for this site', description: 'Allow them in the browser’s site settings, then try again.', color: 'warning' })
-  } catch (e) {
-    toast.add({ title: errorMessage(e, 'Could not turn on push notifications'), color: 'error' })
-  }
+  if (await push.enable()) toast.add({ title: 'Push notifications are on for this browser', color: 'success' })
 }
 
 async function open(n: NotificationDTO) {
@@ -41,13 +36,13 @@ const icons: Record<string, string> = {
 <template>
   <div class="flex flex-col gap-3">
     <UAlert
-      v-if="push.checked.value && push.supported.value && !push.subscribed.value && push.permission.value !== 'denied'"
+      v-if="push.checked.value && push.supported.value && !push.subscribed.value && (push.permission.value !== 'denied' || push.problem.value)"
       color="neutral"
       variant="subtle"
       icon="i-lucide-bell-ring"
       title="Get notified when Tenzi is closed"
-      description="Push notifications reach this device even with no tab open."
-      :actions="[{ label: 'Turn on', loading: push.busy.value, onClick: enablePush }]"
+      :description="push.problem.value || undefined"
+      :actions="push.permission.value === 'denied' ? [] : [{ label: 'Turn on', loading: push.busy.value, onClick: enablePush }]"
     />
 
     <p v-if="unread > items.length" class="text-xs text-muted">Showing the latest {{ items.length }} of {{ unread }} unread.</p>
