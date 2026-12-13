@@ -158,7 +158,8 @@ From a support ticket, admins and members select **Create task in…** and choos
 ticket's text, and, if you choose, its replies and internal notes as comments. The ticket lists the task and its
 status under **Tasks**. See [Hand a ticket to a project](/use/tickets#hand-a-ticket-to-a-project).
 
-A task made from a ticket shows **Support** with links back:
+In **My tasks** and the project’s **List** view, **From a ticket** marks these tasks. Select the filter with the same
+name to show only those tasks. Open a task and use its **From a ticket** section to follow the links back:
 
 - the ticket, with its reference, title and status;
 - the support conversation the ticket was opened from, if any, and whether it's open or closed.

@@ -1,7 +1,7 @@
 // The audit log's actions, shared by the server (what may be stored) and Settings → Audit log (labels and filters).
 // Pure: no auto-imports, so tests/audit.test.ts can load it directly.
 
-export const AUDIT_AREAS = ['people', 'security', 'settings', 'apps', 'monitoring'] as const
+export const AUDIT_AREAS = ['people', 'security', 'settings', 'apps', 'monitoring', 'tickets'] as const
 export type AuditArea = (typeof AUDIT_AREAS)[number]
 
 export const AUDIT_ACTOR_TYPES = ['person', 'app', 'automation', 'system'] as const
@@ -13,6 +13,7 @@ export const auditAreaMeta: Record<AuditArea, { label: string; icon: string }> =
   settings: { label: 'Settings', icon: 'i-lucide-settings' },
   apps: { label: 'Apps and connections', icon: 'i-lucide-blocks' },
   monitoring: { label: 'Monitoring', icon: 'i-lucide-activity' },
+  tickets: { label: 'Tickets', icon: 'i-lucide-ticket' },
 }
 
 interface AuditActionMeta {
@@ -31,6 +32,7 @@ const MONITOR_FIELDS = ['name', 'publicName', 'group', 'type', 'method', 'status
 
 /** Every action that can be recorded. Adding one: pick its area, a label, and only the fields that are safe to keep. */
 export const AUDIT_ACTIONS = {
+  'ticket.opened_for_requester': { area: 'tickets', label: 'Opened a ticket for a requester', fields: NO_FIELDS },
   // People ------------------------------------------------------------------------------------------------------------
   'user.registered': { area: 'people', label: 'Created an account', fields: ['role', 'via'] },
   'user.role_changed': { area: 'people', label: 'Changed a role', fields: ['role'] },

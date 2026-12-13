@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { z } from 'zod'
-import { createReusableTemplate } from '@vueuse/core'
+import { createReusableTemplate, watchDebounced } from '@vueuse/core'
 
 // Anyone may report an issue. Signed-in people get the app shell; visitors (and guest sessions) get the public layout
 // and a guest session when they submit, which they keep if they register afterwards.
@@ -18,7 +18,7 @@ const toast = useToast()
 const { staff, registered } = useAccess()
 const { fetch: refreshSession } = useUserSession()
 const [DefineForm, ReuseForm] = createReusableTemplate()
-/** Set after a visitor (no account) submits: they cannot open the ticket page, so show a confirmation instead. */
+/** Guests keep the reference and a link to the thread in this browser. */
 const submitted = ref<TicketDTO | null>(null)
 const { data: signup } = await useFetch<SignupInfo>('/api/auth/signup', { immediate: !registered.value })
 const canRegister = computed(() => !!signup.value && (signup.value.firstAccount || signup.value.mode !== 'invite'))
@@ -52,6 +52,38 @@ const info = ref(prefill.description ?? '')
 const source = prefill.source || null
 const makePublic = ref(false)
 const urgency = ref<TicketUrgency>(prefill.urgency ?? 'Default')
+const requester = ref<{ label: string; value: string }>()
+const requesterSearch = ref('')
+const requesterResults = ref<{ label: string; value: string }[]>([])
+const requesterLoading = ref(false)
+const requesterError = ref('')
+watchDebounced(requesterSearch, async (value, _, onCleanup) => {
+  const q = value.trim()
+  requesterResults.value = []
+  requesterError.value = ''
+  requesterLoading.value = q.length >= 2 && staff.value
+  if (!requesterLoading.value) return
+  const controller = new AbortController()
+  onCleanup(() => controller.abort())
+  try {
+    const rows = await $fetch('/api/tickets/requesters', { query: { q }, signal: controller.signal })
+    if (!controller.signal.aborted && requesterSearch.value.trim() === q && staff.value) {
+      requesterResults.value = rows.map(row => ({ value: row.id, label: row.email ? `${row.name} · ${row.email}` : row.name }))
+    }
+  } catch {
+    if (!controller.signal.aborted && requesterSearch.value.trim() === q) requesterError.value = 'Could not search. Change the search to try again.'
+  } finally {
+    if (requesterSearch.value.trim() === q) requesterLoading.value = false
+  }
+}, { debounce: 250 })
+watch(requesterSearch, () => { requesterResults.value = []; requesterError.value = '' }, { flush: 'sync' })
+watch(requester, (person) => { if (person) makePublic.value = false })
+watch(staff, (canSelect) => {
+  if (canSelect) return
+  requester.value = undefined
+  requesterSearch.value = ''
+  requesterResults.value = []
+})
 const files = ref<File[]>([])
 const loading = ref(false)
 
@@ -80,6 +112,7 @@ async function submit() {
     form.set('title', title.value.trim())
     form.set('info', info.value.trim())
     if (staff.value && makePublic.value) form.set('visibility', 'public')
+    if (staff.value && requester.value) form.set('requesterId', requester.value.value)
     form.set('urgency', urgency.value)
     for (const file of files.value.slice(0, UPLOAD_LIMITS.maxFiles)) form.append('files', file)
     const ticket = await $fetch<TicketDTO>('/api/tickets', { method: 'POST', body: form, headers: captcha.headers() })
@@ -111,6 +144,17 @@ async function submit() {
           <p class="mt-1 text-sm text-muted">Include what you expected, what happened instead, and any transaction codes.</p>
         </div>
 
+        <UFormField v-if="staff" label="Requester" :error="requesterError || undefined" help="Choose an existing customer or guest. Leave blank to open the ticket for yourself.">
+          <div class="flex gap-2">
+            <USelectMenu v-model="requester" v-model:search-term="requesterSearch" :items="requesterResults"
+              ignore-filter :search-input="{ placeholder: 'Search customers by name or email…', maxlength: 200 }"
+              :loading="requesterLoading" placeholder="Yourself" aria-label="Requester" class="min-w-0 flex-1 max-sm:min-h-11">
+              <template #empty>{{ requesterSearch.trim().length < 2 ? 'Type at least two characters' : 'No matching customers or guests' }}</template>
+            </USelectMenu>
+            <UButton v-if="requester" label="Clear requester" color="neutral" variant="ghost" icon="i-lucide-x" class="max-sm:min-h-11" @click="requester = undefined" />
+          </div>
+        </UFormField>
+
         <UFormField label="Title" required :hint="`${title.length}/140`">
           <UInput v-model="title" placeholder="A short summary, e.g. “Payments page shows an error”" class="w-full" size="lg" autofocus :maxlength="140" />
         </UFormField>
@@ -135,7 +179,7 @@ async function submit() {
           <URadioGroup v-model="urgency" :items="urgencyOptions" variant="card" orientation="horizontal" indicator="hidden" class="w-full" :ui="{ fieldset: 'grid gap-3 sm:grid-cols-3' }" />
         </UFormField>
 
-        <div v-if="staff" class="rounded-lg p-3 ring transition" :class="makePublic ? 'bg-info/5 ring-info/40' : 'ring-default'">
+        <div v-if="staff && !requester" class="rounded-lg p-3 ring transition" :class="makePublic ? 'bg-info/5 ring-info/40' : 'ring-default'">
           <USwitch
             v-model="makePublic"
             label="Public"
@@ -175,11 +219,11 @@ async function submit() {
         </p>
       </div>
       <div class="rounded-lg bg-elevated/60 p-4 text-left text-sm text-muted ring ring-default">
-        <p class="font-medium text-highlighted">Want to follow it?</p>
-        <p v-if="canRegister" class="mt-1">Create an account to see replies and get updates. This report moves to your account automatically.</p>
-        <p v-else class="mt-1">Keep the reference above. To ask about it, open the chat in this browser and mention the reference.</p>
+        <p class="font-medium text-highlighted">Read and reply in this browser</p>
+        <p class="mt-1">Find this report under My tickets on the help page while your guest session lasts.</p>
         <div class="mt-3 flex flex-wrap gap-2">
-          <UButton v-if="canRegister" to="/auth/register" label="Create an account" icon="i-lucide-user-plus" />
+          <UButton :to="`/tickets/${submitted.id}`" label="View ticket" class="min-h-11" />
+          <UButton v-if="canRegister" to="/auth/register" label="Create an account" color="neutral" variant="outline" icon="i-lucide-user-plus" />
           <UButton color="neutral" variant="outline" label="Chat with support" icon="i-lucide-messages-square" @click="openSupportChat()" />
         </div>
       </div>

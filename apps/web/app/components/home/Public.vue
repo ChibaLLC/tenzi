@@ -5,6 +5,7 @@ import { NuxtLink } from '#components'
  * The front page for visitors who aren't signed in (and guests): ways to get help, the team's typical reply time,
  * the status of monitored services and the current public issues. Signed-in people get their dashboard instead.
  */
+const { user } = useAccess()
 const { data: overview, refresh: refreshOverview } = await usePublicOverview()
 useLivePublicIssues(refreshOverview)
 const { data: signup } = await useFetch<SignupInfo>('/api/auth/signup', { key: 'signup-info' })
@@ -44,6 +45,7 @@ useSeoMeta({
     </section>
 
     <div class="mx-auto w-full max-w-5xl px-4 pb-16 sm:px-6">
+      <HomeGuestTickets v-if="user?.isGuest" :key="user.id" />
       <!-- Ways to get help -->
       <section class="grid gap-3 sm:grid-cols-3" aria-label="Ways to get help">
         <component

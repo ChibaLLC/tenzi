@@ -221,6 +221,9 @@ touches the server), and checks the `DESIGN.md` craft list.
   | Engineer opens the source ticket from a task | 2                                 |
   | Open a ticket for a customer by email        | 1 (+ New → Ticket), then the form |
 
+- **Package 4 implementation:** the existing table stays; **Mine** means assigned to you. Previous/Next uses the live filtered order from the server and Back restores list position within the current app session. The list URL stays shareable; transient scroll is not written to the URL.
+- **Requester deviation:** only explicit existing customer or guest identities can be selected. The workspace has no verified contact-claim flow for new staff-created emails. A typed email is only a search and never creates an account or assigns access. Filing starts private and records the actual staff actor in the audit log. The public API contract is unchanged.
+
 ### Package 5: states and accessibility, as pages are touched
 
 - **Scope**:

@@ -333,7 +333,7 @@ export async function createReportedTicket(event: H3Event, app: AppRow, user: Us
     .returning()
   await watchTicket(row!.id, user.id)
   await broadcastTicket(event, row!, 'ticket.created')
-  await notifyNewTicket(event, row!, { id: user.id, name: displayName(user) }, app.name)
+  await notifyNewTicket(event, row!, { id: user.id, name: displayName(user) }, { via: app.name })
   await bump(app.id, { ticketsCreated: 1 })
   log.info('ticket created', { appId: app.id, userId: user.id, ticketId: row!.id })
   return row!

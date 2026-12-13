@@ -148,6 +148,7 @@ function statusItems(task: TaskDTO): DropdownMenuItem[] {
               @click="open(task)"
             >
               <span class="me-1.5 font-mono text-xs text-dimmed sm:hidden">{{ task.ref }}</span>{{ task.title }}
+              <ProjectOriginBadge v-if="task.ticketId" />
             </button>
 
             <div class="pointer-events-none flex shrink-0 items-center gap-2 text-xs text-muted">

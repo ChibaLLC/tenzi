@@ -341,7 +341,8 @@ export function quotedTitle(ticket: Pick<TicketRow, 'title' | 'info'>) {
  * Tells the team about a new ticket: admins hear about every one, and Urgent and Emergency tickets reach every admin
  * and member, so one doesn't sit unseen until an admin looks. Never the person who opened it.
  */
-export async function notifyNewTicket(event: H3Event, ticket: TicketRow, by: { id: string; name: string }, via?: string) {
+export async function notifyNewTicket(event: H3Event, ticket: TicketRow, by: { id: string; name: string }, options: { via?: string; urgencyBy?: 'team' | 'creator' } = {}) {
+  const { via, urgencyBy = 'creator' } = options
   const urgent = isUrgent(ticket.urgency)
   const recipients = (urgent ? await staffIds() : await adminIds()).filter((id) => id !== by.id)
   const from = via ? ` from ${via}` : ''
@@ -351,7 +352,7 @@ export async function notifyNewTicket(event: H3Event, ticket: TicketRow, by: { i
     : `${by.name} opened a ticket${from}: ${quotedTitle(ticket)}`
   await notify(event, recipients, { type: 'ticket', message, link: ticketLink(ticket) })
   // Urgent and Emergency tickets also page the alert channels that take them, within the caps for customers.
-  await pageTicket(event, ticket, { previous: null, by: 'creator' })
+  await pageTicket(event, ticket, { previous: null, by: urgencyBy })
 }
 
 // ---------------------------------------------------------------------------------------------------------------------

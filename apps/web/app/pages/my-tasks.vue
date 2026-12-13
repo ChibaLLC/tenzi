@@ -2,6 +2,7 @@
 definePageMeta({ middleware: ['auth', 'internal'] })
 useSeoMeta({ title: 'My tasks' })
 
+const { filters, setFilters } = useTaskFilters()
 const { user } = useUserSession()
 const { data, refresh } = await useFetch('/api/tasks/mine', {
   default: () => ({ tasks: [] as TaskDTO[], projects: [] as ProjectDTO[], labels: [] as LabelDTO[] }),
@@ -23,7 +24,7 @@ const groups = computed(() => {
     later: { label: 'Later', icon: 'i-lucide-calendar', tasks: [] },
     none: { label: 'No due date', icon: 'i-lucide-calendar-off', tasks: [] },
   }
-  for (const t of data.value.tasks) buckets[dueState(t.dueDate) ?? 'none']!.tasks.push(t)
+  for (const t of data.value.tasks.filter(t => !filters.value.origin || t.ticketId)) buckets[dueState(t.dueDate) ?? 'none']!.tasks.push(t)
   for (const b of Object.values(buckets)) b.tasks.sort((a, z) => priorityMeta[z.priority].rank - priorityMeta[a.priority].rank)
   return Object.values(buckets).filter((b) => b.tasks.length)
 })
@@ -39,7 +40,10 @@ const open = ref<{ id: number; key: string } | null>(null)
 
     <template #body>
       <div class="mx-auto w-full max-w-4xl space-y-8">
-        <UEmpty v-if="!data.tasks.length" icon="i-lucide-party-popper" title="Nothing assigned to you" description="Open tasks assigned to you across all projects show up here." />
+        <UButton label="From a ticket" icon="i-lucide-ticket" color="neutral" :variant="filters.origin ? 'soft' : 'outline'"
+          :aria-pressed="!!filters.origin" class="max-sm:min-h-11" @click="setFilters({ origin: filters.origin ? undefined : 'ticket' })" />
+        <UEmpty v-if="!groups.length && filters.origin" icon="i-lucide-ticket" title="No tasks from tickets" :actions="[{ label: 'Show all tasks', onClick: () => setFilters({ origin: undefined }) }]" />
+        <UEmpty v-else-if="!groups.length" icon="i-lucide-party-popper" title="Nothing assigned to you" description="Open tasks assigned to you across all projects show up here." />
 
         <section v-for="group in groups" :key="group.label" class="space-y-2">
           <h2 class="flex items-center gap-2 text-sm font-semibold text-highlighted">
@@ -56,7 +60,10 @@ const open = ref<{ id: number; key: string } | null>(null)
               >
                 <UIcon :name="priorityMeta[t.priority].icon" class="size-4 shrink-0" :class="priorityMeta[t.priority].class" />
                 <span class="w-16 shrink-0 font-mono text-xs text-muted">{{ t.ref }}</span>
-                <span class="min-w-0 flex-1 truncate text-sm text-highlighted">{{ t.title }}</span>
+                <span class="min-w-0 flex-1 text-sm text-highlighted">
+                  <span class="block truncate">{{ t.title }}</span>
+                  <ProjectOriginBadge v-if="t.ticketId" />
+                </span>
                 <span class="hidden items-center gap-1 sm:flex">
                   <span v-for="id in t.labelIds" :key="id" class="rounded px-1.5 py-0.5 text-[11px]" :class="[color(labelById.get(id)?.color).soft, color(labelById.get(id)?.color).text]">
                     {{ labelById.get(id)?.name }}

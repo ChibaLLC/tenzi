@@ -34,18 +34,18 @@ or **Closed** when it's fixed.
 Admins and members can publish a ticket.
 
 1. Open the ticket.
-2. In the **Private** card, select **Make public**.
+2. Select **Ticket actions** > **Make public…**.
 3. Review what will be visible and select **Make public**.
 
 To post an announcement or a known issue as public from the start, turn on **Public** when you create the ticket. The
 button then reads **Publish**.
 
-After publishing, the card offers **Copy public link** and **View public page**. Followers are notified that the
+After publishing, **Ticket actions** offers **Copy public link** and **View public page**. Followers are notified that the
 ticket was made public.
 
 ## Make a ticket private again
 
-On the ticket, select **Make private**, or select **Make private** in the ticket list's actions menu. The ticket
+On the ticket, select **Ticket actions** > **Make private**, or select **Make private** in the ticket list's actions menu. The ticket
 disappears from `/issues` straight away. Outside followers who aren't the reporter stop seeing it.
 
 ## What visitors see
