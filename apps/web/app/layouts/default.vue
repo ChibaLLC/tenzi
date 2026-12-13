@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import type { NavigationMenuItem, DropdownMenuItem } from '@nuxt/ui'
-import { useDebounceFn, useEventListener } from '@vueuse/core'
+import { useDebounceFn, useEventListener, useMediaQuery } from '@vueuse/core'
 
 /**
  * The signed-in shell (design/ux/decisions.md, package 1):
@@ -90,6 +90,11 @@ if (!__NATIVE__) {
 }
 
 const sidebarOpen = ref(false)
+// Match the sidebar's `lg` breakpoint. CSS hides the drawer there, but closing it releases the modal lock.
+const desktopSidebar = useMediaQuery('(min-width: 64rem)')
+watch(desktopSidebar, (desktop) => {
+  if (desktop) sidebarOpen.value = false
+})
 const phoneNav = useTemplateRef('phoneNav')
 const pageContent = useTemplateRef('pageContent')
 const chatOpen = useState<boolean>('support-chat-open', () => false)
@@ -368,7 +373,15 @@ const navUi = { linkTrailingBadge: 'tabular-nums', link: 'max-lg:min-h-11' }
 
 <template>
   <UDashboardGroup unit="rem" :storage-options="sidebarCookie" :class="{ 'phone-tab-shell': phoneTabs, 'phone-tab-drawer-open': sidebarOpen }">
-    <UDashboardSidebar v-model:open="sidebarOpen" collapsible resizable class="bg-muted" :ui="{ footer: 'lg:border-t lg:border-default' }" :menu="{ content: { onCloseAutoFocus: restoreMoreFocus } }">
+    <UDashboardSidebar
+      v-model:open="sidebarOpen"
+      collapsible
+      resizable
+      class="bg-muted"
+      :toggle="{ class: 'size-11 justify-center' }"
+      :ui="{ footer: 'lg:border-t lg:border-default', content: 'sidebar-drawer-safe-area' }"
+      :menu="{ content: { onCloseAutoFocus: restoreMoreFocus } }"
+    >
       <template #header="{ collapsed }">
         <NuxtLink to="/" class="flex min-w-0 items-center px-1 font-semibold text-highlighted">
           <BrandMark :hide-name="collapsed" />
@@ -495,6 +508,13 @@ const navUi = { linkTrailingBadge: 'tabular-nums', link: 'max-lg:min-h-11' }
 </template>
 
 <style>
+/* Nuxt UI teleports the drawer outside the dashboard. Pad only that mobile overlay, not the desktop sidebar. */
+@media (width < 64rem) {
+  .sidebar-drawer-safe-area {
+    padding: env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left);
+  }
+}
+
 @media (width < 40rem) {
   .phone-tab-shell {
     display: grid;

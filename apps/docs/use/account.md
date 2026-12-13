@@ -21,7 +21,8 @@ The page lists its sections on the side (at the top, as a menu, on a phone): **P
 2. Turn on **Phone bottom tabs**. The trial is off by default and your choice applies to your account on this device.
 3. Open **Home**, **Chats**, **Tickets**, **My tasks** or **Projects** in a phone-width window. **More** opens the sidebar
    and **Search** stays in the top bar. Tabs hide when you're typing or a composer is open. Detail pages and wider
-   windows keep the usual navigation.
+   windows keep the usual navigation. If the window grows wide enough to show the sidebar, the drawer closes and
+   stays closed when you return to phone width.
 
 To go back to the usual phone menu, turn off **Phone bottom tabs**. Admins, members and viewers can try the tabs.
 

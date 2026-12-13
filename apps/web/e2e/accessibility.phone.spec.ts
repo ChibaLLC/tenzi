@@ -58,6 +58,75 @@ for (const role of ['admin', 'member', 'viewer'] as const) {
 test.describe('trial layout and accessibility', () => {
   test.use({ storageState: authFile('admin') })
 
+  test('the drawer keeps its controls inside the portrait and landscape safe areas', async ({ context, page }) => {
+    await enable(page)
+    await ready(page, '/')
+    const cdp = await context.newCDPSession(page)
+    try {
+      for (const { width, height, insets } of [
+        { width: 390, height: 844, insets: { top: 48, bottom: 34, left: 0, right: 0 } },
+        { width: 844, height: 390, insets: { top: 0, bottom: 21, left: 47, right: 47 } },
+      ]) {
+        await page.setViewportSize({ width, height })
+        await cdp.send('Emulation.setSafeAreaInsetsOverride', { insets })
+        const trigger = page.getByRole('button', { name: width === 390 ? 'More' : 'Open sidebar', exact: true })
+        await trigger.click()
+        const drawer = page.getByRole('dialog')
+        const close = drawer.getByRole('button', { name: 'Close sidebar' })
+        const account = drawer.getByRole('button', { name: /^Account menu/ })
+        await expect(account).toBeVisible()
+        await expect
+          .poll(async () => {
+            const button = (await close.boundingBox())!
+            const footer = (await account.boundingBox())!
+            const panel = (await drawer.boundingBox())!
+            return {
+              closeIsSafe: button.y >= insets.top && button.x >= insets.left,
+              closeIsTappable: button.width >= 44 && button.height >= 44,
+              accountIsSafe:
+                footer.y + footer.height <= height - insets.bottom &&
+                footer.x >= insets.left &&
+                footer.x + footer.width <= Math.min(panel.x + panel.width - insets.right, width - insets.right),
+            }
+          })
+          .toEqual({ closeIsSafe: true, closeIsTappable: true, accountIsSafe: true })
+        await close.click()
+        await expect(drawer).toHaveCount(0)
+      }
+    } finally {
+      await cdp.send('Emulation.setSafeAreaInsetsOverride', { insets: {} })
+      await cdp.detach()
+    }
+  })
+
+  for (const optIn of [true, false]) {
+    test(`resizing to desktop releases the ${optIn ? 'More' : 'default sidebar'} drawer`, async ({ page }) => {
+      if (optIn) await enable(page)
+      await ready(page, '/')
+      const trigger = page.getByRole('button', { name: optIn ? 'More' : 'Open sidebar', exact: true })
+      await trigger.click()
+      await expect(page.getByRole('dialog').getByRole('button', { name: 'Close sidebar' })).toBeFocused()
+
+      await page.setViewportSize({ width: 1050, height: 844 })
+      await expect(page.getByRole('dialog', { includeHidden: true })).toHaveCount(0)
+      await expect(page.locator('#__nuxt')).not.toHaveAttribute('aria-hidden', 'true')
+      await expect(page.locator('body')).not.toHaveCSS('pointer-events', 'none')
+      await expect(page.locator('body')).not.toHaveCSS('overflow', 'hidden')
+      const tickets = page.getByRole('navigation', { name: 'Main', exact: true }).getByRole('link', { name: 'Tickets' })
+      await tickets.focus()
+      await expect(tickets).toBeFocused()
+      await tickets.click()
+      await expect(page.getByRole('heading', { name: 'Tickets', exact: true })).toBeVisible()
+
+      await page.setViewportSize({ width: 390, height: 844 })
+      await expect(trigger).toHaveAttribute('aria-expanded', 'false')
+      await expect(page.getByRole('dialog', { includeHidden: true })).toHaveCount(0)
+      await trigger.click()
+      await page.getByRole('dialog').getByRole('button', { name: 'Close sidebar' }).click()
+      await expect(trigger).toHaveAttribute('aria-expanded', 'false')
+    })
+  }
+
   test('320 px, 390 px and tablet; search, keyboard, composer and separate scroll area', async ({ page, baseURL }) => {
     await enable(page)
     const headers = { origin: new URL(baseURL!).origin }
