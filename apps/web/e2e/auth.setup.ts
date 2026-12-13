@@ -10,6 +10,12 @@ setup(
   'the first person to register becomes the admin; the other roles get accounts',
   async ({ page, browser, baseURL }) => {
     await page.goto('/auth/register')
+    // Wait for the form handlers before filling the server-rendered fields on a cold start.
+    await page.waitForFunction(() => {
+      const root = document.getElementById('__nuxt') as
+        (HTMLElement & { __vue_app__?: { $nuxt?: { isHydrating: boolean } } }) | null
+      return root?.__vue_app__?.$nuxt?.isHydrating === false
+    })
     await expect(page.getByRole('heading', { name: 'Create your account' })).toBeVisible()
     await page.getByLabel('Email').fill(ADMIN.email)
     await page.getByLabel('Password', { exact: true }).fill(ADMIN.password)
