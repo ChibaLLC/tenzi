@@ -154,7 +154,7 @@ async function cancelEmail() {
 </script>
 
 <template>
-  <section class="space-y-6">
+  <section id="profile" class="scroll-mt-4 space-y-6">
     <h1 class="text-lg font-semibold text-highlighted">Your profile</h1>
 
     <div class="flex items-center gap-4">
@@ -191,14 +191,16 @@ async function cancelEmail() {
       <div class="flex flex-wrap items-start gap-x-4 gap-y-2 px-4 py-3">
         <dt class="w-28 shrink-0 text-muted">Email</dt>
         <dd class="min-w-0 flex-1 space-y-1">
-          <p class="truncate text-highlighted">{{ account.user.email }}</p>
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <p class="min-w-0 break-all text-highlighted">{{ account.user.email }}</p>
+            <UButton v-if="!account.emailChange.blocker" size="xs" color="neutral" variant="outline" label="Change email" class="max-sm:min-h-11" @click="emailOpen = true" />
+          </div>
           <p v-if="account.pendingEmail" class="text-xs text-warning">
             Waiting for you to confirm {{ account.pendingEmail }}: open the link we sent there.
             <UButton size="xs" variant="link" color="neutral" label="Cancel change" class="p-0" @click="cancelEmail" />
           </p>
           <p v-if="account.emailChange.blocker" class="text-xs text-muted">{{ account.emailChange.blocker }}</p>
         </dd>
-        <UButton v-if="!account.emailChange.blocker" size="xs" color="neutral" variant="outline" label="Change email" @click="emailOpen = true" />
       </div>
       <div class="flex gap-4 px-4 py-3">
         <dt class="w-28 shrink-0 text-muted">Role</dt>
@@ -209,7 +211,7 @@ async function cancelEmail() {
       </div>
       <div class="flex gap-4 px-4 py-3">
         <dt class="w-28 shrink-0 text-muted">Member since</dt>
-        <dd class="text-highlighted">{{ formatDate(account.createdAt) }}</dd>
+        <dd class="text-highlighted tabular-nums">{{ formatDate(account.createdAt) }}</dd>
       </div>
     </dl>
 

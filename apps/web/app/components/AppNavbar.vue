@@ -1,22 +1,30 @@
 <script setup lang="ts">
+import { useOnline } from '@vueuse/core'
+
+/**
+ * Each page's top bar: title, the page's own actions (#right), then direct messages (the team) or the support chat
+ * (everyone else) and notifications. Lost live updates are announced in the top bar.
+ */
 defineProps<{ title: string }>()
 
-const { items } = useNotifications()
+const { unread } = useNotifications()
 const open = useState('notifications-open', () => false)
-const { status, transport } = useRealtime()
+const { status } = useRealtime()
+const count = computed(() => unread.value)
+const phoneTabs = inject(phoneTabsKey, ref(false))
+const online = useOnline()
 
-const connection = computed(() => {
-  if (status.value === 'open') {
-    const via = transport.value === 'websocket' ? 'WebSocket' : transport.value === 'sse' ? 'event stream' : 'long polling'
-    return { dot: 'bg-success', label: `Live updates via ${via}` }
-  }
-  if (status.value === 'connecting' || status.value === 'reconnecting') return { dot: 'bg-warning animate-pulse', label: 'Reconnecting…' }
-  return { dot: 'bg-dimmed', label: 'Live updates off' }
+// Nothing while connected or still starting up (idle, first connection): only a lost connection is worth a mark.
+const trouble = computed(() => {
+  if (!online.value) return 'Offline. Check your connection.'
+  if (status.value === 'reconnecting') return 'Reconnecting live updates…'
+  if (status.value === 'closed') return 'Live updates off. Refresh to see changes.'
+  return null
 })
 </script>
 
 <template>
-  <UDashboardNavbar :title="title">
+  <UDashboardNavbar :title="title" :toggle="{ class: 'phone-header-menu max-lg:size-11 max-lg:justify-center' }" :ui="{ root: 'max-sm:px-2', right: 'max-sm:gap-0.5' }">
     <template #leading>
       <UDashboardSidebarCollapse />
     </template>
@@ -25,24 +33,25 @@ const connection = computed(() => {
     </template>
     <template #right>
       <IntegrationsBackLink class="hidden sm:flex" />
-      <slot name="right" />
-      <ClientOnly>
-        <UTooltip :text="connection.label">
-          <span class="grid size-8 place-items-center" :aria-label="connection.label">
-            <span class="size-2 rounded-full" :class="connection.dot" />
-          </span>
-        </UTooltip>
-      </ClientOnly>
+      <UDashboardSearchButton v-if="phoneTabs" collapsed :kbds="[]" class="phone-search size-11 justify-center sm:hidden" />
+      <div v-if="$slots.right" class="phone-header-actions contents"><slot name="right" /></div>
       <ClientOnly>
         <ChatWidget variant="inline" />
       </ClientOnly>
-      <UTooltip text="Notifications">
-        <UButton color="neutral" variant="ghost" square aria-label="Notifications" @click="open = true">
-          <UChip :show="items.length > 0" color="error" inset>
+      <UTooltip text="Notifications" :kbds="['g', 'n']">
+        <UButton color="neutral" variant="ghost" square :aria-label="count ? `Notifications, ${count} unread` : 'Notifications'" class="max-sm:size-11 max-sm:justify-center" @click="open = true">
+          <!-- Neutral: red is kept for urgent operational states (a service down, a page). -->
+          <UChip :show="count > 0" :text="count > 99 ? '99+' : count" color="neutral" size="3xl" inset class="tabular-nums">
             <UIcon name="i-lucide-bell" class="size-5 shrink-0" />
           </UChip>
         </UButton>
       </UTooltip>
     </template>
   </UDashboardNavbar>
+  <div role="status" class="shrink-0">
+    <p v-if="trouble" class="flex items-center gap-2 border-b border-default bg-muted px-3 py-1.5 text-xs text-muted sm:px-6">
+      <UIcon name="i-lucide-wifi-off" class="size-4 shrink-0" aria-hidden="true" />
+      {{ trouble }}
+    </p>
+  </div>
 </template>

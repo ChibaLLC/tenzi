@@ -7,7 +7,7 @@ defineProps<{ conversation: ConversationDTO; selected?: boolean }>()
   <NuxtLink
     :to="{ query: { ...$route.query, c: conversation.id } }"
     replace
-    class="flex w-full items-start gap-3 border-b border-default px-4 py-3 text-left transition"
+    class="flex w-full items-start gap-3 border-b border-default px-4 py-3 text-left focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-primary"
     :class="selected ? 'bg-elevated' : 'hover:bg-elevated/50'"
     :aria-current="selected ? 'true' : undefined"
   >
@@ -19,7 +19,7 @@ defineProps<{ conversation: ConversationDTO; selected?: boolean }>()
       <div class="flex items-center gap-1.5">
         <p class="truncate text-sm" :class="conversation.unread ? 'font-semibold text-highlighted' : 'font-medium text-default'">{{ conversation.customer.name }}</p>
         <UBadge v-if="conversation.customer.isGuest" label="Guest" size="sm" color="neutral" variant="subtle" class="shrink-0 px-1 py-0 text-[10px]" />
-        <span class="ml-auto shrink-0 text-[11px] text-dimmed"><NuxtTime :datetime="conversation.lastMessageAt ?? conversation.createdAt" relative /></span>
+        <span class="ml-auto shrink-0 text-xs text-dimmed tabular-nums"><NuxtTime :datetime="conversation.lastMessageAt ?? conversation.createdAt" relative /></span>
       </div>
       <p v-if="conversation.subject" class="truncate text-xs font-medium text-default">{{ conversation.subject }}</p>
       <div class="mt-0.5 flex items-center gap-2">
@@ -30,7 +30,7 @@ defineProps<{ conversation: ConversationDTO; selected?: boolean }>()
           </template>
           <template v-else>No messages yet</template>
         </p>
-        <UBadge v-if="conversation.unread" :label="String(conversation.unread)" size="sm" class="shrink-0 rounded-full" />
+        <UBadge v-if="conversation.unread" :label="String(conversation.unread)" size="sm" class="shrink-0 rounded-full tabular-nums" />
         <UIcon v-if="conversation.ticketId" name="i-lucide-life-buoy" class="size-3.5 shrink-0 text-info" aria-label="Has a ticket" />
         <UTooltip v-if="conversation.assigneeName" :text="`Assigned to ${conversation.assigneeName}`">
           <UAvatar :text="initials(conversation.assigneeName)" size="3xs" class="shrink-0" />

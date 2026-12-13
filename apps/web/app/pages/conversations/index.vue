@@ -3,11 +3,11 @@ import { z } from 'zod'
 import { useDebounceFn, watchDebounced } from '@vueuse/core'
 
 /**
- * The support inbox: every conversation people outside the team started. Any admin or member can reply, assign,
+ * Chats: every customer chat people outside the team started. Any admin or member can reply, assign,
  * close and turn one into a ticket; viewers read along. The selected conversation lives in the URL (`?c=<id>`).
  */
 definePageMeta({ middleware: ['auth', 'internal'] })
-useSeoMeta({ title: 'Conversations' })
+useSeoMeta({ title: 'Chats' })
 
 const route = useRoute()
 const router = useRouter()
@@ -32,7 +32,10 @@ function setQuery(patch: Partial<{ view: View; q: string | undefined; c: number 
 }
 
 const searchText = ref(filters.value.q ?? '')
-watchDebounced(searchText, (q) => setQuery({ q: q.trim() || undefined }), { debounce: 300 })
+watch(() => filters.value.q, q => { if (searchText.value.trim() !== (q ?? '')) searchText.value = q ?? '' })
+watchDebounced(searchText, (q) => {
+  if (q.trim() !== (filters.value.q ?? '')) setQuery({ q: q.trim() || undefined })
+}, { debounce: 300 })
 
 const pageSize = ref(50)
 const apiQuery = computed(() => {
@@ -72,9 +75,9 @@ function onChanged(conversation: ConversationDTO) {
 }
 
 const tabs = computed(() => [
-  { label: 'Open', value: 'open', badge: stats.value.open ? String(stats.value.open) : undefined },
-  { label: 'Mine', value: 'mine', badge: stats.value.mine ? String(stats.value.mine) : undefined },
-  { label: 'Unassigned', value: 'unassigned', badge: stats.value.unassigned ? String(stats.value.unassigned) : undefined },
+  { label: 'Open', value: 'open', badge: status.value === 'success' && stats.value.open ? String(stats.value.open) : undefined },
+  { label: 'Mine', value: 'mine', badge: status.value === 'success' && stats.value.mine ? String(stats.value.mine) : undefined },
+  { label: 'Unassigned', value: 'unassigned', badge: status.value === 'success' && stats.value.unassigned ? String(stats.value.unassigned) : undefined },
   { label: 'Closed', value: 'closed' },
 ])
 const activeTab = computed({
@@ -86,50 +89,67 @@ const emptyText = computed(() => {
   if (filters.value.q) return { title: 'No matches', description: 'Try a name, email, subject or words from a message.' }
   switch (filters.value.view) {
     case 'mine':
-      return { title: 'Nothing assigned to you', description: 'Pick up a conversation from Unassigned.' }
+      return { title: 'Nothing assigned to you', description: 'Pick up a chat from Unassigned.' }
     case 'unassigned':
-      return { title: 'Everything is assigned', description: 'Every open conversation has an owner.' }
+      return { title: 'Everything is assigned', description: 'Every open chat has an owner.' }
     case 'closed':
-      return { title: 'No closed conversations', description: 'Closed conversations show up here.' }
+      return { title: 'No closed chats', description: 'Closed chats show up here.' }
     default:
-      return { title: 'Inbox zero', description: 'When someone outside the team starts a chat, it lands here.' }
+      return { title: 'No open chats', description: 'When someone outside the team starts a chat, it lands here.' }
   }
+})
+const emptyActions = computed(() => {
+  if (filters.value.q) return [{ label: 'Clear search', onClick: () => (searchText.value = ''), class: 'max-sm:min-h-11' }]
+  if (filters.value.view === 'open') return []
+  return [{ label: 'Show open chats', onClick: () => setQuery({ view: 'open' }), class: 'max-sm:min-h-11' }]
 })
 </script>
 
 <template>
   <UDashboardPanel id="conversations" :ui="{ body: 'flex-row gap-0 sm:gap-0 p-0 sm:p-0 overflow-hidden' }">
     <template #header>
-      <AppNavbar title="Conversations" />
+      <AppNavbar title="Chats">
+        <template #title>
+          <span class="font-semibold">Chats</span>
+          <span class="ml-2 hidden text-sm font-normal text-muted sm:inline">Customer chats</span>
+        </template>
+      </AppNavbar>
     </template>
 
     <template #body>
       <!-- List -->
-      <aside class="min-h-0 w-full flex-col border-default lg:flex lg:w-96 lg:shrink-0 lg:border-e" :class="selectedId ? 'hidden' : 'flex'" aria-label="Conversations">
+      <aside class="min-h-0 w-full flex-col border-default lg:flex lg:w-96 lg:shrink-0 lg:border-e" :class="selectedId ? 'hidden' : 'flex'" aria-label="Chats">
         <div class="space-y-2 border-b border-default p-3">
-          <UTabs v-model="activeTab" :items="tabs" :content="false" size="xs" variant="link" class="w-full" />
-          <UInput v-model="searchText" icon="i-lucide-search" placeholder="Search name, email, subject, message…" size="sm" class="w-full" aria-label="Search conversations">
+          <UTabs v-model="activeTab" :items="tabs" :content="false" size="xs" variant="link" class="w-full overflow-x-auto" :ui="{ list: 'max-sm:w-max', trigger: 'max-sm:min-h-11 max-sm:min-w-11 max-sm:shrink-0 tabular-nums', indicator: 'transition-none' }" />
+          <UInput v-model="searchText" icon="i-lucide-search" placeholder="Search name, email, subject, message…" size="sm" class="w-full" :ui="{ base: 'max-sm:min-h-11' }" aria-label="Search chats">
             <template v-if="searchText" #trailing>
-              <UButton icon="i-lucide-x" color="neutral" variant="link" size="xs" aria-label="Clear search" @click="searchText = ''" />
+              <UButton icon="i-lucide-x" color="neutral" variant="link" size="xs" aria-label="Clear search" class="max-sm:size-11 max-sm:justify-center" @click="searchText = ''" />
             </template>
           </UInput>
         </div>
         <div class="min-h-0 flex-1 overflow-y-auto">
-          <UEmpty v-if="status !== 'pending' && !data.items.length" icon="i-lucide-inbox" :title="emptyText.title" :description="emptyText.description" class="py-14" />
-          <ConversationListItem v-for="c in data.items" :key="c.id" :conversation="c" :selected="c.id === selectedId" />
-          <div v-if="data.total > data.items.length" class="p-3">
-            <UButton block color="neutral" variant="ghost" label="Load more" :loading="status === 'pending'" @click="pageSize += 50" />
+          <UAlert v-if="status === 'error'" color="error" variant="subtle" title="Could not load chats" :actions="[{ label: 'Try again', onClick: () => refresh(), class: 'max-sm:min-h-11' }]" class="m-3" />
+          <div v-else-if="status === 'pending' && !data.items.length" class="space-y-2 p-3" role="status">
+            <span class="sr-only">Loading chats</span>
+            <USkeleton v-for="row in 4" :key="row" class="h-16 w-full motion-reduce:animate-none" />
           </div>
+          <UEmpty v-else-if="!data.items.length" icon="i-lucide-inbox" :title="emptyText.title" :description="emptyText.description" :actions="emptyActions" class="py-14" />
+          <template v-else>
+            <ConversationListItem v-for="c in data.items" :key="c.id" :conversation="c" :selected="c.id === selectedId" />
+            <div v-if="data.total > data.items.length" class="p-3">
+              <UButton block color="neutral" variant="ghost" label="Load more" :loading="status === 'pending'" class="max-sm:min-h-11" @click="pageSize += 50" />
+            </div>
+          </template>
         </div>
       </aside>
 
       <!-- Thread -->
-      <section class="min-h-0 min-w-0 flex-1 flex-col lg:flex" :class="selectedId ? 'flex' : 'hidden'" aria-label="Conversation">
+      <section class="min-h-0 min-w-0 flex-1 flex-col lg:flex" :class="selectedId ? 'flex' : 'hidden'" aria-label="Chat">
         <ConversationDetail v-if="selectedId" :id="selectedId" :staff="staff" @back="setQuery({ c: null })" @changed="onChanged" />
         <div v-else class="flex flex-1 flex-col items-center justify-center gap-2 p-6 text-center">
           <UIcon name="i-lucide-messages-square" class="size-10 text-dimmed" />
-          <p class="font-medium text-highlighted">Pick a conversation</p>
-          <p class="max-w-xs text-sm text-muted">Reply to people outside the team, assign conversations, and turn them into tickets.</p>
+          <p class="font-medium text-highlighted">Pick a chat</p>
+          <p class="max-w-xs text-sm text-muted">Reply to people outside the team, assign chats, and turn them into tickets.</p>
         </div>
       </section>
     </template>

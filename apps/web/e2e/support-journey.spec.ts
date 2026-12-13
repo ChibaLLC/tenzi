@@ -1,7 +1,8 @@
 import { expect, test, type BrowserContext, type Page } from '@playwright/test'
+import { authFile } from './helpers'
 
 /**
- * The support journey in a real browser, on a fresh database: the first admin signs up, a visitor chats, the team
+ * The support journey in a real browser, on a fresh database (the admin from e2e/auth.setup.ts): a visitor chats, the team
  * replies and turns the chat into a ticket, and the ticket page and the command palette work. Steps run in order and
  * share the two browser sessions.
  */
@@ -9,7 +10,6 @@ test.describe.configure({ mode: 'serial' })
 
 const stamp = Date.now().toString(36)
 const subject = `Export broken ${stamp}`
-const ADMIN = { email: 'e2e-admin@example.com', password: 'e2e-password-123' }
 
 let admin: BrowserContext
 let visitor: BrowserContext
@@ -18,7 +18,7 @@ let visitorPage: Page
 let ticketUrl = ''
 
 test.beforeAll(async ({ browser }) => {
-  admin = await browser.newContext()
+  admin = await browser.newContext({ storageState: authFile('admin') })
   visitor = await browser.newContext()
   adminPage = await admin.newPage()
   visitorPage = await visitor.newPage()
@@ -27,20 +27,6 @@ test.beforeAll(async ({ browser }) => {
 test.afterAll(async () => {
   await admin?.close()
   await visitor?.close()
-})
-
-test('the first person to register becomes the admin', async () => {
-  const page = adminPage
-  await page.goto('/auth/register')
-  await expect(page.getByRole('heading', { name: 'Create your account' })).toBeVisible()
-  await page.getByLabel('Email').fill(ADMIN.email)
-  await page.getByLabel('Password', { exact: true }).fill(ADMIN.password)
-  await page.getByLabel('Confirm password').fill(ADMIN.password)
-  await page.getByRole('button', { name: 'Create account' }).click()
-
-  await expect(page).toHaveURL('/')
-  await expect(page.getByRole('heading', { name: 'Home', level: 1 })).toBeVisible()
-  await expect(page.getByRole('link', { name: 'Settings' })).toBeVisible()
 })
 
 test('a visitor opens the support chat and sends a message', async () => {
@@ -82,7 +68,7 @@ test('the team adds an internal note and creates a ticket from the chat', async 
   await expect(page.getByText('Probably the new exporter', { exact: true })).toBeVisible()
 
   await page.getByRole('button', { name: 'Create ticket' }).click()
-  const modal = page.getByRole('dialog', { name: 'Create a ticket from this conversation' })
+  const modal = page.getByRole('dialog', { name: 'Create a ticket from this chat' })
   const copy = modal.getByRole('checkbox', { name: 'Copy the messages as comments' })
   const notes = modal.getByRole('checkbox', { name: 'Include 1 internal note' })
   await expect(copy).toBeChecked()

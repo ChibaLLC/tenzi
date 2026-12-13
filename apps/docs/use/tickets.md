@@ -7,7 +7,8 @@ assignment and status.
 
 Anyone can open a ticket, with or without an account.
 
-1. Select **New ticket** in the sidebar or in the command palette (`Ctrl+K` or `Cmd+K`), or open `/tickets/new`. Visitors who aren't signed in can select **Report an
+1. Select **New ticket** on **Home** or **Tickets**, **New** > **Ticket** at the top of the sidebar, or **New ticket** in
+   the command palette (`Ctrl+K` or `Cmd+K`), or open `/tickets/new`. People outside the team select **Report an issue**. Visitors who aren't signed in can select **Report an
    issue** on the public help page at `/`. The whole card is a link; you can also focus it with Tab and press Enter.
 2. Enter a **Title** (up to 140 characters) and a **Description** (up to 10,000 characters).
 3. Optional: add **Screenshots and documents**, up to 10 files of 32 MB each.
@@ -18,7 +19,8 @@ Anyone can open a ticket, with or without an account.
 5. Select **Open ticket**.
 
 If you aren't signed in, Tenzi creates a guest session for you and shows a confirmation with the ticket reference.
-If you register later in the same browser, the ticket moves to your account.
+Select **View ticket** to read or reply. While your guest session lasts, you can also open the help page in the same
+browser and select a ticket under **My tickets**. If you register there, the ticket moves to your account.
 
 Admins are notified of every new ticket. A ticket opened as **Urgent** or **Emergency** notifies every admin and
 member, and so does raising an existing ticket to either. You follow your own tickets automatically.
@@ -33,6 +35,21 @@ and customers have a few pages an hour and a day. Past a limit, the ticket still
 People on the team can also be paged on their own Telegram, ntfy, browser and phone: an Urgent ticket pages as
 **Urgent**, an Emergency as **Critical**, and the page repeats until someone acknowledges it. See
 [Get paged](/use/paging).
+
+## Open a ticket for a customer
+
+Admins and members can open a private ticket for an existing customer or guest.
+
+1. Select **New ticket** and open **Requester**.
+2. Search by name, email or guest label. Select the existing person from the results.
+3. Fill in the ticket and select **Open ticket**.
+
+The selected person can see and reply to the ticket. Guests find it under **My tickets** on the help page in the
+browser where they started their guest session. Your urgency choice follows team paging rules and doesn't count
+against the customer's limits. Tenzi records who filed it in
+[the audit log](/admin/audit-log). The requester sees themselves as the reporter. Typing an email only searches existing
+accounts; it does not create a contact, grant access or claim an account. For an unidentified customer already chatting,
+use [Create ticket from the chat](/use/support-inbox#turn-a-conversation-into-a-ticket).
 
 ## Pages on a ticket
 
@@ -54,42 +71,50 @@ reason. Admins and members can. See [Page the team](/use/paging#page-the-team).
 
 ## Your queue
 
-**Home** shows what needs you, for people on the team:
-
-| Section | What's in it |
-| --- | --- |
-| **Needs you** | Unread @mentions, support chats assigned to you with unread messages, your overdue tasks, and open tickets assigned to you |
-| **Up for grabs** | Open tickets and chats nobody has picked up, oldest first (admins and members) |
-| **Waiting on others** | Your pending tickets, and your chats with nothing new |
-| **Coming up** | Your other tasks, by due date |
-
-The tiles at the top show open and pending tickets, unassigned and unread chats, and the median first reply; each is a
-link. A banner appears when a [monitored service](/admin/monitoring) is down. On wide screens, **Needs you** and
-**Waiting on others** sit on the left, **Up for grabs** and **Coming up** on the right. Press <kbd>J</kbd> and <kbd>K</kbd> to move
-through the list and <kbd>Enter</kbd> to open an item.
+**Home** shows people on the team what needs them now: a page waiting to be acknowledged, then **Needs you** beside
+**Unassigned chats** and **Unassigned tickets**, then **Coming up this week** and **Waiting on others**. A ticket
+assigned to you needs you while it's **Open**, including tickets you reopen by hand. Select **Take** to
+assign an unassigned ticket to yourself and open it. See [Find what needs you](/use/home).
 
 ## Find tickets
 
-- People on the team see tickets under **Tickets**. The **Active** tab, shown first, lists open and pending
-  tickets; resolved and closed ones are under their own tabs, out of the way. Filters narrow by assignee, visibility,
-  label and dates. Tickets with the latest activity, such as a new reply or a status change, come first.
+- On **Tickets**, choose **Active** (Open and Pending), **Mine** (active and assigned to you), **Unassigned**
+  (active with no assignee), **Public** or **All**. Use **Filter by status** to narrow any view, including to Resolved
+  or Closed. Search, assignee, visibility, label and dates also narrow the table. The **Active filters** summary shows
+  what is applied. Select **Clear** to reset the filters.
+- The latest activity comes first. Open a ticket from the list, then select **Previous** or **Next** to move through
+  the same filtered results, including across pages. **Back** restores the filtered list, scroll and selected row.
 - People outside the team see **My tickets** and can switch to **Public issues**.
 
 ## Search from anywhere
 
 Press `Ctrl+K` (or `Cmd+K` on a Mac), or select **Search…** at the top of the sidebar, to open the command palette. It
-lists pages and actions, such as **New ticket**. Type at least two characters and it also searches content:
+lists the pages you can open, every **Settings** section (admins) and every part of your **Account**, and actions such
+as **New ticket**. They're found by name and by the words people often use for them: `slack` finds **Alert channels**,
+`members` finds **People**, `telegram` finds **Personal paging**. Type at least two characters and it also searches
+content:
 
 | Who | Finds |
 | --- | --- |
-| Admins, members and viewers | **Tickets** (by reference, title, description or reporter, including a guest's label such as `Guest 4k9x2m`), **Tasks** (by reference such as `WEB-12`, number or title) and **Conversations** (by customer name or email, subject or message text) |
+| Admins, members and viewers | **Tickets** (by reference, title, description or reporter, including a guest's label such as `Guest 4k9x2m`), **Tasks** (by reference such as `WEB-12`, number or title) and **Chats** (by customer name or email, subject or message text) |
 | People outside the team | **My tickets** and **Public issues** (by reference, title or description) |
 
 Each group shows up to five results. Tickets show their reference and a status badge, tasks their reference and
-project, conversations the customer and subject. Type an exact reference, such as `WEB-12` or a ticket's `#3Z5PD85W`,
+project, chats the customer and subject. Type an exact reference, such as `WEB-12` or a ticket's `#3Z5PD85W`,
 to put that item first.
 
 Use the arrow keys to move through the results, `Enter` to open one and `Esc` to close the palette.
+
+Without the palette, press `G` and then a letter:
+
+| Keys | Opens |
+| --- | --- |
+| `G` `H` | **Home** |
+| `G` `C` | **Chats** (the team) |
+| `G` `T` | **Tickets**, or **My tickets** |
+| `G` `M` | **My tasks** (the team) |
+| `G` `N` | **Notifications** |
+| `G` `S` | **Settings** (admins) |
 
 ## Reply and mention people
 
@@ -272,7 +297,7 @@ If an admin has added apps that work with tickets, their panels appear in the si
 
 ## Delete a ticket or comment
 
-Admins can delete a ticket with **Delete ticket**. This removes its comments and files for good.
+Admins can open **Ticket actions** (the three-dot menu) and select **Delete ticket…**, then confirm. This removes its comments and files for good.
 
 You can delete your own comments; admins can delete any comment.
 
@@ -286,5 +311,5 @@ under a removed comment is deleted, the removed comment goes too.
 ## What's next
 
 - [Publish an issue](/use/public-issues)
-- [Answer support chats](/use/support-inbox)
+- [Answer chats](/use/support-inbox)
 - [Roles and permissions](/reference/roles)

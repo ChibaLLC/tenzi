@@ -1,6 +1,6 @@
 # Roles and permissions
 
-This page lists what each role can do in Tenzi. Admins change roles on **Members**; see
+This page lists what each role can do in Tenzi. Admins change roles on **People**; see
 [Invite people and manage roles](/admin/invite-people).
 
 ## Roles
@@ -23,12 +23,14 @@ A role change applies immediately, without the person signing out.
 | Action | Admin | Member | Viewer | External | Guest |
 | --- | --- | --- | --- | --- | --- |
 | Open a ticket | Yes | Yes | Yes | Yes | Yes |
+| Open a private ticket for an existing customer or guest | Yes | Yes | No | No | No |
 | See tickets | All | All | All | Own and public | Own and public |
-| Reply | All | All | No | Own and public | Own |
+| Reply | All | All | No | Own and public | Own, including tickets filed for them in the same guest session |
 | Follow | Yes | Yes | Yes | Own and public | Own |
 | Read internal notes | Yes | Yes | Yes | No | No |
 | Write internal notes | Yes | Yes | No | No | No |
 | Change status, assignee, title | Yes | Yes | No | No | No |
+| **Take** an unassigned ticket on **Home** | Yes | Yes | No | No | No |
 | Make public or private, or open as public | Yes | Yes | No | No | No |
 | Be assigned | Yes | Yes | No | No | No |
 | Create a task from a ticket | Yes | Yes | No | No | No |
@@ -52,6 +54,7 @@ which task a reply was posted from.
 | Reply | Yes | Yes | No | Own | Own |
 | Write internal notes | Yes | Yes | No | No | No |
 | Assign, close, reopen, create a ticket | Yes | Yes | No | No | No |
+| **Take** an unassigned chat on **Home** | Yes | Yes | No | No | No |
 | Be assigned | Yes | Yes | No | No | No |
 | Direct messages with teammates | Yes | Yes | Yes | No | No |
 
@@ -72,11 +75,11 @@ which task a reply was posted from.
 
 | Action | Admin | Member | Viewer | External | Guest |
 | --- | --- | --- | --- | --- | --- |
-| **Members**: list people, see when they were last active, change roles | Yes | No | No | No | No |
-| **Members**: change someone's display name, send them a password reset link | Yes | No | No | No | No |
-| **Members**: suspend and reactivate accounts (not your own, not the last admin) | Yes | No | No | No | No |
-| **Members**: map GitHub accounts for assignee sync | Yes | No | No | No | No |
-| **Members**: see who uses two-factor sign-in, reset someone's (not your own) | Yes | No | No | No | No |
+| **People**: list people, see when they were last active, change roles | Yes | No | No | No | No |
+| **People**: change someone's display name, send them a password reset link | Yes | No | No | No | No |
+| **People**: suspend and reactivate accounts (not your own, not the last admin) | Yes | No | No | No | No |
+| **People**: map GitHub accounts for assignee sync | Yes | No | No | No | No |
+| **People**: see who uses two-factor sign-in, reset someone's (not your own) | Yes | No | No | No | No |
 | Require two-factor sign-in for the team (**Settings** > **Sign-in**) | Yes | No | No | No | No |
 | Invite people, manage invitations | Yes | No | No | No | No |
 | Change **Who can sign up** | Yes | No | No | No | No |
@@ -87,12 +90,12 @@ which task a reply was posted from.
 | Add, install, turn off and uninstall apps | Yes | No | No | No | No |
 | Add, change and turn off automations | Yes | No | No | No | No |
 | Set up and turn on AI | Yes | No | No | No | No |
-| See monitors and alert channels | Yes | Yes | Yes | No | No |
+| See monitors and alert channels (members and viewers: names, types and whether they work, not where they go) | Yes | Yes | Yes | No | No |
 | Add and change monitors and alert channels | Yes | No | No | No | No |
-| Choose which urgent tickets page alert channels, the paging limits and the heartbeat (**Monitoring** > **Paging**) | Yes | No | No | No | No |
-| Set up the Telegram bot, reminders, escalation and personal channel rules; see and unlink people's channels (**Monitoring** > **Paging**) | Yes | No | No | No | No |
-| See pages and their timelines (**Monitoring** > **Pages**, banners on tickets and monitors) | Yes | Yes | Yes | No | No |
-| Acknowledge, resolve, or mark a page not urgent (in Tenzi, Telegram, or a signed link) | Yes | Yes | No | No | No |
+| Choose which urgent tickets page alert channels, the paging limits and the heartbeat (**Settings** > **Paging settings**) | Yes | No | No | No | No |
+| Set up the Telegram bot, reminders, escalation and personal channel rules; see and unlink people's channels (**Settings** > **Paging settings**) | Yes | No | No | No | No |
+| See pages and their timelines (**Paging**, the alert on **Home**, banners on tickets and monitors) | Yes | Yes | Yes | No | No |
+| Acknowledge, resolve, or mark a page not urgent (in Tenzi, including **Home**, Telegram, or a signed link) | Yes | Yes | No | No | No |
 | **Page the team** about a ticket or monitor | Yes | Yes | No | No | No |
 | Follow a monitor | Yes | Yes | Yes | No | No |
 | See AI suggestions and summaries on tickets | Yes | Yes | Yes | No | No |
@@ -116,12 +119,12 @@ which task a reply was posted from.
 | Create access tokens for the API (**Account** page) | Yes | Yes | Yes | No | No |
 | Connect an AI assistant by signing in | Yes | Yes | Yes | No | No |
 | Sign in to the desktop and mobile app (Tenzi) | Yes | Yes | Yes | Yes | No |
-| Delete other people's accounts (**Members**) | Yes | No | No | No | No |
+| Delete other people's accounts (**People**) | Yes | No | No | No | No |
 
 See [Manage your account](/use/account) and [Delete accounts and personal data](/admin/delete-accounts).
 
 A suspended account keeps its role but can do nothing: it can't sign in, its access tokens are refused, and it can't
-be assigned work or @mentioned. See [Manage members' accounts](/admin/members#suspend-an-account).
+be assigned work or @mentioned. See [Manage people's accounts](/admin/members#suspend-an-account).
 
 People see each other's profile pictures only where they already see each other's names. People outside the team never
 receive anyone else's email address.

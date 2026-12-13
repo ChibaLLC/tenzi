@@ -1,7 +1,15 @@
 <script setup lang="ts">
+import { useDebounceFn } from '@vueuse/core'
 import type { CommentNode } from '~/components/CommentItem.vue'
 
-definePageMeta({ middleware: 'auth' })
+definePageMeta({
+  key: route => route.path,
+  middleware: [(to) => {
+    const { loggedIn, user } = useUserSession()
+    if (!loggedIn.value) return navigateTo({ path: '/auth/login', query: { redirect: to.fullPath } })
+    if (user.value?.isGuest) setPageLayout('public')
+  }],
+})
 
 const route = useRoute()
 const id = computed(() => Number(route.params.id))
@@ -9,13 +17,46 @@ const { user, internal, staff, admin, registered } = useAccess()
 const toast = useToast()
 const sitePaths = useSitePaths()
 
+const listContext = computed(() => registered.value && route.query.list === '1')
+const listFilters = computed(() => ticketFiltersSchema.parse(route.query))
+const backQuery = computed(() => listContext.value ? ticketListQueryParams(listFilters.value) : {})
+const backLocation = computed(() => ({ path: registered.value ? '/tickets' : '/', query: backQuery.value }))
+const { state: returnState, owner } = useTicketListReturn()
+const { data: neighbors, refresh: refreshNeighbors } = useFetch(() => `/api/tickets/${id.value}/neighbors`, {
+  query: computed(() => ticketListRequest(listFilters.value, internal.value)),
+  immediate: listContext.value, lazy: true,
+})
+function neighborLocation(neighbor: { id: number; page: number }) {
+  return { path: `/tickets/${neighbor.id}`, query: { ...ticketListQueryParams({ ...listFilters.value, page: neighbor.page }), list: '1' } }
+}
+function rememberNeighbor(neighbor: { id: number; page: number }) {
+  const query = JSON.stringify(ticketListQueryParams({ ...listFilters.value, page: neighbor.page }))
+  const previous = returnState.value
+  returnState.value = {
+    owner: owner.value, query, id: neighbor.id,
+    top: previous?.owner === owner.value && previous.query === query ? previous.top : 0,
+  }
+}
+function rememberBack() {
+  if (!listContext.value) return
+  rememberNeighbor({ id: id.value, page: listFilters.value.page })
+}
+const updateNeighbors = useDebounceFn(() => { if (listContext.value) void refreshNeighbors() }, 200)
+onRealtime('ticket.created', updateNeighbors)
+onRealtime('ticket.updated', updateNeighbors)
+onRealtime('ticket.deleted', updateNeighbors)
+onRealtimeResync(updateNeighbors)
+
 // deep: realtime handlers patch comments and status in place.
-const { data: ticket, error, refresh } = await useFetch<TicketDetailDTO>(() => `/api/tickets/${id.value}`, { deep: true })
+const { data: ticket, error, refresh } = await useFetch<TicketDetailDTO>(() => `/api/tickets/${id.value}`, { deep: true, key: `ticket:${user.value?.id}:${id.value}` })
 if (error.value) {
   throw createError({ status: error.value.statusCode ?? 404, message: errorMessage(error.value, 'Ticket not found'), fatal: true })
 }
 const pagingBanner = ref<{ pageTheTeam: () => void } | null>(null)
-const { data: people } = await useFetch<PublicUser[]>(() => `/api/tickets/${id.value}/mentionable`, { default: () => [] })
+if (!registered.value && (!user.value?.id || ticket.value?.creatorId !== user.value.id)) {
+  throw createError({ status: 404, message: 'Ticket not found', fatal: true })
+}
+const { data: people } = await useFetch<PublicUser[]>(() => `/api/tickets/${id.value}/mentionable`, { default: () => [], immediate: registered.value })
 
 useSeoMeta({ title: () => (ticket.value ? `${ticket.value.title} · #${shortRef(ticket.value.reference)}` : 'Ticket') })
 
@@ -75,13 +116,13 @@ onRealtime('ticket.updated', applyTicket)
 onRealtime('ticket.deleted', async ({ id: deleted }) => {
   if (deleted !== id.value) return
   toast.add({ title: 'This ticket was deleted', color: 'warning' })
-  await navigateTo('/tickets')
+  await navigateTo(backLocation.value)
 })
 onRealtimeResync(() => refresh())
 
 // Jump to a comment linked from a notification once it has rendered.
 onMounted(() => {
-  if (route.hash) nextTick(() => document.querySelector(route.hash)?.scrollIntoView({ behavior: 'smooth' }))
+  if (route.hash) nextTick(() => document.getElementById(route.hash.slice(1))?.scrollIntoView({ behavior: 'smooth' }))
 })
 
 async function patch(body: Record<string, unknown>, success: (t: TicketDTO) => string) {
@@ -203,7 +244,7 @@ async function deleteTicket() {
   try {
     await $fetch(`/api/tickets/${id.value}`, { method: 'DELETE' })
     toast.add({ title: 'Ticket deleted', color: 'success' })
-    await navigateTo('/tickets')
+    await navigateTo(backLocation.value)
   } catch (e) {
     toast.add({ title: errorMessage(e), color: 'error' })
   }
@@ -248,20 +289,54 @@ async function copyReference() {
   await navigator.clipboard.writeText(ticket.value!.reference)
   toast.add({ title: 'Reference copied', icon: 'i-lucide-copy-check' })
 }
+const overflow = computed(() => [
+  [
+    { label: 'Copy reference', icon: 'i-lucide-copy', onSelect: copyReference },
+    ...(isPublic.value ? [
+      { label: 'Copy public link', icon: 'i-lucide-link', onSelect: copyPublicLink },
+      { label: 'View public page', icon: 'i-lucide-external-link', to: `/issues/${ticket.value?.reference}` },
+    ] : []),
+    ...(staff.value ? [{ label: isPublic.value ? 'Make private' : 'Make public…', icon: isPublic.value ? 'i-lucide-lock' : 'i-lucide-globe',
+      disabled: changingVisibility.value, onSelect: () => isPublic.value ? setVisibility('private') : (confirmPublish.value = true) }] : []),
+  ],
+  ...(admin.value ? [[{ label: 'Delete ticket…', icon: 'i-lucide-trash-2', color: 'error' as const, onSelect: () => (confirmDelete.value = true) }]] : []),
+])
 </script>
 
 <template>
-  <UDashboardPanel id="ticket">
+  <article v-if="!registered" class="mx-auto w-full max-w-3xl space-y-6 px-4 py-6">
+    <template v-if="ticket && isReporter">
+      <UButton to="/" icon="i-lucide-arrow-left" label="My tickets" variant="link" color="neutral" class="min-h-11" />
+      <header>
+        <p class="text-sm text-muted">#{{ shortRef(ticket.reference) }} · {{ ticket.status }} · {{ ticket.visibility === 'public' ? 'Public' : 'Private' }}</p>
+        <h1 class="mt-1 text-xl font-semibold break-words text-highlighted">{{ ticket.title }}</h1>
+      </header>
+      <MDC :value="ticket.info" :parser-options="userMarkdown" />
+      <AttachmentGrid :attachments="ticket.attachments" />
+      <CommentItem v-for="comment in thread" :key="comment.id" :comment="comment" :endpoint="`/api/tickets/${ticket.id}/comments`" :people="[]" team-badges @posted="addComment" @updated="updateComment" @deleted="removeComment" />
+      <CommentComposer :endpoint="`/api/tickets/${ticket.id}/comments`" :people="[]" :audience="isPublic ? 'everyone — this issue is public' : 'the support team and followers'" placeholder="Write a reply…" submit-label="Reply" @posted="addComment" />
+    </template>
+  </article>
+  <UDashboardPanel v-else id="ticket">
     <template #header>
       <AppNavbar :title="ticket ? `Ticket #${shortRef(ticket.reference)}` : 'Ticket'">
         <template #right>
-          <UButton to="/tickets" color="neutral" variant="ghost" icon="i-lucide-arrow-left" label="Back" class="hidden sm:inline-flex" />
+          <UDropdownMenu v-if="ticket" :items="overflow" :content="{ align: 'end' }">
+            <UButton color="neutral" variant="ghost" icon="i-lucide-ellipsis" aria-label="Ticket actions" class="max-sm:min-h-11 max-sm:min-w-11" />
+          </UDropdownMenu>
         </template>
       </AppNavbar>
+      <UDashboardToolbar>
+        <template #left>
+          <UButton :to="backLocation" color="neutral" variant="ghost" icon="i-lucide-arrow-left" label="Back" aria-label="Back" class="max-sm:min-h-11 max-sm:min-w-11" @click="rememberBack" />
+          <UButton v-if="listContext" :to="neighbors?.previous ? neighborLocation(neighbors.previous) : undefined" :disabled="!neighbors?.previous" color="neutral" variant="ghost" icon="i-lucide-chevron-left" label="Previous" aria-label="Previous ticket" class="max-sm:min-h-11 max-sm:min-w-11" @click="neighbors?.previous && rememberNeighbor(neighbors.previous)" />
+          <UButton v-if="listContext" :to="neighbors?.next ? neighborLocation(neighbors.next) : undefined" :disabled="!neighbors?.next" color="neutral" variant="ghost" trailing-icon="i-lucide-chevron-right" label="Next" aria-label="Next ticket" class="max-sm:min-h-11 max-sm:min-w-11" @click="neighbors?.next && rememberNeighbor(neighbors.next)" />
+        </template>
+      </UDashboardToolbar>
     </template>
 
     <template #body>
-      <div v-if="ticket" class="mx-auto grid w-full max-w-6xl gap-8 lg:grid-cols-[1fr_18rem]">
+      <div v-if="ticket" class="mx-auto grid w-full max-w-6xl gap-5 lg:grid-cols-[minmax(0,1fr)_17rem]">
         <div class="min-w-0 space-y-8">
           <section class="space-y-4">
             <div class="flex flex-wrap items-center gap-2">
@@ -319,8 +394,8 @@ async function copyReference() {
             color="neutral"
             variant="subtle"
             icon="i-lucide-messages-square"
-            title="Opened from a support conversation"
-            :actions="[{ label: 'Open conversation', to: `/conversations?c=${ticket.conversationId}`, color: 'neutral', variant: 'outline', trailingIcon: 'i-lucide-arrow-right' }]"
+            title="Opened from a chat"
+            :actions="[{ label: 'Open chat', to: `/conversations?c=${ticket.conversationId}`, color: 'neutral', variant: 'outline', trailingIcon: 'i-lucide-arrow-right' }]"
           />
 
           <section class="space-y-6">
@@ -378,7 +453,7 @@ async function copyReference() {
         <aside class="space-y-4 lg:sticky lg:top-0 lg:self-start">
           <!-- One properties panel: sections divided by rules instead of separate cards -->
           <div class="divide-y divide-default overflow-hidden rounded-[10px] border border-default bg-default">
-            <section class="p-5">
+            <section class="p-3">
               <div class="flex items-center justify-between gap-2">
                 <UButton
                   v-if="canFollow"
@@ -396,17 +471,41 @@ async function copyReference() {
                 </span>
               </div>
             </section>
-            <section class="p-5">
-              <dl class="space-y-4 text-sm">
+            <section v-if="internal && (ticket.tasks.length || (staff && projects.length))" class="p-3">
+              <p class="mb-3 text-sm font-medium text-highlighted">Tasks</p>
+              <ul v-if="ticket.tasks.length" class="mb-3 space-y-1.5">
+                <li v-for="t in ticket.tasks" :key="t.id">
+                  <NuxtLink :to="`/projects/${t.projectKey}/${t.number}`" class="flex items-center gap-2 rounded-md px-1.5 py-1 text-sm hover:bg-elevated">
+                    <UIcon :name="t.isDone ? 'i-lucide-circle-check' : 'i-lucide-circle-dashed'" class="size-4 shrink-0" :class="t.isDone ? 'text-success' : 'text-muted'" />
+                    <span class="font-mono text-xs text-muted">{{ t.ref }}</span>
+                    <span class="min-w-0 flex-1 truncate">{{ t.title }}</span>
+                  </NuxtLink>
+                  <p class="ml-7 text-xs text-dimmed">{{ t.status }}</p>
+                </li>
+              </ul>
+              <UDropdownMenu v-if="staff && projects.length" :items="handOffItems" :content="{ align: 'start' }">
+                <UButton
+                  :icon="ticket.tasks.length ? 'i-lucide-folder-check' : 'i-lucide-folder-input'"
+                  :label="ticket.tasks.length ? 'Create another task in…' : 'Create task in…'"
+                  :color="ticket.tasks.length ? 'success' : 'neutral'"
+                  :variant="ticket.tasks.length ? 'soft' : 'outline'"
+                  size="sm"
+                  block
+                  :loading="handingOff"
+                />
+              </UDropdownMenu>
+            </section>
+            <LinkedItems v-if="internal" class="p-3 empty:hidden" subject="ticket" :id="ticket.id" :editable="staff" />
+            <section class="p-3">
+              <dl class="space-y-2.5 text-sm">
                 <div>
                   <dt class="text-muted">Reference</dt>
                   <dd class="mt-0.5 flex items-center gap-1 font-mono text-xs text-highlighted">
                     <span class="truncate">{{ ticket.reference }}</span>
-                    <UButton icon="i-lucide-copy" size="xs" color="neutral" variant="ghost" aria-label="Copy reference" @click="copyReference" />
                   </dd>
                 </div>
                 <div>
-                  <dt class="text-muted">Opened by</dt>
+                  <dt class="text-muted">Reporter</dt>
                   <dd class="mt-0.5 flex items-center gap-2 text-highlighted">
                     <UAvatar :text="initials(ticket.creatorName ?? '?')" size="2xs" />
                     {{ isReporter ? `${ticket.creatorName ?? 'You'} (you)` : (ticket.creatorName ?? 'Unknown') }}
@@ -471,75 +570,11 @@ async function copyReference() {
                 </div>
               </dl>
             </section>
-            <section v-if="staff || isPublic" class="p-5">
-              <p class="mb-1 flex items-center gap-2 text-sm font-medium text-highlighted">
-                <UIcon :name="isPublic ? 'i-lucide-globe' : 'i-lucide-lock'" class="size-4" :class="isPublic ? 'text-info' : 'text-muted'" />
-                {{ isPublic ? 'Public' : 'Private' }}
-              </p>
-              <p class="mb-3 text-xs text-muted">
-                {{ isPublic ? 'Listed on the public issues page. Anyone with the link can read it; internal notes stay hidden.' : 'Only the reporter and the team can see this ticket.' }}
-              </p>
-              <div class="flex flex-col gap-2">
-                <UButton v-if="isPublic" icon="i-lucide-link" label="Copy public link" color="neutral" variant="outline" size="sm" block @click="copyPublicLink" />
-                <UButton v-if="isPublic" :to="`/issues/${ticket.reference}`" icon="i-lucide-external-link" label="View public page" color="neutral" variant="ghost" size="sm" block />
-                <template v-if="staff">
-                  <UButton
-                    v-if="!isPublic"
-                    icon="i-lucide-globe"
-                    label="Make public"
-                    color="neutral"
-                    variant="outline"
-                    size="sm"
-                    block
-                    @click="confirmPublish = true"
-                  />
-                  <UButton
-                    v-else
-                    icon="i-lucide-lock"
-                    label="Make private"
-                    color="neutral"
-                    variant="ghost"
-                    size="sm"
-                    block
-                    :loading="changingVisibility"
-                    @click="setVisibility('private')"
-                  />
-                </template>
-              </div>
-            </section>
-            <section v-if="internal" class="p-5">
-              <LinkedItems subject="ticket" :id="ticket.id" :editable="staff" />
-            </section>
-            <section v-if="internal && (ticket.tasks.length || (staff && projects.length))" class="p-5">
-              <p class="mb-3 text-sm font-medium text-highlighted">Tasks</p>
-              <ul v-if="ticket.tasks.length" class="mb-3 space-y-1.5">
-                <li v-for="t in ticket.tasks" :key="t.id">
-                  <NuxtLink :to="`/projects/${t.projectKey}/${t.number}`" class="flex items-center gap-2 rounded-md px-1.5 py-1 text-sm hover:bg-elevated">
-                    <UIcon :name="t.isDone ? 'i-lucide-circle-check' : 'i-lucide-circle-dashed'" class="size-4 shrink-0" :class="t.isDone ? 'text-success' : 'text-muted'" />
-                    <span class="font-mono text-xs text-muted">{{ t.ref }}</span>
-                    <span class="min-w-0 flex-1 truncate">{{ t.title }}</span>
-                  </NuxtLink>
-                  <p class="ml-7 text-xs text-dimmed">{{ t.status }}</p>
-                </li>
-              </ul>
-              <UDropdownMenu v-if="staff && projects.length" :items="handOffItems" :content="{ align: 'start' }">
-                <UButton
-                  :icon="ticket.tasks.length ? 'i-lucide-folder-check' : 'i-lucide-folder-input'"
-                  :label="ticket.tasks.length ? 'Create another task in…' : 'Create task in…'"
-                  :color="ticket.tasks.length ? 'success' : 'neutral'"
-                  :variant="ticket.tasks.length ? 'soft' : 'outline'"
-                  size="sm"
-                  block
-                  :loading="handingOff"
-                />
-              </UDropdownMenu>
-            </section>
-            <section v-if="staff" class="p-5">
+            <section v-if="staff" class="p-3">
               <p class="mb-1 text-sm font-medium text-highlighted">Paging</p>
-              <p class="mb-3 text-xs text-muted">Reach the team on their phones and chat apps, now.</p>
               <UButton icon="i-lucide-siren" label="Page the team" color="neutral" variant="outline" size="sm" block @click="pagingBanner?.pageTheTeam()" />
             </section>
-            <section v-if="staff" class="p-5">
+            <section v-if="staff" class="p-3">
               <p class="mb-3 text-sm font-medium text-highlighted">Status</p>
               <div class="grid grid-cols-2 gap-2">
                 <UButton
@@ -556,10 +591,6 @@ async function copyReference() {
                   @click="setStatus(status)"
                 />
               </div>
-              <template v-if="admin">
-                <USeparator class="my-4" />
-                <UButton color="error" variant="ghost" icon="i-lucide-trash-2" label="Delete ticket" block size="sm" @click="confirmDelete = true" />
-              </template>
             </section>
 
           </div>

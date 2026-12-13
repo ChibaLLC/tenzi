@@ -21,7 +21,7 @@ Newest entries come first, 50 to a page.
 | Filter | Shows |
 | --- | --- |
 | **Who** | What one person, app or automation did. Lists everyone who appears in the log. |
-| **Area** | **People**, **Security**, **Settings**, **Apps and connections** or **Monitoring**. |
+| **Area** | **People**, **Security**, **Settings**, **Apps and connections**, **Monitoring** or **Tickets**. |
 | **From** and **To** | Entries between those days, in your time zone. Leave one empty for an open range. |
 
 Select **Clear** to remove the filters. The filters are part of the page address, so you can share a filtered view
@@ -41,6 +41,7 @@ Narrow the date range to export more in several files. Times in the file are in 
 | Settings | Changes to **Email**, **AI**, **Branding** (including the logo), **Reminders**, **Push notifications** and **GitHub**; **Send due reminders now**; automations created, changed, turned on or off and deleted |
 | Apps and connections | Apps installed, turned on or off, given more access, refreshed and uninstalled; app secrets and tokens replaced; integrations added, changed, deleted and given new keys; webhooks added, changed, deleted and given new secrets |
 | Monitoring | Monitors and alert channels added, changed and deleted, which urgent tickets a channel gets and how much of them, and paging settings (limits, guest paging, the heartbeat; its address is recorded as changed, never its value) |
+| Tickets | A staff member opened a ticket for an existing requester. Records the ticket reference and the staff actor. |
 
 Each entry records:
 

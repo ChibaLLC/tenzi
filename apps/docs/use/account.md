@@ -7,7 +7,24 @@ where you're signed in and sign other devices out.
 ## Before you begin
 
 - You have a registered account. Guests have no **Account** page.
-- To open it, open the user menu at the bottom of the sidebar and select **Account**.
+- To open it, open the user menu at the bottom of the sidebar and select **Account**. The same menu goes straight to
+  **Notification preferences**, **Personal paging** (the team) and **Two-factor sign-in**. You can also press
+  `Ctrl+K` and type a section's name, such as `two-factor` or `devices`.
+
+The page lists its sections on the side (at the top, as a menu, on a phone): **Profile**, **Appearance** (the team), **Notifications**,
+**Paging** (the team), **Two-factor sign-in**, **Signed-in devices**, **Access tokens** (the team), **Password** and
+**Delete account**. Select one to go to it. Links to a section, such as `/account#paging`, open it the same way.
+
+## Try phone bottom tabs
+
+1. Open **Account** > **Appearance**.
+2. Turn on **Phone bottom tabs**. The trial is off by default and your choice applies to your account on this device.
+3. Open **Home**, **Chats**, **Tickets**, **My tasks** or **Projects** in a phone-width window. **More** opens the sidebar
+   and **Search** stays in the top bar. Tabs hide when you're typing or a composer is open. Detail pages and wider
+   windows keep the usual navigation. If the window grows wide enough to show the sidebar, the drawer closes and
+   stays closed when you return to phone width.
+
+To go back to the usual phone menu, turn off **Phone bottom tabs**. Admins, members and viewers can try the tabs.
 
 ## Change your profile picture
 
@@ -72,6 +89,8 @@ You can't change your email here when:
 1. Under **Your profile**, choose a **Time zone**, for example `Africa/Nairobi`. **Same as this browser** follows the
    device you're using.
 2. Select **Save profile**.
+
+Home uses this time zone to decide which tasks are due today or coming up this week.
 
 ## Turn on two-factor sign-in
 

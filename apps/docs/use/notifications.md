@@ -38,9 +38,14 @@ For more, see [Roles and permissions](/reference/roles#notifications).
 
 Notifications always appear in the app:
 
-- **Notifications** in the sidebar opens the list. Select one to open its page, or select **Mark all as read**.
+- **Notifications** (the bell in the top bar of every page, or `G` then `N`) opens the list. The bell shows how many
+  are unread, up to **99+**. The list shows the latest 50. Select one to open its page, or select **Mark all as
+  read**.
 - While Tenzi is open, a new notification also shows as a message in the corner, with **Open** when it links to a
   page. If the tab is in the background, it plays a sound.
+
+If the connection drops, the top bar shows an icon and a message such as **Offline. Check your connection.** or
+**Reconnecting live updates…**. Notifications and other live changes may be delayed until you reconnect.
 
 ## Push notifications
 
@@ -50,7 +55,7 @@ in each browser and on each device where you want them.
 To turn them on, do one of the following:
 
 - In **Notifications**, select **Turn on** under **Get notified when Tenzi is closed**.
-- Open the user menu, select **Account**, and turn on **Push notifications on this device** under **Notifications**.
+- Open the user menu, select **Notification preferences**, and turn on **Push notifications on this device**.
 
 Then allow notifications when the browser asks.
 

@@ -5,7 +5,7 @@ import { z } from 'zod'
 const roleSchema = z.enum(USER_ROLES)
 
 definePageMeta({ middleware: ['auth', 'admin'] })
-useSeoMeta({ title: 'Members' })
+useSeoMeta({ title: 'People' })
 
 type Row = PublicUser & {
   displayName: string | null
@@ -114,26 +114,14 @@ const signupOptions = [
   { value: 'viewer', label: 'Anyone, as viewer', description: 'Joins the team with read-only access' },
   { value: 'member', label: 'Anyone, as member', description: 'Joins the team and can edit tasks and tickets' },
 ] satisfies { value: SignupMode; label: string; description: string }[]
-const signupSchema = z.enum(SIGNUP_MODES)
-
-async function setSignup(value: unknown) {
-  if (!settings.value) return
-  const previous = settings.value.signup
-  const signup = signupSchema.parse(value)
-  settings.value.signup = signup
-  try {
-    await $fetch('/api/settings', { method: 'PATCH', body: { signup } })
-    toast.add({ title: signup === 'invite' ? 'Sign-up is now by invitation only' : `Anyone can now sign up as ${rolePhrase(signup)}`, color: 'success' })
-  } catch (e) {
-    settings.value.signup = previous
-    toast.add({ title: errorMessage(e), color: 'error' })
-  }
-}
 
 function openInvite() {
   renewed.value = null
   inviteOpen.value = true
 }
+
+// New > Invite people in the sidebar opens People with ?new=1.
+useCreateIntent(openInvite)
 
 async function resend(invite: InviteDTO) {
   busyInvite.value = invite.id
@@ -305,7 +293,7 @@ const signupWarning = computed(() => settings.value && (settings.value.signup ==
 <template>
   <UDashboardPanel id="users">
     <template #header>
-      <AppNavbar title="Members" />
+      <AppNavbar title="People" />
     </template>
     <template #body>
       <div class="flex flex-wrap items-center gap-3">
@@ -313,15 +301,16 @@ const signupWarning = computed(() => settings.value && (settings.value.signup ==
         <UTabs v-model="group" :items="groupTabs" :content="false" size="sm" variant="pill" class="w-full sm:w-auto" />
         <USelect v-model="roleFilter" :items="roleFilterItems" icon="i-lucide-filter" aria-label="Filter by role" class="w-full sm:w-40" />
         <div class="flex w-full items-center gap-2 sm:ml-auto sm:w-auto">
-          <USelect
+          <!-- Who can sign up is changed in Settings; this says what it is and goes there. -->
+          <UButton
             v-if="settings"
-            :model-value="settings.signup"
-            :items="signupOptions"
+            to="/settings/sign-up"
             icon="i-lucide-door-open"
-            aria-label="Who can sign up"
-            class="min-w-0 flex-1 sm:w-52 sm:flex-none"
-            :ui="{ content: 'min-w-80' }"
-            @update:model-value="setSignup"
+            :label="`Sign-up: ${signupOptions.find((o) => o.value === settings!.signup)?.label}`"
+            color="neutral"
+            variant="outline"
+            trailing-icon="i-lucide-arrow-right"
+            class="min-w-0 flex-1 sm:flex-none max-sm:min-h-11"
           />
           <UButton icon="i-lucide-user-plus" label="Invite" @click="openInvite" />
         </div>

@@ -6,6 +6,7 @@ const props = defineProps<{
   labels: LabelDTO[]
   /** Shown on the right, e.g. "12 tasks". */
   count?: number
+  showOrigin?: boolean
 }>()
 
 const { filters, active, setFilters, clear } = useTaskFilters()
@@ -129,6 +130,10 @@ function clearAll() {
     >
       <span class="truncate">{{ summary(filters.label, labelItems, 'Label') }}</span>
     </USelectMenu>
+
+    <UButton v-if="showOrigin" label="From a ticket" icon="i-lucide-ticket" size="sm" color="neutral"
+      :variant="filters.origin ? 'soft' : 'ghost'" :aria-pressed="!!filters.origin" class="shrink-0 max-sm:min-h-11"
+      @click="setFilters({ origin: filters.origin ? undefined : 'ticket' })" />
 
     <UButton v-if="active" label="Clear" icon="i-lucide-x" size="sm" color="neutral" variant="ghost" class="shrink-0" @click="clearAll" />
 
