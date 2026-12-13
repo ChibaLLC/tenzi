@@ -11,20 +11,26 @@ import { db, schema } from 'hub:db'
 /** The thread as plain text, newest kept when it's long. */
 async function threadText(ticket: typeof schema.tickets.$inferSelect, includeNotes: boolean) {
   const comments = await db.select().from(schema.comments).where(eq(schema.comments.ticketId, ticket.id)).orderBy(asc(schema.comments.createdAt), asc(schema.comments.id))
-  const people = await namesFor(comments.map((c) => c.authorId))
-  const lines = comments
-    .filter((c) => includeNotes || !c.internal)
+  const visible = includeNotes ? comments : visibleComments(comments)
+  const people = await namesFor(visible.map((c) => c.authorId))
+  const lines = visible
     .map((c) => `${c.authorId ? (people.get(c.authorId) ?? 'Someone') : 'Someone'}${c.internal ? ' (internal note)' : ''}: ${c.body}`)
   let thread = lines.join('\n\n')
   if (thread.length > AI_INPUT_LIMIT) thread = `[…earlier messages left out]\n${thread.slice(-AI_INPUT_LIMIT)}`
-  return { thread, count: comments.length, last: comments.at(-1)?.id ?? 0 }
+  return { thread }
+}
+
+/** Hash the actual model input so edits and removed comments invalidate earlier summaries too. */
+export async function summarySource(ticket: typeof schema.tickets.$inferSelect) {
+  const { thread } = await threadText(ticket, true)
+  const text = `Title: ${ticketTitle(ticket)}\nStatus: ${ticket.status}, urgency ${ticket.urgency}\n\n${ticket.info}\n\n--- Replies and notes ---\n${thread || '(none yet)'}`
+  return { text, sourceKey: await sha256(text) }
 }
 
 /** A ticket's summary, from the cache while the thread hasn't changed. */
 export async function summarise(event: H3Event, user: { id: string }, ticket: typeof schema.tickets.$inferSelect, refresh: boolean) {
   const config = await requireAiFeature(event, 'summaries')
-  const { thread, count, last } = await threadText(ticket, true)
-  const sourceKey = `${count}:${last}:${new Date(ticket.updatedAt ?? ticket.createdAt).getTime()}`
+  const { text, sourceKey } = await summarySource(ticket)
   const cached = await db.query.aiSummaries.findFirst({ where: eq(schema.aiSummaries.ticketId, ticket.id) })
   if (cached && cached.sourceKey === sourceKey && !refresh) return { body: cached.body, createdAt: cached.createdAt, cached: true }
   await checkAiBudget(config, user.id, event)
@@ -34,7 +40,7 @@ export async function summarise(event: H3Event, user: { id: string }, ticket: ty
       UNTRUSTED_RULE,
       'Write at most 120 words of Markdown: one line on what the person needs, then short bullets for what has been tried or agreed, and what is still open or the next step. Mention internal notes as such. No greeting, no headings.',
     ].join('\n'),
-    prompt: untrusted('ticket', `Title: ${ticketTitle(ticket)}\nStatus: ${ticket.status}, urgency ${ticket.urgency}\n\n${ticket.info}\n\n--- Replies and notes ---\n${thread || '(none yet)'}`),
+    prompt: untrusted('ticket', text),
     maxTokens: 400,
   }).catch(async (error) => {
     await recordAiUsage({ feature: 'summary', model: config.model, userId: user.id, subject: { type: 'ticket', id: ticket.id }, ok: false })
@@ -46,9 +52,11 @@ export async function summarise(event: H3Event, user: { id: string }, ticket: ty
   return { body: answer.value, createdAt: row.createdAt, cached: false }
 }
 
-export const WRITING_MODES = ['draft', 'improve', 'shorter', 'friendlier', 'formal', 'fix'] as const
+export const WRITING_MODES = ['draft', 'clarify', 'handoff', 'improve', 'shorter', 'friendlier', 'formal', 'fix'] as const
 const MODE_INSTRUCTIONS: Record<(typeof WRITING_MODES)[number], string> = {
-  draft: 'Write the reply the support person should send next. Be helpful, specific and brief; don’t promise what the thread doesn’t support; leave [placeholders] for facts you don’t have.',
+  draft: 'Draft the next message for the selected audience. Be helpful, specific and brief. Do not promise anything the thread does not support or invent facts.',
+  clarify: 'Ask the customer for up to three specific details needed to move this case forward. Skip answered questions. Never ask for passwords, access tokens or payment details. If nothing is missing, suggest the next step instead.',
+  handoff: 'Prepare a concise handoff for the next teammate. Use the headings Issue, Tried, and Next step. Include relevant evidence and blockers. Distinguish known facts from hypotheses. Do not invent owners, actions or deadlines.',
   improve: 'Improve this text: clearer and better organised, same meaning and language, same length or shorter.',
   shorter: 'Make this text shorter while keeping everything important.',
   friendlier: 'Make this text warmer and friendlier, keeping it professional and the same meaning.',
@@ -64,7 +72,9 @@ export const writingBody = z
     /** Writing an internal note (may use internal notes) or a reply the reporter sees (may not). */
     internal: z.boolean().default(false),
   })
-  .refine((v) => (v.mode === 'draft' ? !!v.ticketId : !!v.text?.trim()), { message: 'A draft needs a ticket; other modes need text' })
+  .refine((v) => (['draft', 'clarify', 'handoff'].includes(v.mode) ? !!v.ticketId : !!v.text?.trim()), { message: 'Choose a ticket for drafts or enter text to rewrite' })
+  .refine((v) => v.mode !== 'handoff' || v.internal, { message: 'A handoff must be an internal note' })
+  .refine((v) => v.mode !== 'clarify' || !v.internal, { message: 'Ask for details in a customer reply' })
 
 export async function write(event: H3Event, user: PublicUser, input: z.output<typeof writingBody>) {
   const config = await requireAiFeature(event, 'writing')

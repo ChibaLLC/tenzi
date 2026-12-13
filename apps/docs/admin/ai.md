@@ -54,8 +54,8 @@ anything else. Clef runs on Workers AI, so from Node it needs the Cloudflare acc
    | Feature | What it does |
    | --- | --- |
    | **Triage new tickets** | When a ticket is opened, proposes labels and urgency, and flags possible spam. |
-   | **Summaries** | Adds a **Summarise** button to tickets for the team. |
-   | **Writing help** | Adds an **AI** menu to the reply box: draft a reply or note, improve, shorten, make friendlier or more formal, fix spelling. |
+   | **Summaries** | Adds **Summarise** under each ticket title. The team can reopen and update the saved summary. |
+   | **Writing help** | Adds draft actions under the title and draft and **Rewrite** controls in the comment box. Staff preview changes before inserting them. |
 
 The main switch turns everything off at once; the feature switches stay as they are.
 
@@ -95,12 +95,12 @@ Tenzi records counts only, never what was sent or answered. Summaries are kept o
 | --- | --- |
 | Triage | The ticket's title and description; for duplicates, also the title and start of each similar open ticket |
 | Summaries | The ticket, its replies and internal notes |
-| Drafting a reply | The ticket and its replies, without internal notes |
-| Drafting an internal note | The ticket, its replies and internal notes |
-| Improve, shorter, friendlier, formal, fix | The text in the reply box |
+| Drafting a reply or asking for missing details | The ticket and its replies, without internal notes |
+| Drafting an internal note or handoff | The ticket, its replies and internal notes |
+| Rewrite | The text in the box and the same ticket context as drafting in that mode |
 
 Attachments are never sent. Text longer than about 8,000 characters is cut. People outside the team never see AI
-output: suggestions, summaries and the **AI** menu are for the team only, and a draft is only sent when someone
+output: suggestions, summaries and writing previews are for the team only, and a draft is only sent when someone
 posts it.
 
 ## On a hosted service
