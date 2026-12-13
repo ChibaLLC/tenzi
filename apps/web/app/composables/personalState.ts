@@ -9,6 +9,7 @@ export function useOperationsCounts() {
 
 export function clearPersonalState() {
   useNotifications().clear()
+  clearNuxtState('ticket-list-return')
   useOperationsCounts().value = { down: 0, pages: 0 }
   useState<ProjectDTO[]>('projects').value = []
   useState<boolean>('projects-loaded').value = false

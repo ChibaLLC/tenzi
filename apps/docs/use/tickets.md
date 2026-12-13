@@ -35,6 +35,19 @@ People on the team can also be paged on their own Telegram, ntfy, browser and ph
 **Urgent**, an Emergency as **Critical**, and the page repeats until someone acknowledges it. See
 [Get paged](/use/paging).
 
+## Open a ticket for a customer
+
+Admins and members can open a private ticket for an existing customer or guest.
+
+1. Select **New ticket** and open **Requester**.
+2. Search by name, email or guest label. Select the existing person from the results.
+3. Fill in the ticket and select **Open ticket**.
+
+The selected person can see and reply to the ticket and receives the usual notifications. Tenzi records who filed it in
+[the audit log](/admin/audit-log). The requester sees themselves as the reporter. Typing an email only searches existing
+accounts; it does not create a contact, grant access or claim an account. For an unidentified customer already chatting,
+use [Create ticket from the chat](/use/support-inbox#turn-a-conversation-into-a-ticket).
+
 ## Pages on a ticket
 
 For people on the team, a ticket with a page shows a banner under its description:
@@ -62,9 +75,12 @@ assign an unassigned ticket to yourself and open it. See [Find what needs you](/
 
 ## Find tickets
 
-- People on the team see tickets under **Tickets**. The **Active** tab, shown first, lists open and pending
-  tickets; resolved and closed ones are under their own tabs, out of the way. Filters narrow by assignee, visibility,
-  label and dates. Tickets with the latest activity, such as a new reply or a status change, come first.
+- On **Tickets**, choose **Active** (Open and Pending), **Mine** (active and assigned to you), **Unassigned**
+  (active with no assignee), **Public** or **All**. Use **Filter by status** to narrow any view, including to Resolved
+  or Closed. Search, assignee, visibility, label and dates also narrow the table. The **Active filters** summary shows
+  what is applied. Select **Clear** to reset the filters.
+- The latest activity comes first. Open a ticket from the list, then select **Previous** or **Next** to move through
+  the same filtered results, including across pages. **Back** restores the filtered list, scroll and selected row.
 - People outside the team see **My tickets** and can switch to **Public issues**.
 
 ## Search from anywhere
@@ -278,7 +294,7 @@ If an admin has added apps that work with tickets, their panels appear in the si
 
 ## Delete a ticket or comment
 
-Admins can delete a ticket with **Delete ticket**. This removes its comments and files for good.
+Admins can open **Ticket actions** (the three-dot menu) and select **Delete ticket…**, then confirm. This removes its comments and files for good.
 
 You can delete your own comments; admins can delete any comment.
 

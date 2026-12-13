@@ -1,6 +1,5 @@
 <script setup lang="ts">
-import { z } from 'zod'
-import { watchDebounced } from '@vueuse/core'
+import { useDebounceFn, useMounted, watchDebounced } from '@vueuse/core'
 import type { TableColumn } from '@nuxt/ui'
 
 definePageMeta({ middleware: 'auth' })
@@ -12,71 +11,76 @@ const toast = useToast()
 
 useSeoMeta({ title: () => (internal.value ? 'Tickets' : 'My tickets') })
 
-// URL is the source of truth for filters, so every view is linkable.
-const filtersSchema = z.object({
-  status: z.enum(TICKET_STATUSES).optional().catch(undefined),
-  q: z.string().optional().catch(undefined),
-  from: z.string().optional().catch(undefined),
-  to: z.string().optional().catch(undefined),
-  /** Team: me, none, or a user id. */
-  assignee: z.string().max(64).optional().catch(undefined),
-  /** Team: tickets with this label. */
-  label: z.coerce.number().int().positive().optional().catch(undefined),
-  /** Team: public or private only. */
-  visibility: z.enum(TICKET_VISIBILITIES).optional().catch(undefined),
-  /** Outside the team: own tickets or public issues. */
-  scope: z.enum(['mine', 'public']).optional().catch(undefined),
-  page: z.coerce.number().int().min(1).catch(1).default(1),
-})
-const filters = computed(() => filtersSchema.parse(route.query))
-
-function setFilters(patch: Partial<z.input<typeof filtersSchema>>) {
-  const next = { ...filters.value, page: 1, ...patch }
-  const query: Record<string, string> = {}
-  for (const [key, value] of Object.entries(next)) {
-    if (value === undefined || value === '' || (key === 'page' && value === 1)) continue
-    query[key] = String(value)
-  }
-  router.replace({ query })
+// The same parsed filters drive the table and detail's previous/next requests.
+const filters = computed(() => ticketFiltersSchema.parse(route.query))
+const { state: returnState, owner } = useTicketListReturn()
+const listRoot = useTemplateRef<HTMLElement>('listRoot')
+const mounted = useMounted()
+const scrollBody = () => listRoot.value?.closest<HTMLElement>('[data-slot="body"]')
+const selected = ref<number | null>(null)
+const filterKey = computed(() => JSON.stringify(ticketListQueryParams(filters.value)))
+function ticketLocation(id: number) {
+  return { path: `/tickets/${id}`, query: { ...ticketListQueryParams(filters.value), list: '1' } }
+}
+function remember(id: number) {
+  returnState.value = { owner: owner.value, query: filterKey.value, top: scrollBody()?.scrollTop ?? 0, id }
+}
+function openTicket(id: number) {
+  remember(id)
+  return navigateTo(ticketLocation(id))
 }
 
+function setFilters(patch: Partial<TicketFilters>) {
+  selected.value = null
+  scrollBody()?.scrollTo({ top: 0 })
+  void router.replace({ query: ticketListQueryParams({ ...filters.value, page: 1, ...patch }) })
+}
 const searchText = ref(filters.value.q ?? '')
-watchDebounced(searchText, (q) => setFilters({ q: q || undefined }), { debounce: 350 })
+watchDebounced(searchText, (q) => { if (q.trim() !== (filters.value.q ?? '')) setFilters({ q: q.trim() || undefined }) }, { debounce: 350 })
+watch(() => filters.value.q, q => { if (searchText.value.trim() !== (q ?? '')) searchText.value = q ?? '' })
 
-const pageSize = 20
+const pageSize = TICKET_PAGE_SIZE
 const { data, status, refresh } = await useFetch('/api/tickets', {
-  query: computed(() => ({ ...filters.value, status: filters.value.status ?? (internal.value ? 'active' : undefined), pageSize })),
+  query: computed(() => ticketListRequest(filters.value, internal.value)),
   default: () => ({ items: [] as TicketDTO[], total: 0, page: 1, pageSize }),
-  deep: true, // rows are patched in place by realtime updates and status actions
+  deep: true,
 })
-
-onRealtime('ticket.created', () => refresh())
-onRealtime('ticket.deleted', () => refresh())
-onRealtime('ticket.updated', (ticket) => {
-  const index = data.value.items.findIndex((t) => t.id === ticket.id)
-  if (index === -1) return
-  const current = data.value.items[index]!
-  const filteredOut =
-    (filters.value.status && ticket.status !== filters.value.status) ||
-    (internal.value && !filters.value.status && (ticket.status === 'Resolved' || ticket.status === 'Closed')) ||
-    (filters.value.visibility && ticket.visibility !== filters.value.visibility) ||
-    (filters.value.label && !ticket.labelIds.includes(filters.value.label))
-  if (filteredOut) refresh()
-  else data.value.items.splice(index, 1, { ...current, ...ticket, creatorId: ticket.creatorId ?? current.creatorId, creatorName: ticket.creatorName ?? current.creatorName })
+onMounted(() => {
+  const saved = returnState.value
+  if (!saved || saved.owner !== owner.value || saved.query !== filterKey.value) return
+  const restore = () => {
+    selected.value = saved.id
+    const body = scrollBody()
+    if (!body) return
+    if (saved.top) body.scrollTop = saved.top
+    else listRoot.value?.querySelector<HTMLElement>(`[data-ticket-row="${saved.id}"]`)?.scrollIntoView({ block: 'nearest' })
+    returnState.value = null
+  }
+  if (status.value === 'success') nextTick(restore)
+  else watch(status, (value) => { if (value === 'success') restore() }, { flush: 'post' })
 })
+const refreshSoon = useDebounceFn(() => refresh(), 200)
+onRealtime('ticket.created', refreshSoon)
+onRealtime('ticket.deleted', refreshSoon)
+onRealtime('ticket.updated', refreshSoon)
 onRealtimeResync(() => refresh())
 
-// The team's list hides resolved and closed tickets unless asked: “Active” is open and pending.
-const tabs = computed(() => [
+const views = [
   { label: 'Active', value: 'active', icon: 'i-lucide-inbox' },
-  ...TICKET_STATUSES.map((s) => ({ label: statusMeta[s].label, value: s, icon: statusMeta[s].icon })),
-])
-const activeTab = computed({
-  get: () => filters.value.status ?? 'active',
-  set: (value: string) => setFilters({ status: TICKET_STATUSES.find((s) => s === value) }),
+  { label: 'Mine', value: 'mine', icon: 'i-lucide-user-check' },
+  { label: 'Unassigned', value: 'unassigned', icon: 'i-lucide-user-x' },
+  { label: 'Public', value: 'public', icon: 'i-lucide-globe' },
+  { label: 'All', value: 'all', icon: 'i-lucide-list' },
+]
+const activeView = computed({
+  get: () => filters.value.assignee === 'me' ? 'mine' : filters.value.assignee === 'none' ? 'unassigned'
+    : filters.value.visibility === 'public' ? 'public' : filters.value.status === 'all' ? 'all' : 'active',
+  set: (value: string) => setFilters({
+    status: value === 'all' || value === 'public' ? 'all' : undefined,
+    assignee: value === 'mine' ? 'me' : value === 'unassigned' ? 'none' : undefined,
+    visibility: value === 'public' ? 'public' : undefined, mine: undefined,
+  }),
 })
-
-// People outside the team switch between their own tickets and public issues.
 const scopeTabs = [
   { label: 'My tickets', value: 'mine', icon: 'i-lucide-inbox' },
   { label: 'Public issues', value: 'public', icon: 'i-lucide-globe' },
@@ -84,6 +88,14 @@ const scopeTabs = [
 const scope = computed({
   get: () => filters.value.scope ?? 'mine',
   set: (value: string) => setFilters({ scope: value === 'public' ? 'public' : undefined, status: undefined }),
+})
+const statusItems = [
+  { label: 'Active', value: 'active' }, { label: 'Any status', value: 'all' },
+  ...TICKET_STATUSES.map((s) => ({ label: statusMeta[s].label, value: s })),
+]
+const statusFilter = computed({
+  get: () => filters.value.status ?? (internal.value ? 'active' : 'all'),
+  set: (status: TicketFilters['status']) => setFilters({ status }),
 })
 
 async function patchTicket(ticket: TicketDTO, body: Record<string, unknown>, message: (t: TicketDTO) => string, icon: string) {
@@ -177,7 +189,7 @@ function actionsFor(ticket: TicketDTO) {
     [
       ticket.visibility === 'public'
         ? { label: 'Make private', icon: 'i-lucide-lock', onSelect: () => patchTicket(ticket, { visibility: 'private' }, () => 'Made private', 'i-lucide-lock') }
-        : { label: 'Make public…', icon: 'i-lucide-globe', onSelect: () => navigateTo(`/tickets/${ticket.id}`) },
+        : { label: 'Make public…', icon: 'i-lucide-globe', onSelect: () => openTicket(ticket.id) },
     ],
     [
       ...openTaskItems(ticket),
@@ -230,10 +242,22 @@ const labelFilter = computed({
   set: (value: number) => setFilters({ label: value || undefined }),
 })
 
-const hasFilters = computed(() => !!(filters.value.q || filters.value.from || filters.value.to || filters.value.assignee || filters.value.visibility || filters.value.label))
+const summary = computed(() => {
+  const f = filters.value
+  return [
+    f.q && `Search: ${f.q}`,
+    f.status && f.status !== 'active' && `Status: ${statusItems.find(item => item.value === f.status)?.label}`,
+    internal.value && f.assignee && (assigneeFilterItems.find(item => item.value === f.assignee)?.label ?? 'Specific assignee'),
+    internal.value && f.visibility && (f.visibility === 'public' ? 'Public only' : 'Private only'),
+    internal.value && f.label && `Label: ${labelsById.value.get(f.label)?.name ?? f.label}`,
+    internal.value && f.mine === 'true' && 'Opened by me',
+    f.from && `From ${f.from}`, f.to && `Through ${f.to}`,
+  ].filter(Boolean)
+})
+const hasFilters = computed(() => summary.value.length > 0)
 function clearFilters() {
   searchText.value = ''
-  setFilters({ q: undefined, from: undefined, to: undefined, assignee: undefined, visibility: undefined, label: undefined })
+  setFilters({ status: undefined, q: undefined, from: undefined, to: undefined, assignee: undefined, visibility: undefined, label: undefined, mine: undefined })
 }
 
 const statusText: Record<TicketStatus, string> = { Open: 'text-info', Pending: 'text-warning', Resolved: 'text-success', Closed: 'text-muted' }
@@ -261,158 +285,167 @@ const emptyText = computed(() => {
           />
         </template>
       </AppNavbar>
-      <UDashboardToolbar>
+      <UDashboardToolbar :ui="{ left: 'min-w-0' }">
         <template #left>
-          <UTabs v-if="!internal" v-model="scope" :items="scopeTabs" :content="false" size="sm" variant="link" class="-mb-px" />
-          <UTabs v-else v-model="activeTab" :items="tabs" :content="false" size="sm" variant="link" class="-mb-px" />
+          <UTabs v-if="!internal" v-model="scope" :items="scopeTabs" :content="false" size="sm" variant="link" class="-mb-px max-w-full overflow-x-auto" :ui="{ trigger: 'max-sm:min-h-11', leadingIcon: 'hidden sm:block' }" />
+          <UTabs v-else v-model="activeView" :items="views" :content="false" size="sm" variant="link" class="-mb-px max-w-full overflow-x-auto" :ui="{ trigger: 'max-sm:min-h-11', leadingIcon: 'hidden sm:block' }" />
         </template>
       </UDashboardToolbar>
     </template>
 
     <template #body>
-      <div class="flex flex-wrap items-end gap-3">
-        <UInput v-model="searchText" icon="i-lucide-search" :placeholder="internal ? 'Search title, text, reference, reporter…' : 'Search tickets…'" class="w-full sm:w-64" aria-label="Search tickets" />
-        <template v-if="internal">
-          <USelect v-model="assigneeFilter" :items="assigneeFilterItems" icon="i-lucide-user" class="w-[calc(50%-0.375rem)] sm:w-44" aria-label="Filter by assignee" />
-          <USelect v-model="visibilityFilter" :items="visibilityItems" class="w-[calc(50%-0.375rem)] sm:w-44" aria-label="Filter by visibility" />
-          <USelect v-if="labels.length" v-model="labelFilter" :items="labelFilterItems" icon="i-lucide-tag" class="w-full sm:w-44" aria-label="Filter by label" />
-          <UInput :model-value="filters.from" type="date" aria-label="From date" class="hidden xl:block" @update:model-value="(v) => setFilters({ from: String(v) || undefined })" />
-          <UInput :model-value="filters.to" type="date" aria-label="To date" class="hidden xl:block" @update:model-value="(v) => setFilters({ to: String(v) || undefined })" />
-        </template>
-        <USelect
-          v-else
-          :model-value="filters.status ?? 'all'"
-          :items="[{ label: 'Any status', value: 'all' }, ...TICKET_STATUSES.map((s) => ({ label: statusMeta[s].label, value: s }))]"
-          class="w-40"
-          aria-label="Filter by status"
-          @update:model-value="(v) => setFilters({ status: TICKET_STATUSES.find((s) => s === v) })"
-        />
-        <UButton v-if="hasFilters" variant="ghost" color="neutral" icon="i-lucide-x" label="Clear" @click="clearFilters" />
-        <span class="ml-auto text-sm text-muted">{{ data.total }} ticket{{ data.total === 1 ? '' : 's' }}</span>
-      </div>
-
-      <!-- Team: a dense table -->
-      <UTable
-        v-if="internal"
-        :data="data.items"
-        :columns="columns"
-        :loading="status === 'pending'"
-        class="flex-1"
-        :ui="{ tr: 'cursor-pointer', td: 'py-2.5' }"
-        @select="(_e, row) => navigateTo(`/tickets/${row.original.id}`)"
-      >
-        <template #title-cell="{ row }">
-          <div class="max-w-[55vw] min-w-0 md:max-w-md md:min-w-48">
-            <p class="flex items-center gap-1.5 font-medium text-highlighted">
-              <UTooltip v-if="row.original.visibility === 'public'" text="Public">
-                <UIcon name="i-lucide-globe" class="size-4 shrink-0 text-info" aria-label="Public" />
-              </UTooltip>
-              <span class="truncate">{{ row.original.title }}</span>
-            </p>
-            <span v-if="row.original.labelIds.length" class="mt-1 flex flex-wrap gap-1">
-              <template v-for="labelId in row.original.labelIds" :key="labelId">
-                <LabelChip v-if="labelsById.get(labelId)" :label="labelsById.get(labelId)!" />
+      <div ref="listRoot" :data-ticket-list-ready="mounted && status === 'success' ? '' : undefined" class="space-y-4">
+        <div class="flex flex-wrap items-end gap-3">
+          <UInput v-model="searchText" icon="i-lucide-search" :maxlength="200" :placeholder="internal ? 'Search title, text, reference, reporter…' : 'Search tickets…'" class="w-full max-sm:min-h-11 sm:w-64" aria-label="Search tickets" />
+          <template v-if="internal">
+            <USelect v-model="assigneeFilter" :items="assigneeFilterItems" icon="i-lucide-user" class="w-[calc(50%-0.375rem)] max-sm:min-h-11 sm:w-44" aria-label="Filter by assignee" />
+            <USelect v-model="visibilityFilter" :items="visibilityItems" class="w-[calc(50%-0.375rem)] max-sm:min-h-11 sm:w-44" aria-label="Filter by visibility" />
+            <USelect v-if="labels.length" v-model="labelFilter" :items="labelFilterItems" icon="i-lucide-tag" class="w-full max-sm:min-h-11 sm:w-44" aria-label="Filter by label" />
+            <UPopover>
+              <UButton label="Dates" icon="i-lucide-calendar" color="neutral" variant="outline" class="max-sm:min-h-11" />
+              <template #content>
+                <div class="space-y-2 p-3">
+                  <UFormField label="From date"><UInput :model-value="filters.from" type="date" class="w-full max-sm:min-h-11" @update:model-value="(v) => setFilters({ from: String(v || '') || undefined })" /></UFormField>
+                  <UFormField label="To date"><UInput :model-value="filters.to" type="date" class="w-full max-sm:min-h-11" @update:model-value="(v) => setFilters({ to: String(v || '') || undefined })" /></UFormField>
+                </div>
               </template>
+            </UPopover>
+          </template>
+          <USelect v-model="statusFilter" :items="statusItems" class="w-40 max-sm:min-h-11" aria-label="Filter by status" />
+          <span v-if="status === 'success'" class="ml-auto text-sm text-muted tabular-nums">{{ data.total }} ticket{{ data.total === 1 ? '' : 's' }}</span>
+        </div>
+
+        <div v-if="hasFilters" class="flex flex-wrap items-center gap-2 text-sm" aria-label="Active filters">
+          <span class="font-medium text-muted">Active filters</span>
+          <UBadge v-for="filter in summary" :key="String(filter)" color="neutral" variant="subtle" class="max-w-full break-all" :label="String(filter)" />
+          <UButton variant="ghost" color="neutral" icon="i-lucide-x" label="Clear" class="max-sm:min-h-11" @click="clearFilters" />
+        </div>
+        <UAlert v-if="status === 'error'" color="error" variant="subtle" title="Could not load tickets" :actions="[{ label: 'Try again', onClick: () => refresh() }]" />
+        <div v-else-if="status === 'pending' && !data.items.length" class="space-y-2" aria-busy="true">
+          <USkeleton v-for="n in 5" :key="n" class="h-12 w-full" />
+        </div>
+        <!-- Team: a dense table -->
+        <UTable
+          v-else-if="internal"
+          :data="data.items"
+          :columns="columns"
+          class="flex-1"
+          :ui="{ tr: 'cursor-pointer', td: 'py-2.5' }"
+          @select="(_e, row) => openTicket(row.original.id)"
+        >
+          <template #title-cell="{ row }">
+            <div :data-ticket-row="row.original.id" class="max-w-[55vw] min-w-0 md:max-w-md md:min-w-48" :class="selected === row.original.id && 'border-s-2 border-primary ps-2'">
+              <p class="flex items-center gap-1.5 font-medium text-highlighted">
+                <UTooltip v-if="row.original.visibility === 'public'" text="Public">
+                  <UIcon name="i-lucide-globe" class="size-4 shrink-0 text-info" aria-label="Public" />
+                </UTooltip>
+                <NuxtLink :to="ticketLocation(row.original.id)" class="truncate hover:underline" @click.stop="remember(row.original.id)">{{ row.original.title }}</NuxtLink>
+              </p>
+              <span v-if="row.original.labelIds.length" class="mt-1 flex flex-wrap gap-1">
+                <template v-for="labelId in row.original.labelIds" :key="labelId">
+                  <LabelChip v-if="labelsById.get(labelId)" :label="labelsById.get(labelId)!" />
+                </template>
+              </span>
+              <p class="mt-0.5 flex items-center gap-1.5 text-xs text-muted">
+                <span class="ref-chip">#{{ shortRef(row.original.reference) }}</span><span class="md:hidden"><NuxtTime :datetime="row.original.updatedAt ?? row.original.createdAt" relative /></span>
+              </p>
+            </div>
+          </template>
+          <template #creatorName-cell="{ row }">
+            <span class="text-sm">{{ row.original.creatorName ?? '—' }}</span>
+          </template>
+          <template #assigneeName-cell="{ row }">
+            <span v-if="row.original.assigneeName" class="flex items-center gap-2 text-sm">
+              <UserAvatar :user="{ name: row.original.assigneeName, avatarUrl: staffPeople.find((p) => p.id === row.original.assigneeId)?.avatarUrl }" size="2xs" />
+              {{ row.original.assigneeName }}
             </span>
-            <p class="mt-0.5 flex items-center gap-1.5 text-xs text-muted">
-              <span class="ref-chip">#{{ shortRef(row.original.reference) }}</span><span class="md:hidden"><NuxtTime :datetime="row.original.updatedAt ?? row.original.createdAt" relative /></span>
-            </p>
-          </div>
-        </template>
-        <template #creatorName-cell="{ row }">
-          <span class="text-sm">{{ row.original.creatorName ?? '—' }}</span>
-        </template>
-        <template #assigneeName-cell="{ row }">
-          <span v-if="row.original.assigneeName" class="flex items-center gap-2 text-sm">
-            <UserAvatar :user="{ name: row.original.assigneeName, avatarUrl: staffPeople.find((p) => p.id === row.original.assigneeId)?.avatarUrl }" size="2xs" />
-            {{ row.original.assigneeName }}
-          </span>
-          <span v-else class="text-sm text-dimmed">—</span>
-        </template>
-        <template #status-cell="{ row }">
-          <TicketStatusBadge :status="row.original.status" />
-        </template>
-        <template #urgency-cell="{ row }">
-          <TicketUrgencyBadge :urgency="row.original.urgency" />
-        </template>
-        <template #updatedAt-cell="{ row }">
-          <NuxtTime
-            :datetime="row.original.updatedAt ?? row.original.createdAt"
-            relative
-            :title="formatDateTime(row.original.updatedAt ?? row.original.createdAt)"
-            class="text-sm whitespace-nowrap text-muted"
-          />
-        </template>
-        <template #actions-cell="{ row }">
-          <div class="flex justify-end gap-0.5" @click.stop>
-            <UDropdownMenu v-if="projects.length || hasTask(row.original)" :items="projectItems(row.original)" :content="{ align: 'end' }">
-              <UTooltip :text="hasTask(row.original) ? `Has task ${taskRefs(row.original).join(', ')}` : 'Create task in…'">
-                <!-- Tickets that already went to a project stand out, so they aren't handed off twice by accident. -->
-                <UButton
-                  :icon="hasTask(row.original) ? 'i-lucide-folder-check' : 'i-lucide-folder-input'"
-                  :color="hasTask(row.original) ? 'success' : 'neutral'"
-                  :variant="hasTask(row.original) ? 'soft' : 'ghost'"
-                  :loading="handingOff === row.original.id"
-                  :aria-label="hasTask(row.original) ? `Tasks for ${row.original.title}: ${taskRefs(row.original).join(', ')}` : `Create a task from ${row.original.title}`"
-                />
-              </UTooltip>
-            </UDropdownMenu>
-            <UDropdownMenu :items="actionsFor(row.original)" :content="{ align: 'end' }">
-              <UButton icon="i-lucide-ellipsis-vertical" color="neutral" variant="ghost" aria-label="Ticket actions" />
-            </UDropdownMenu>
-          </div>
-        </template>
-        <template #empty>
+            <span v-else class="text-sm text-dimmed">—</span>
+          </template>
+          <template #status-cell="{ row }">
+            <TicketStatusBadge :status="row.original.status" />
+          </template>
+          <template #urgency-cell="{ row }">
+            <TicketUrgencyBadge :urgency="row.original.urgency" />
+          </template>
+          <template #updatedAt-cell="{ row }">
+            <NuxtTime
+              :datetime="row.original.updatedAt ?? row.original.createdAt"
+              relative
+              :title="formatDateTime(row.original.updatedAt ?? row.original.createdAt)"
+              class="text-sm whitespace-nowrap text-muted"
+            />
+          </template>
+          <template #actions-cell="{ row }">
+            <div class="flex justify-end gap-0.5" @click.stop>
+              <UDropdownMenu v-if="projects.length || hasTask(row.original)" :items="projectItems(row.original)" :content="{ align: 'end' }">
+                <UTooltip :text="hasTask(row.original) ? `Has task ${taskRefs(row.original).join(', ')}` : 'Create task in…'">
+                  <!-- Tickets that already went to a project stand out, so they aren't handed off twice by accident. -->
+                  <UButton
+                    :icon="hasTask(row.original) ? 'i-lucide-folder-check' : 'i-lucide-folder-input'"
+                    :color="hasTask(row.original) ? 'success' : 'neutral'"
+                    :variant="hasTask(row.original) ? 'soft' : 'ghost'"
+                    :loading="handingOff === row.original.id"
+                    :aria-label="hasTask(row.original) ? `Tasks for ${row.original.title}: ${taskRefs(row.original).join(', ')}` : `Create a task from ${row.original.title}`"
+                  />
+                </UTooltip>
+              </UDropdownMenu>
+              <UDropdownMenu :items="actionsFor(row.original)" :content="{ align: 'end' }">
+                <UButton icon="i-lucide-ellipsis-vertical" color="neutral" variant="ghost" aria-label="Ticket actions" />
+              </UDropdownMenu>
+            </div>
+          </template>
+          <template #empty>
+            <UEmpty
+              icon="i-lucide-ticket-x"
+              :title="emptyText.title"
+              :description="emptyText.description"
+              :actions="hasFilters ? [] : [{ label: 'New ticket', to: '/tickets/new', icon: 'i-lucide-plus' }]"
+            />
+          </template>
+        </UTable>
+
+        <!-- Outside the team: a simple list -->
+        <template v-else>
+          <ul v-if="data.items.length" class="divide-y divide-default overflow-hidden rounded-lg ring ring-default">
+            <li v-for="t in data.items" :key="t.id" :data-ticket-row="t.id" :class="selected === t.id && 'border-s-2 border-primary'">
+              <NuxtLink :to="ticketLocation(t.id)" @click="remember(t.id)" class="flex items-start gap-3 px-4 py-3 transition hover:bg-elevated/50">
+                <UIcon :name="statusMeta[t.status].icon" class="mt-0.5 size-5 shrink-0" :class="statusText[t.status]" />
+                <div class="min-w-0 flex-1">
+                  <p class="flex items-center gap-1.5 font-medium text-highlighted">
+                    <span class="truncate">{{ t.title }}</span>
+                    <UIcon v-if="t.visibility === 'public' && scope === 'mine'" name="i-lucide-globe" class="size-4 shrink-0 text-info" aria-label="Public" />
+                  </p>
+                  <p class="mt-0.5 flex flex-wrap items-center gap-x-1.5 text-xs text-muted">
+                    <span class="font-mono">#{{ shortRef(t.reference) }}</span>
+                    <span>·</span>
+                    <span>Updated <NuxtTime :datetime="t.updatedAt ?? t.createdAt" relative /></span>
+                    <template v-if="t.assigneeName">
+                      <span>·</span>
+                      <span>Handled by {{ t.assigneeName }}</span>
+                    </template>
+                  </p>
+                </div>
+                <TicketStatusBadge :status="t.status" size="sm" class="shrink-0" />
+              </NuxtLink>
+            </li>
+          </ul>
           <UEmpty
+            v-else
             icon="i-lucide-ticket-x"
             :title="emptyText.title"
             :description="emptyText.description"
-            :actions="hasFilters ? [] : [{ label: 'New ticket', to: '/tickets/new', icon: 'i-lucide-plus' }]"
+            :actions="scope === 'mine' && !hasFilters ? [{ label: 'Report an issue', to: '/tickets/new', icon: 'i-lucide-square-pen' }] : []"
           />
+          <p v-if="scope === 'public'" class="text-center text-xs text-muted">
+            Also on the <NuxtLink to="/issues" class="text-primary hover:underline">public issues page</NuxtLink>, which anyone can open without an account.
+          </p>
         </template>
-      </UTable>
 
-      <!-- Outside the team: a simple list -->
-      <template v-else>
-        <ul v-if="data.items.length" class="divide-y divide-default overflow-hidden rounded-lg ring ring-default">
-          <li v-for="t in data.items" :key="t.id">
-            <NuxtLink :to="`/tickets/${t.id}`" class="flex items-start gap-3 px-4 py-3 transition hover:bg-elevated/50">
-              <UIcon :name="statusMeta[t.status].icon" class="mt-0.5 size-5 shrink-0" :class="statusText[t.status]" />
-              <div class="min-w-0 flex-1">
-                <p class="flex items-center gap-1.5 font-medium text-highlighted">
-                  <span class="truncate">{{ t.title }}</span>
-                  <UIcon v-if="t.visibility === 'public' && scope === 'mine'" name="i-lucide-globe" class="size-4 shrink-0 text-info" aria-label="Public" />
-                </p>
-                <p class="mt-0.5 flex flex-wrap items-center gap-x-1.5 text-xs text-muted">
-                  <span class="font-mono">#{{ shortRef(t.reference) }}</span>
-                  <span>·</span>
-                  <span>Updated <NuxtTime :datetime="t.updatedAt ?? t.createdAt" relative /></span>
-                  <template v-if="t.assigneeName">
-                    <span>·</span>
-                    <span>Handled by {{ t.assigneeName }}</span>
-                  </template>
-                </p>
-              </div>
-              <TicketStatusBadge :status="t.status" size="sm" class="shrink-0" />
-            </NuxtLink>
-          </li>
-        </ul>
-        <UEmpty
-          v-else-if="status !== 'pending'"
-          icon="i-lucide-ticket-x"
-          :title="emptyText.title"
-          :description="emptyText.description"
-          :actions="scope === 'mine' && !hasFilters ? [{ label: 'Report an issue', to: '/tickets/new', icon: 'i-lucide-square-pen' }] : []"
-        />
-        <p v-if="scope === 'public'" class="text-center text-xs text-muted">
-          Also on the <NuxtLink to="/issues" class="text-primary hover:underline">public issues page</NuxtLink>, which anyone can open without an account.
-        </p>
-      </template>
+        <div v-if="data.total > pageSize" class="flex justify-center border-t border-default pt-4">
+          <UPagination :page="filters.page" :total="data.total" :items-per-page="pageSize" @update:page="(p) => setFilters({ ...filters, page: p })" />
+        </div>
 
-      <div v-if="data.total > pageSize" class="flex justify-center border-t border-default pt-4">
-        <UPagination :page="filters.page" :total="data.total" :items-per-page="pageSize" @update:page="(p) => setFilters({ ...filters, page: p })" />
       </div>
-
       <TicketHandOffConfirm
         v-if="confirmHandOff"
         :open="!!confirmHandOff"

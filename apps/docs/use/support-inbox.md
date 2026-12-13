@@ -72,6 +72,9 @@ Select **Close** when the conversation is done, and **Reopen** to open it again.
 
 ## Turn a conversation into a ticket
 
+If the customer is already chatting, **Create ticket** keeps the chat linked. If there is no chat to link,
+[open a ticket for an existing customer or guest](/use/tickets#open-a-ticket-for-a-customer).
+
 1. Select **Create ticket**.
 2. Choose what comes along:
 

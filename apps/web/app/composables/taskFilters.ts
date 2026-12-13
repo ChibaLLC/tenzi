@@ -27,6 +27,7 @@ const filtersSchema = z.object({
   assignee: csv,
   priority: csv.transform((values) => values.filter((value): value is TaskPriorityLevel => priorities.includes(value))),
   label: csv.transform((values) => values.map(Number).filter((id) => Number.isInteger(id) && id > 0)),
+  origin: z.literal('ticket').optional().catch(undefined),
   sort: z.enum(TASK_SORTS).catch('manual'),
 })
 
@@ -41,7 +42,7 @@ export function useTaskFilters() {
 
   const active = computed(() => {
     const f = filters.value
-    return !!(f.q || f.assignee.length || f.priority.length || f.label.length)
+    return !!(f.q || f.assignee.length || f.priority.length || f.label.length || f.origin)
   })
 
   function setFilters(patch: Partial<TaskFilters>) {
@@ -55,16 +56,18 @@ export function useTaskFilters() {
     write('assignee', next.assignee.join(','))
     write('priority', next.priority.join(','))
     write('label', next.label.join(','))
+    write('origin', next.origin ?? '')
     write('sort', next.sort === 'manual' ? '' : next.sort)
     router.replace({ query })
   }
 
   function clear() {
-    setFilters({ q: '', assignee: [], priority: [], label: [] })
+    setFilters({ q: '', assignee: [], priority: [], label: [], origin: undefined })
   }
 
-  function matches(task: TaskDTO) {
+  function matches(task: TaskDTO, includeOrigin = true) {
     const f = filters.value
+    if (includeOrigin && f.origin === 'ticket' && !task.ticketId) return false
     if (f.q) {
       const needle = f.q.toLowerCase().replace(/^#/, '')
       const hit = task.title.toLowerCase().includes(needle) || task.ref.toLowerCase().includes(needle) || String(task.number) === needle

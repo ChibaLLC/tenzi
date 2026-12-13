@@ -48,7 +48,7 @@ function close() {
 // --- Filters ---------------------------------------------------------------------------------------------------------
 const { matches } = useTaskFilters()
 const statuses = computed(() => [...(board.value?.project.statuses ?? [])].sort((a, b) => a.position - b.position))
-const visibleTasks = computed(() => (board.value?.tasks ?? []).filter((t) => t.parentId === null && matches(t)))
+const visibleTasks = computed(() => (board.value?.tasks ?? []).filter((t) => t.parentId === null && matches(t, view.value === 'list')))
 
 // --- Mutations -------------------------------------------------------------------------------------------------------
 function upsert(task: TaskDTO) {
@@ -195,7 +195,7 @@ defineShortcuts({
           <div class="flex min-w-0 flex-1 items-center gap-2">
             <span class="size-2.5 shrink-0 rounded-full" :class="color(board.project.color).dot" aria-hidden="true" />
             <span class="me-1 hidden font-mono text-xs text-muted sm:inline">{{ board.project.key }}</span>
-            <ProjectFilterBar ref="filterBar" :members="board.members" :labels="board.labels" :count="visibleTasks.length" />
+            <ProjectFilterBar ref="filterBar" :members="board.members" :labels="board.labels" :count="visibleTasks.length" :show-origin="view === 'list'" />
           </div>
         </template>
       </UDashboardToolbar>
