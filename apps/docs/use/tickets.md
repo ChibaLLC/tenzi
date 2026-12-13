@@ -262,17 +262,23 @@ Admins and members can change a ticket's labels; viewers see them.
 
 ## Use AI on a ticket
 
-If an admin has [turned on AI](/admin/ai), the team sees an **AI** card on tickets:
+If an admin has [turned on AI](/admin/ai), look under the ticket title. The tools depend on which features are on.
 
 - **Suggestions**: labels and urgency AI proposes for a new ticket. Select **Accept** to apply one, as you, or
-  **Dismiss**. If AI applied them itself, the card says so, and history shows **AI**.
+  **Dismiss**. If AI applied them itself, the change appears here and history shows **AI**.
 - **Possible spam**: AI thinks the ticket is spam. Tenzi doesn't act on it; select **Not spam** to clear it.
-- **Summarise**: a short summary of where the ticket stands, including internal notes. It's kept until the ticket
-  changes; select **Update summary** after that.
+- **Summarise**: the summary opens under the title. It's saved for the team and may include internal notes.
+  **Hide summary** closes it. **Show summary** reopens the saved version without calling the provider.
+  If you see **Summary out of date**, select **Update summary** to include the latest changes.
 
-In the reply box, admins and members get an **AI** menu: **Draft a reply** (or **Draft a note** while writing an
-internal note), then **Improve**, **Shorter**, **Friendlier**, **More formal** or **Fix spelling** for what you've
-written. AI fills the box; nothing is sent until you post it. A draft for a reply never uses internal notes.
+1. As an admin or member, select **Draft a reply** or **Draft a note**. This takes you to the comment box in its
+   current mode. A draft for a reply never uses internal notes.
+   - In **Reply**, **Ask for missing details** suggests follow-up questions based on the public thread.
+   - In **Internal note**, **Draft handoff** outlines the issue, what you've tried and the next step for a teammate.
+2. To edit your own text, select **Rewrite** > **Improve**, **Shorter**, **Friendlier**, **More formal** or **Fix spelling**.
+3. Review the preview. Select **Use draft** or **Replace text** to edit it in the box, or **Dismiss** to keep your text.
+   **Undo AI edit** restores the previous text. Replies and internal notes keep separate drafts.
+4. Check the audience and select **Reply** or **Add note**. Nothing is posted automatically.
 
 ## Duplicates
 
