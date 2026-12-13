@@ -147,6 +147,34 @@ test.describe('trial layout and accessibility', () => {
     await enable(page)
     const branding = page.request
     const headers = { origin: new URL(baseURL!).origin }
+    const guest = await page.context().browser()!.newContext({ baseURL })
+    try {
+      const chat = await guest.request.post('/api/conversations', {
+        headers: { ...headers, 'x-forwarded-for': '203.0.113.156' },
+        multipart: { subject: 'Unread phone chat', body: 'Please help' },
+      })
+      expect(chat.ok()).toBe(true)
+    } finally {
+      await guest.close()
+    }
+    const ticket = await branding.post('/api/tickets', {
+      headers,
+      multipart: { title: 'Phone alert contrast', info: 'Check the critical banner.' },
+    })
+    expect(ticket.ok()).toBe(true)
+    const member = await page
+      .context()
+      .browser()!
+      .newContext({ baseURL, storageState: authFile('member') })
+    try {
+      const alert = await member.request.post('/api/pages', {
+        headers,
+        data: { subjectType: 'ticket', subjectId: (await ticket.json()).id, severity: 'critical' },
+      })
+      expect(alert.ok()).toBe(true)
+    } finally {
+      await member.close()
+    }
     const before = await (await branding.get('/api/settings/branding')).json()
     const setAccent = (accent: string) =>
       branding.put('/api/settings/branding', {
@@ -155,6 +183,10 @@ test.describe('trial layout and accessibility', () => {
       })
     const scan = async (path: string) => {
       await ready(page, path)
+      if (path === '/') {
+        await expect(tabs(page).getByRole('link', { name: /^Chats, \d+ unread$/ })).toBeVisible()
+        await expect(page.locator('[data-page-alert]')).toBeVisible()
+      }
       const result = await new AxeBuilder({ page }).withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa']).analyze()
       return result.violations.map(({ id, nodes }) => ({ path, id, elements: nodes.map((node) => node.target) }))
     }

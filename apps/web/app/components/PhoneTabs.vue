@@ -32,15 +32,11 @@ const tabClass =
       :class="[tabClass, current === tab.to ? 'bg-elevated font-semibold text-highlighted' : 'text-muted']"
       @click="$emit('navigate', tab.to)"
     >
-      <UChip
-        :show="tab.to === '/conversations' && unread > 0"
-        :text="unread > 99 ? '99+' : unread"
-        color="neutral"
-        size="xl"
-        inset
-        class="tabular-nums"
-      >
+      <UChip :show="tab.to === '/conversations' && unread > 0" color="neutral" size="xl" inset class="tabular-nums">
         <UIcon :name="tab.icon" class="size-5" aria-hidden="true" />
+        <template #content
+          ><span aria-hidden="true">{{ unread > 99 ? '99+' : unread }}</span></template
+        >
       </UChip>
       {{ tab.label }}
     </NuxtLink>

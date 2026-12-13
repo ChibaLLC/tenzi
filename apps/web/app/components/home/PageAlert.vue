@@ -46,11 +46,11 @@ async function acknowledge() {
     <UIcon :name="first ? 'i-lucide-siren' : 'i-lucide-circle-x'" class="mt-0.5 size-5 shrink-0 text-error" />
     <div class="min-w-0 flex-1 basis-[calc(100%-2.5rem)] text-sm sm:basis-0">
       <template v-if="first">
-        <p class="font-semibold text-error">
+        <p class="font-semibold text-highlighted">
           {{ first.subject.label }}: nobody has acknowledged
           <span class="sr-only">this page</span>
         </p>
-        <p class="text-error/90">
+        <p class="text-default tabular-nums">
           {{ pageSeverityMeta[first.severity].label }} page,
           <NuxtTime :datetime="first.createdAt" relative />
           <template v-if="first.delivery === 'sent'"> · sent to your paging channel</template>
@@ -62,7 +62,7 @@ async function acknowledge() {
           <template v-if="downText"> · Also: {{ downText }}</template>
         </p>
       </template>
-      <p v-else class="font-semibold text-error">{{ downText }}</p>
+      <p v-else class="font-semibold text-highlighted">{{ downText }}</p>
     </div>
     <!-- On phones the actions get their own row, under the text. -->
     <div class="flex flex-wrap items-center gap-2 max-sm:w-full max-sm:pl-9">
@@ -78,12 +78,12 @@ async function acknowledge() {
       <UButton
         v-if="first"
         :to="others ? '/paging' : `/paging?page=${first.id}`"
-        color="error"
+        color="neutral"
         :variant="staff ? 'ghost' : 'outline'"
         :label="others ? 'Open Paging' : 'Timeline'"
         class="max-sm:min-h-11"
       />
-      <UButton v-else to="/monitoring" color="error" variant="outline" label="Monitoring" class="max-sm:min-h-11" />
+      <UButton v-else to="/monitoring" color="neutral" variant="outline" label="Monitoring" class="max-sm:min-h-11" />
     </div>
   </div>
 </template>
