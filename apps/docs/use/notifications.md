@@ -129,6 +129,16 @@ shows the time reminders are sent. See [Set up due-date reminders](/admin/remind
 - **This browser doesn't support push notifications**: use another browser. On iPhone and iPad, add Tenzi to the
   Home Screen first.
 
+### Push won't turn on
+
+Read the message under **Get notified when Tenzi is closed** or **Account** > **Push notifications on this device**.
+
+- In Zen or Firefox, open Tenzi in a regular window. In the site's permissions, allow notifications and site data,
+  then reload. If you dismissed the prompt, select **Turn on** again and choose **Allow**.
+- If the message mentions **Mozilla’s push service**, check whether your network or browser settings block push.
+  A site permission alone doesn't guarantee a connection to the push service.
+- If Tenzi can't load the push key or save the subscription, note the HTTP status for your admin. For `401`, sign in again.
+
 ### Push notifications don't arrive
 
 1. On the **Account** page, select **Send a test**, then switch away from Tenzi.

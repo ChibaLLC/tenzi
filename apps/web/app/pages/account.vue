@@ -107,9 +107,7 @@ async function setTaskReminders(value: boolean) {
 async function setPush(value: boolean) {
   try {
     if (value) {
-      if (!(await push.enable())) {
-        toast.add({ title: 'Notifications are blocked for this site', description: 'Allow them in the browser’s site settings, then try again.', color: 'warning' })
-      }
+      await push.enable()
     } else {
       await push.disable()
     }
@@ -236,6 +234,7 @@ async function remove() {
                 <p class="text-sm text-muted">
                   <template v-if="!push.checked.value">Checking…</template>
                   <template v-else-if="!push.supported.value">This browser doesn't support push notifications. On iPhone and iPad, add Tenzi to the Home Screen first.</template>
+                  <span v-else-if="push.problem.value" role="alert" class="text-error">{{ push.problem.value }}</span>
                   <template v-else-if="push.permission.value === 'denied'">Blocked in this browser. Allow notifications for this site in the browser's settings.</template>
                   <template v-else>Pops up on this device even when every Tenzi tab is closed.</template>
                 </p>
