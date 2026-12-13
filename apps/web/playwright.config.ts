@@ -42,7 +42,19 @@ export default defineConfig({
   // a new spec can't be left out by a narrower pattern.
   projects: [
     { name: 'setup', testMatch: /.*\.setup\.ts/ },
-    { name: 'chromium', testMatch: /.*\.spec\.ts/, dependencies: ['setup'], use: { ...devices['Desktop Chrome'] } },
+    {
+      name: 'chromium',
+      testMatch: /.*\.spec\.ts/,
+      testIgnore: /.*\.phone\.spec\.ts/,
+      dependencies: ['setup'],
+      use: { ...devices['Desktop Chrome'] },
+    },
+    {
+      name: 'phone',
+      testMatch: /.*\.phone\.spec\.ts/,
+      dependencies: ['setup'],
+      use: { ...devices['Pixel 7'], viewport: { width: 390, height: 844 } },
+    },
     // A workspace run by a hosting service, on its own server and database.
     ...(external
       ? []

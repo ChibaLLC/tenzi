@@ -28,7 +28,7 @@ function onOpenChange(open: boolean) {
       <ProjectTaskDetail v-if="current !== null" :key="projectKey" :task-id="current" compact @deleted="emit('close')" @open="(id) => (current = id)">
         <template #actions>
           <UTooltip text="Close" :kbds="['esc']">
-            <UButton icon="i-lucide-x" color="neutral" variant="ghost" size="sm" aria-label="Close task" @click="emit('close')" />
+            <UButton icon="i-lucide-x" color="neutral" variant="ghost" size="sm" aria-label="Close task" class="max-sm:size-11 max-sm:justify-center" @click="emit('close')" />
           </UTooltip>
         </template>
       </ProjectTaskDetail>

@@ -25,6 +25,9 @@ unassigned tickets**, **My tasks** and **Pending tickets** open the full lists.
 On a phone, each list shows its first 3 items; select **Show all** for the rest. **Unassigned chats** comes right
 after **Needs you**.
 
+On a phone you can [try bottom tabs](/use/account#try-phone-bottom-tabs). **More** opens the sidebar and **Search**
+stays in the top bar. On wider screens the sidebar shows the keyboard shortcut beside **Search** when it fits.
+
 Home updates by itself as things change, and checks for down services every minute while it's open.
 
 ## What counts as needing you

@@ -12,7 +12,7 @@ export function clearPersonalState() {
   clearNuxtState('ticket-list-return')
   useOperationsCounts().value = { down: 0, pages: 0 }
   useState<ProjectDTO[]>('projects').value = []
-  useState<boolean>('projects-loaded').value = false
+  useState<string>('projects-status').value = 'idle'
   useState<unknown[]>('direct-chats').value = []
   useState<string | null>('direct-chats-for').value = null
   useState<ConversationStats>('support-inbox-stats').value = { open: 0, unassigned: 0, mine: 0, unread: 0 }

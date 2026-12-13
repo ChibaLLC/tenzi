@@ -5,7 +5,8 @@ useSeoMeta({ title: 'Account' })
 
 const toast = useToast()
 const { clear } = useUserSession()
-const { data, refresh } = await useFetch<AccountDTO & { emailChange: { blocker: string | null } }>('/api/account')
+const { data, status, refresh } = await useFetch<AccountDTO & { emailChange: { blocker: string | null } }>('/api/account')
+const phoneTabs = inject(phoneTabsPreferenceKey)!
 
 // Links and the command palette open sections by anchor (/account#paging, #security, #devices…); no anchor is the top.
 const { scroll } = useScrollToHash('profile')
@@ -24,6 +25,7 @@ watch(
 const sections = computed(() =>
   [
     { id: 'profile', label: 'Profile', icon: 'i-lucide-user' },
+    ...(data.value?.user.isInternal ? [{ id: 'appearance', label: 'Appearance', icon: 'i-lucide-palette' }] : []),
     { id: 'notifications', label: 'Notifications', icon: 'i-lucide-bell' },
     ...(data.value?.user.isInternal ? [{ id: 'paging', label: 'Paging', icon: 'i-lucide-siren' }] : []),
     { id: 'security', label: 'Two-factor sign-in', icon: 'i-lucide-shield' },
@@ -197,12 +199,30 @@ async function remove() {
       </UDashboardToolbar>
     </template>
     <template #body>
-      <div v-if="data" class="mx-auto flex w-full max-w-4xl gap-10">
+      <UAlert v-if="status === 'error'" color="error" variant="subtle" title="Could not load your account" :actions="[{ label: 'Try again', onClick: () => refresh(), class: 'max-sm:min-h-11' }]" />
+      <div v-else-if="!data" class="mx-auto w-full max-w-2xl space-y-4" role="status">
+        <span class="sr-only">Loading your account</span>
+        <USkeleton v-for="row in 4" :key="row" class="h-12 w-full motion-reduce:animate-none" />
+      </div>
+      <div v-else class="mx-auto flex w-full max-w-4xl gap-10">
         <nav class="sticky top-0 hidden w-48 shrink-0 self-start lg:block" aria-label="Account sections">
           <UNavigationMenu :items="sections" orientation="vertical" highlight />
         </nav>
         <div class="min-w-0 max-w-2xl flex-1 space-y-10">
         <AccountProfile :account="data" @changed="refresh" />
+
+        <section v-if="data.user.isInternal" id="appearance" class="scroll-mt-4 space-y-3" aria-labelledby="account-appearance">
+          <h2 id="account-appearance" class="font-semibold text-highlighted">Appearance</h2>
+          <USwitch
+            v-model="phoneTabs"
+            label="Phone bottom tabs"
+            aria-describedby="phone-tabs-help"
+            class="max-sm:min-h-11"
+            :ui="{ base: 'max-sm:after:absolute max-sm:after:-inset-x-2 max-sm:after:-inset-y-3' }"
+          >
+            <template #description><span id="phone-tabs-help">Try tabs on Home and team lists on this device. More opens the menu.</span></template>
+          </USwitch>
+        </section>
 
         <section v-if="notif" id="notifications" class="scroll-mt-4 space-y-4">
           <div>

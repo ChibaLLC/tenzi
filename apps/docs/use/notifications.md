@@ -44,6 +44,9 @@ Notifications always appear in the app:
 - While Tenzi is open, a new notification also shows as a message in the corner, with **Open** when it links to a
   page. If the tab is in the background, it plays a sound.
 
+If the connection drops, the top bar shows an icon and a message such as **Offline. Check your connection.** or
+**Reconnecting live updates…**. Notifications and other live changes may be delayed until you reconnect.
+
 ## Push notifications
 
 Push notifications reach your device even when every Tenzi tab is closed. They're set per browser, so turn them on

@@ -39,12 +39,19 @@ While the app waits, it shows **Finish signing in in your browser**. Select **Ca
 
 The app keeps a list of the servers you've connected to, each with its own sign-in.
 
-1. Open the user menu at the bottom of the sidebar and select **Switch server**. On a computer, you can also select
+1. Open the user menu at the bottom of the sidebar and select **Switch server**. If you're trying phone tabs, select
+   **More** to open the sidebar. On a computer, you can also select
    **Switch server…** in the tray menu.
 2. Next to a server, select **Open** or **Switch**. Servers you're signed out of show **Sign in** instead.
 
 To add another server, use the form below the list. To remove one, select the bin icon next to it: the app signs out
 of it first.
+
+## Try phone bottom tabs
+
+If you're on the team, turn on **Phone bottom tabs** under [**Account** > **Appearance**](/use/account#try-phone-bottom-tabs).
+The tabs appear on Home and team lists at phone widths. **More** opens the same sidebar, and the tabs hide when you're
+typing or a composer is open. Your choice stays on this device.
 
 ## Sign out
 

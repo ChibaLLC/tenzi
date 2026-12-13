@@ -1,7 +1,8 @@
 # Answer chats
 
 This page explains how chats with customers work: how people outside the team start one, and how the team answers them
-from **Chats**, assigns them, writes internal notes, closes them, and turns them into tickets.
+from **Chats**, assigns them, writes internal notes, closes them, and turns them into tickets. If **Chats** can't load,
+select **Try again**. When a search returns no matches, select **Clear search** to see the current view again.
 
 ## How customers start a chat
 

@@ -292,7 +292,8 @@ test('journey: set up personal paging in 2 clicks (account menu → Personal pag
   expect(j.clicks).toBe(2)
   // The page's own index.
   const index = j.page.getByRole('navigation', { name: 'Account sections' })
-  await expect.poll(() => index.getByRole('link').count()).toBe(8)
+  await expect(index.getByRole('link')).toHaveCount(9)
+  await expect(index.getByRole('link', { name: 'Appearance' })).toBeVisible()
   await index.getByRole('link', { name: 'Signed-in devices' }).click()
   await expect(j.page.locator('#devices')).toBeInViewport()
   // Outside the team: no Paging or Access tokens.
