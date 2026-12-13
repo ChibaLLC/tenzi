@@ -369,7 +369,8 @@ test('journey: acknowledge a page from Home in 1 click; viewers see it without A
   await expect(viewerAlert).toContainText('Checkout failing for card payments')
   await expect(viewerAlert.getByRole('button', { name: /^Acknowledge/ })).toHaveCount(0)
   await expect(pages.viewer.getByRole('button', { name: /^Take / })).toHaveCount(0)
-  await expect(pages.viewer.getByRole('heading', { name: 'For you' })).toBeVisible()
+  await expect(section(pages.viewer, 'unassigned-tickets')).toBeVisible()
+  await expect(pages.viewer.locator('[data-queue-state="empty"]')).toHaveCount(0)
 
   const page = pages.member
   await page.goto('/')

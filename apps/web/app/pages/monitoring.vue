@@ -262,7 +262,7 @@ const noChannels = computed(() => !draft.value.channelIds.some((id) => channels.
                 </span>
                 <span class="block truncate text-xs text-muted">{{ m.method }} {{ m.url }}</span>
                 <span v-if="m.state === 'down' && m.lastError" class="block text-sm text-error">{{ m.lastError }}</span>
-                <span class="flex h-5 items-stretch gap-px" role="img" :aria-label="`${m.name}: ${pct(m.uptime30d)} over 30 days`">
+                <span class="flex h-5 items-stretch gap-px" role="img" :aria-label="`${m.name}: ${m.days.length} days of uptime, one bar per UTC day`">
                   <span v-for="d in m.days" :key="d.day" class="flex-1 rounded-[1px]" :class="barClass(d)" :title="barTitle(d)" />
                 </span>
               </span>

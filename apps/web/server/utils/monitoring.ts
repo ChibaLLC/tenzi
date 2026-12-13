@@ -2,6 +2,7 @@ import type { H3Event } from 'h3'
 import { and, asc, desc, eq, gte, isNull, lt, lte, or, sql } from 'drizzle-orm'
 import { z } from 'zod'
 import { db, schema } from 'hub:db'
+import { monitorDayTotals } from './monitor-history'
 
 /**
  * Uptime monitoring (rfcs/0003-uptime-monitoring.md). The every-minute job checks the monitors that are due; a monitor
@@ -134,18 +135,13 @@ async function uptimeSince(ids: number[], from: number) {
   return new Map([...totals].filter(([, t]) => t.checks > 0).map(([id, t]) => [id, (t.checks - t.failures) / t.checks]))
 }
 
-/** Per-day uptime for the last `days` days (oldest first): daily rollups, hourly for recent days, raw for this hour. */
+/** Per-day uptime for the last `days` UTC days, oldest first. */
 export async function dailyBars(ids: number[], days = 90) {
-  const today = Math.floor(Date.now() / DAY) * DAY
+  const now = Date.now()
+  const today = Math.floor(now / DAY) * DAY
   const from = today - (days - 1) * DAY
-  const [daily, hourly, raw, outages] = await Promise.all([
-    db.select().from(schema.monitorDaily).where(and(inList(schema.monitorDaily.monitorId, ids), gte(schema.monitorDaily.bucket, from))),
-    db.select().from(schema.monitorHourly).where(and(inList(schema.monitorHourly.monitorId, ids), gte(schema.monitorHourly.bucket, today - 2 * DAY))),
-    db
-      .select({ id: schema.monitorChecks.monitorId, checks: sql<number>`count(*)`, failures: sql<number>`sum(case when ${schema.monitorChecks.ok} then 0 else 1 end)` })
-      .from(schema.monitorChecks)
-      .where(and(inList(schema.monitorChecks.monitorId, ids), gte(schema.monitorChecks.at, new Date(Math.floor(Date.now() / HOUR) * HOUR))))
-      .groupBy(schema.monitorChecks.monitorId),
+  const [history, outages] = await Promise.all([
+    db.all<{ id: number; bucket: number; checks: number; failures: number }>(monitorDayTotals(ids, from, now)),
     db
       .select()
       .from(schema.monitorOutages)
@@ -153,21 +149,11 @@ export async function dailyBars(ids: number[], days = 90) {
       .orderBy(asc(schema.monitorOutages.startedAt)),
   ])
   const result = new Map<number, MonitorDayDTO[]>()
+  const totals = new Map(history.map(row => [`${row.id}:${row.bucket}`, row]))
   for (const id of ids) {
-    const byDay = new Map<number, { checks: number; failures: number }>()
-    const add = (bucket: number, checks: number, failures: number) => {
-      const t = byDay.get(bucket) ?? { checks: 0, failures: 0 }
-      byDay.set(bucket, { checks: t.checks + checks, failures: t.failures + failures })
-    }
-    const rolledDays = new Set(daily.filter((d) => d.monitorId === id).map((d) => d.bucket))
-    for (const d of daily) if (d.monitorId === id) add(d.bucket, d.checks, d.failures)
-    // Days not rolled up yet (today, yesterday until the daily job runs) come from hourly rows.
-    for (const h of hourly) if (h.monitorId === id && !rolledDays.has(Math.floor(h.bucket / DAY) * DAY)) add(Math.floor(h.bucket / DAY) * DAY, h.checks, h.failures)
-    const r = raw.find((x) => x.id === id)
-    if (r) add(today, Number(r.checks), Number(r.failures ?? 0))
     const bars: MonitorDayDTO[] = []
     for (let day = from; day <= today; day += DAY) {
-      const t = byDay.get(day)
+      const t = totals.get(`${id}:${day}`)
       const down = outages
         .filter((o) => o.monitorId === id)
         .reduce((ms, o) => {
@@ -360,15 +346,15 @@ export async function rollUp() {
   const today = Math.floor(now / DAY) * DAY
   await db.run(sql`
     INSERT INTO monitor_hourly (monitor_id, bucket, checks, failures, total_ms, max_ms)
-    SELECT monitor_id, (at / ${HOUR}) * ${HOUR}, count(*), sum(CASE WHEN ok THEN 0 ELSE 1 END), coalesce(sum(ms), 0), coalesce(max(ms), 0)
+    SELECT monitor_id, at - at % ${HOUR}, count(*), sum(CASE WHEN ok THEN 0 ELSE 1 END), coalesce(sum(ms), 0), coalesce(max(ms), 0)
     FROM monitor_checks WHERE at >= ${hourStart - 2 * DAY} AND at < ${hourStart}
-    GROUP BY monitor_id, (at / ${HOUR})
+    GROUP BY monitor_id, at - at % ${HOUR}
     ON CONFLICT (monitor_id, bucket) DO UPDATE SET checks = excluded.checks, failures = excluded.failures, total_ms = excluded.total_ms, max_ms = excluded.max_ms`)
   await db.run(sql`
     INSERT INTO monitor_daily (monitor_id, bucket, checks, failures, total_ms, max_ms)
-    SELECT monitor_id, (bucket / ${DAY}) * ${DAY}, sum(checks), sum(failures), sum(total_ms), max(max_ms)
+    SELECT monitor_id, bucket - bucket % ${DAY}, sum(checks), sum(failures), sum(total_ms), max(max_ms)
     FROM monitor_hourly WHERE bucket >= ${today - 3 * DAY} AND bucket < ${today}
-    GROUP BY monitor_id, (bucket / ${DAY})
+    GROUP BY monitor_id, bucket - bucket % ${DAY}
     ON CONFLICT (monitor_id, bucket) DO UPDATE SET checks = excluded.checks, failures = excluded.failures, total_ms = excluded.total_ms, max_ms = excluded.max_ms`)
   await db.delete(schema.monitorChecks).where(lt(schema.monitorChecks.at, new Date(now - RAW_DAYS * DAY)))
   await db.delete(schema.monitorHourly).where(lt(schema.monitorHourly.bucket, now - HOURLY_DAYS * DAY))

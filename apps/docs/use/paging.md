@@ -186,6 +186,7 @@ someone acknowledged it. Select **Timeline** to see:
 | **Not resolved**                        | Held, open and acknowledged pages, newest first                          |
 | **All, newest first**                   | Every page, including resolved ones                                      |
 
+When the default view is empty, you see **No pages to acknowledge**. Select **Personal paging** to change your alerts.
 Each view shows 50 pages; select **Load more** for older ones. The sidebar's badge counts open pages nobody has
 acknowledged; held and acknowledged pages don't count. If the list can't be loaded, Paging says so and offers **Try
 again**; it never shows an error as "no pages".

@@ -128,6 +128,9 @@ const KIND_LIST: Record<Kind, string | null> = {
   mention: null,
 }
 const needs = computed(() => totals.value?.needsYou ?? empty)
+const hasPool = computed(() => !!(totals.value?.unassignedChats || totals.value?.unassignedTickets))
+const hasWork = computed(() => !!needs.value.all || hasPool.value)
+const hasLater = computed(() => !!(totals.value?.comingUp || totals.value?.waiting))
 const filters = computed(() =>
   (['chat', 'ticket', 'task', 'mention'] as const)
     .filter((k) => needs.value[k] > 0)
@@ -337,9 +340,17 @@ defineShortcuts({
             @changed="refresh()"
           />
 
-          <!-- grid-cols-1: one column that can't grow past the screen on phones. -->
-          <div class="grid grid-cols-1 items-start gap-5 lg:grid-cols-2">
+          <p v-if="quiet && !stale" class="flex items-center gap-2 rounded-lg bg-muted px-4 py-3 text-sm text-muted">
+            <UIcon name="i-lucide-circle-check" class="size-4 shrink-0 text-success" />
+            Nothing is waiting on you.
+          </p>
+          <div
+            v-if="loading || hasWork"
+            class="grid grid-cols-1 items-start gap-5"
+            :class="{ 'lg:grid-cols-2': loading || (needs.all && hasPool) }"
+          >
             <HomeQueueSection
+              v-if="loading || needs.all"
               id="needs-you"
               :title="staff ? 'Needs you' : 'For you'"
               icon="i-lucide-inbox"
@@ -409,8 +420,13 @@ defineShortcuts({
               </div>
             </HomeQueueSection>
 
-            <div class="min-w-0 space-y-5">
+            <div
+              v-if="loading || hasPool"
+              class="grid min-w-0 grid-cols-1 items-start gap-5"
+              :class="{ 'lg:grid-cols-2': !needs.all && totals?.unassignedChats && totals.unassignedTickets }"
+            >
               <HomeQueueSection
+                v-if="loading || totals?.unassignedChats"
                 id="unassigned-chats"
                 title="Unassigned chats"
                 icon="i-lucide-messages-square"
@@ -426,6 +442,7 @@ defineShortcuts({
                 @open="openItem"
               />
               <HomeQueueSection
+                v-if="loading || totals?.unassignedTickets"
                 id="unassigned-tickets"
                 title="Unassigned tickets"
                 icon="i-lucide-life-buoy"
@@ -445,8 +462,13 @@ defineShortcuts({
 
           <HomeSetup v-if="setup && !quiet && !setupHidden" :steps="setup" :lead="false" @hide="setupHidden = '1'" />
 
-          <div class="grid grid-cols-1 items-start gap-5 lg:grid-cols-2">
+          <div
+            v-if="hasLater"
+            class="grid grid-cols-1 items-start gap-5"
+            :class="{ 'lg:grid-cols-2': totals?.comingUp && totals.waiting }"
+          >
             <HomeQueueSection
+              v-if="totals?.comingUp"
               id="coming-up"
               title="Coming up this week"
               icon="i-lucide-calendar-clock"
@@ -459,6 +481,7 @@ defineShortcuts({
               @open="openItem"
             />
             <HomeQueueSection
+              v-if="totals?.waiting"
               id="waiting"
               title="Waiting on others"
               icon="i-lucide-hourglass"
@@ -481,8 +504,11 @@ defineShortcuts({
           </div>
         </template>
 
-        <p class="flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-dimmed">
-          <span class="hidden sm:inline">
+        <p
+          v-if="hasWork || hasLater || (setup && setupHidden)"
+          class="flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-dimmed"
+        >
+          <span v-if="hasWork || hasLater" class="hidden sm:inline">
             <UKbd value="J" /> <UKbd value="K" /> to move, <UKbd>Enter</UKbd> to open<template v-if="staff"
               >, <UKbd value="A" /> to take</template
             >
