@@ -213,6 +213,12 @@ const columns = computed<TableColumn<TicketDTO>[]>(() => [
   // Row actions from small tablets up; on phones, tapping the row opens the ticket.
   ...(staff.value ? [{ id: 'actions', header: () => h('span', { class: 'sr-only' }, 'Actions'), meta: { class: { th: 'hidden sm:table-cell', td: 'hidden sm:table-cell' } } } as TableColumn<TicketDTO>] : []),
 ])
+const viewTabsUi = {
+  list: 'max-sm:w-max',
+  trigger: 'max-sm:min-h-11 max-sm:min-w-11 max-sm:shrink-0 max-sm:px-1.5',
+  leadingIcon: 'hidden sm:block',
+  indicator: 'transition-none',
+}
 
 const assigneeFilterItems = [
   { label: 'Anyone', value: 'all', icon: 'i-lucide-users' },
@@ -287,8 +293,8 @@ const emptyText = computed(() => {
       </AppNavbar>
       <UDashboardToolbar :ui="{ left: 'min-w-0' }">
         <template #left>
-          <UTabs v-if="!internal" v-model="scope" :items="scopeTabs" :content="false" size="sm" variant="link" class="-mb-px max-w-full overflow-x-auto" :ui="{ trigger: 'max-sm:min-h-11', leadingIcon: 'hidden sm:block', indicator: 'transition-none' }" />
-          <UTabs v-else v-model="activeView" :items="views" :content="false" size="sm" variant="link" class="-mb-px max-w-full overflow-x-auto" :ui="{ trigger: 'max-sm:min-h-11', leadingIcon: 'hidden sm:block', indicator: 'transition-none' }" />
+          <UTabs v-if="!internal" v-model="scope" :items="scopeTabs" :content="false" size="sm" variant="link" class="-mb-px max-w-full overflow-x-auto" :ui="viewTabsUi" />
+          <UTabs v-else v-model="activeView" :items="views" :content="false" size="sm" variant="link" class="-mb-px max-w-full overflow-x-auto" :ui="viewTabsUi" />
         </template>
       </UDashboardToolbar>
     </template>
@@ -330,11 +336,11 @@ const emptyText = computed(() => {
           :data="data.items"
           :columns="columns"
           class="flex-1"
-          :ui="{ tr: 'cursor-pointer', td: 'py-2.5' }"
+          :ui="{ tr: 'cursor-pointer', th: 'max-sm:px-2.5', td: 'py-2.5 max-sm:px-2.5' }"
           @select="(_e, row) => openTicket(row.original.id)"
         >
           <template #title-cell="{ row }">
-            <div :data-ticket-row="row.original.id" class="max-w-[55vw] min-w-0 md:max-w-md md:min-w-48" :class="selected === row.original.id && 'border-s-2 border-primary ps-2'">
+            <div :data-ticket-row="row.original.id" class="max-w-[48vw] min-w-0 sm:max-w-[55vw] md:max-w-md md:min-w-48" :class="selected === row.original.id && 'border-s-2 border-primary ps-2'">
               <p class="flex items-center gap-1.5 font-medium text-highlighted">
                 <UTooltip v-if="row.original.visibility === 'public'" text="Public">
                   <UIcon name="i-lucide-globe" class="size-4 shrink-0 text-info" aria-label="Public" />
@@ -346,7 +352,7 @@ const emptyText = computed(() => {
                   <LabelChip v-if="labelsById.get(labelId)" :label="labelsById.get(labelId)!" />
                 </template>
               </span>
-              <p class="mt-0.5 flex items-center gap-1.5 text-xs text-muted tabular-nums">
+              <p class="mt-0.5 flex flex-wrap items-center gap-x-1.5 gap-y-0.5 text-xs text-muted tabular-nums">
                 <span class="ref-chip">#{{ shortRef(row.original.reference) }}</span><span class="md:hidden"><NuxtTime :datetime="row.original.updatedAt ?? row.original.createdAt" relative /></span>
               </p>
             </div>

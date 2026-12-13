@@ -120,7 +120,7 @@ const emptyActions = computed(() => {
       <!-- List -->
       <aside class="min-h-0 w-full flex-col border-default lg:flex lg:w-96 lg:shrink-0 lg:border-e" :class="selectedId ? 'hidden' : 'flex'" aria-label="Chats">
         <div class="space-y-2 border-b border-default p-3">
-          <UTabs v-model="activeTab" :items="tabs" :content="false" size="xs" variant="link" class="w-full overflow-x-auto" :ui="{ trigger: 'max-sm:min-h-11 tabular-nums', indicator: 'transition-none' }" />
+          <UTabs v-model="activeTab" :items="tabs" :content="false" size="xs" variant="link" class="w-full overflow-x-auto" :ui="{ list: 'max-sm:w-max', trigger: 'max-sm:min-h-11 max-sm:min-w-11 max-sm:shrink-0 tabular-nums', indicator: 'transition-none' }" />
           <UInput v-model="searchText" icon="i-lucide-search" placeholder="Search name, email, subject, message…" size="sm" class="w-full" :ui="{ base: 'max-sm:min-h-11' }" aria-label="Search chats">
             <template v-if="searchText" #trailing>
               <UButton icon="i-lucide-x" color="neutral" variant="link" size="xs" aria-label="Clear search" class="max-sm:size-11 max-sm:justify-center" @click="searchText = ''" />
