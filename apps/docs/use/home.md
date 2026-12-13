@@ -19,6 +19,9 @@ Home shows, from the top:
 4. **Setup**, for admins, while it isn't done. See [Finish setting up](#finish-setting-up).
 5. **Coming up this week**, beside **Waiting on others**, which starts closed. Select its title to open it.
 
+Home hides empty lists. A single list takes the full row. When all lists are empty and there are no alerts,
+you see **Nothing is waiting on you.** The links beside the date stay available.
+
 Each list shows its total, even when it lists fewer: lists show 25 items at most. **All unassigned chats**, **All
 unassigned tickets**, **My tasks** and **Pending tickets** open the full lists.
 

@@ -14,8 +14,10 @@ test('a brand-new admin sees setup first, and can hide it and bring it back', as
   await expect(setup).toBeVisible()
   await expect(setup).toContainText('Set up email')
   await expect(setup).toContainText('Invite your team')
-  const needs = page.locator('[data-queue="needs-you"]')
-  await expect(needs).toContainText('Nothing is waiting on you.')
+  const needs = page.getByText('Nothing is waiting on you.', { exact: true })
+  await expect(needs).toBeVisible()
+  await expect(page.locator('[data-queue]')).toHaveCount(0)
+  await expect(page.getByText('to move', { exact: false })).toHaveCount(0)
   expect((await setup.boundingBox())!.y).toBeLessThan((await needs.boundingBox())!.y)
 
   await setup.getByRole('button', { name: 'Hide' }).click()
