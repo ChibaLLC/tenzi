@@ -40,6 +40,9 @@ their own Telegram, ntfy, browser and phone, with **Acknowledge** and escalation
 6. To show it to the public, select **Show on the public status page**, and optionally give a **Public name**.
 7. Select **Try it** to run one check now, then **Add monitor**. The first scheduled check runs within a minute.
 
+Each bar shows one UTC day in the last 90 days. Hover for the date and uptime. Grey means no checks are available
+for that day. The **24 h** and **30 days** percentages next to the bars cover separate time ranges.
+
 Select a monitor to see its response times over the last day and its outages. **Edit** and **Delete** are there too;
 deleting removes its history.
 

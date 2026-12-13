@@ -10,8 +10,8 @@ const { staff } = useAccess()
 const toast = useToast()
 type View = 'waiting' | 'active' | 'all'
 const VIEWS: { value: View; label: string; empty: string }[] = [
-  { value: 'waiting', label: 'Needs acknowledgement', empty: 'Nothing is waiting for anyone' },
-  { value: 'active', label: 'Not resolved', empty: 'Nothing needs anyone right now' },
+  { value: 'waiting', label: 'Needs acknowledgement', empty: 'No pages to acknowledge' },
+  { value: 'active', label: 'Not resolved', empty: 'No unresolved pages' },
   { value: 'all', label: 'All, newest first', empty: 'No pages yet' },
 ]
 const filter = ref<View>('waiting')
@@ -79,17 +79,7 @@ async function act(p: PageDTO, action: 'ack' | 'resolve') {
 <template>
   <div class="space-y-4">
     <div class="flex flex-wrap items-center justify-between gap-2">
-      <p class="text-sm text-muted">
-        A page is something that needs a person now: an urgent ticket, a monitor down, or someone pressing
-        <strong>Page the team</strong>. It repeats until someone acknowledges it.
-      </p>
-      <USelect
-        v-model="filter"
-        :items="VIEWS"
-        size="sm"
-        class="w-56 max-sm:min-h-11"
-        aria-label="Which pages"
-      />
+      <USelect v-model="filter" :items="VIEWS" size="sm" class="w-56 max-sm:min-h-11" aria-label="Which pages" />
     </div>
     <!-- Loading, failed and empty are different things: "no pages" only after an answer that says so. -->
     <div v-if="loading" class="space-y-2" data-pages-state="loading" aria-busy="true">
@@ -102,16 +92,24 @@ async function act(p: PageDTO, action: 'ack' | 'resolve') {
       variant="subtle"
       icon="i-lucide-circle-alert"
       title="Pages couldn’t be loaded"
-      description="This doesn’t mean nothing is happening. Try again, or check your notifications."
-      :actions="[{ label: 'Try again', color: 'neutral', variant: 'outline', class: 'max-sm:min-h-11', onClick: () => refresh() }]"
+      :actions="[
+        {
+          label: 'Try again',
+          color: 'neutral',
+          variant: 'outline',
+          class: 'max-sm:min-h-11',
+          onClick: () => refresh(),
+        },
+      ]"
     />
-    <UEmpty
+    <p
       v-else-if="empty"
       data-pages-state="empty"
-      icon="i-lucide-siren"
-      :title="VIEWS.find((v) => v.value === filter)!.empty"
-      description="Set what pages you, and connect Telegram or ntfy, under Account > Paging."
-    />
+      class="flex items-center gap-2 rounded-lg bg-muted px-4 py-3 text-sm text-muted"
+    >
+      <UIcon name="i-lucide-circle-check" class="size-4 shrink-0" />
+      {{ VIEWS.find((v) => v.value === filter)!.empty }}
+    </p>
     <UAlert
       v-if="stale"
       data-pages-state="stale"
@@ -120,7 +118,15 @@ async function act(p: PageDTO, action: 'ack' | 'resolve') {
       icon="i-lucide-refresh-cw-off"
       title="This list may be out of date"
       description="The last refresh failed, so these are the pages from before."
-      :actions="[{ label: 'Try again', color: 'neutral', variant: 'outline', class: 'max-sm:min-h-11', onClick: () => refresh() }]"
+      :actions="[
+        {
+          label: 'Try again',
+          color: 'neutral',
+          variant: 'outline',
+          class: 'max-sm:min-h-11',
+          onClick: () => refresh(),
+        },
+      ]"
     />
     <div
       v-for="p in pages"
@@ -153,27 +159,27 @@ async function act(p: PageDTO, action: 'ack' | 'resolve') {
       </div>
       <!-- Phones: the actions get their own row, so the page's description keeps its width. -->
       <div class="flex w-full flex-wrap items-center gap-2 sm:w-auto">
-      <UButton
-        v-if="staff && p.state === 'open'"
-        size="sm"
-        color="error"
-        variant="soft"
-        label="Acknowledge"
-        class="max-sm:min-h-11"
-        :loading="acting === `${p.id}:ack`"
-        @click="act(p, 'ack')"
-      />
-      <UButton
-        v-if="staff && (p.state === 'open' || p.state === 'acknowledged')"
-        size="sm"
-        color="neutral"
-        variant="outline"
-        label="Resolve"
-        class="max-sm:min-h-11"
-        :loading="acting === `${p.id}:resolve`"
-        @click="act(p, 'resolve')"
-      />
-      <UButton size="sm" color="neutral" variant="ghost" label="Timeline" class="max-sm:min-h-11" @click="show(p)" />
+        <UButton
+          v-if="staff && p.state === 'open'"
+          size="sm"
+          color="error"
+          variant="soft"
+          label="Acknowledge"
+          class="max-sm:min-h-11"
+          :loading="acting === `${p.id}:ack`"
+          @click="act(p, 'ack')"
+        />
+        <UButton
+          v-if="staff && (p.state === 'open' || p.state === 'acknowledged')"
+          size="sm"
+          color="neutral"
+          variant="outline"
+          label="Resolve"
+          class="max-sm:min-h-11"
+          :loading="acting === `${p.id}:resolve`"
+          @click="act(p, 'resolve')"
+        />
+        <UButton size="sm" color="neutral" variant="ghost" label="Timeline" class="max-sm:min-h-11" @click="show(p)" />
       </div>
     </div>
     <div v-if="more && !failed" class="flex justify-center">

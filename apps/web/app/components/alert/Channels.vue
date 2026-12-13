@@ -138,13 +138,8 @@ useCreateIntent(openAdd, () => !!props.editable)
 
 <template>
   <div class="space-y-3">
-    <!-- In Settings the page says what channels are; on Paging this list explains itself. -->
-    <p v-if="!editable" class="max-w-2xl text-sm text-muted">
-      Where alerts go when a monitor goes down or comes back, and, if a channel takes them, when a ticket is Urgent or
-      Emergency. Each monitor chooses its channels; each channel chooses its tickets.
-    </p>
     <UButton
-      v-else-if="channels.length"
+      v-if="editable && channels.length"
       icon="i-lucide-plus"
       label="Add channel"
       class="max-sm:min-h-11"
@@ -182,20 +177,14 @@ useCreateIntent(openAdd, () => !!props.editable)
         },
       ]"
     />
+    <p v-else-if="empty && !editable" data-channels-state="empty" class="text-sm text-muted">No alert channels yet</p>
     <UEmpty
       v-else-if="empty"
       data-channels-state="empty"
       variant="outline"
       icon="i-lucide-bell-ring"
       title="No alert channels yet"
-      :description="
-        editable
-          ? 'Add Slack, Mattermost, email, WhatsApp, ntfy, a webhook or any HTTP request.'
-          : 'An admin adds them under Settings > Alert channels.'
-      "
-      :actions="
-        editable ? [{ label: 'Add channel', icon: 'i-lucide-plus', class: 'max-sm:min-h-11', onClick: openAdd }] : []
-      "
+      :actions="[{ label: 'Add channel', icon: 'i-lucide-plus', class: 'max-sm:min-h-11', onClick: openAdd }]"
     />
     <template v-else>
       <UAlert
@@ -237,7 +226,7 @@ useCreateIntent(openAdd, () => !!props.editable)
               Last sent <NuxtTime :datetime="c.lastSentAt" relative />
             </p>
             <p v-if="!editable" class="text-xs text-muted">
-              Tickets: {{ channelTicketRuleMeta[c.tickets].label.toLowerCase()
+              {{ c.tickets === 'off' ? 'Ticket alerts off' : channelTicketRuleMeta[c.tickets].label
               }}<template v-if="c.tickets !== 'off'">
                 · {{ channelContentLevelMeta[c.contentLevel].label }} content</template
               >

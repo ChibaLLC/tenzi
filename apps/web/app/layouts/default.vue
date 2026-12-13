@@ -391,7 +391,7 @@ const navUi = { linkTrailingBadge: 'tabular-nums', link: 'max-lg:min-h-11' }
       <template #default="{ collapsed }">
         <div class="@container flex items-center gap-1.5" :class="collapsed && 'flex-col'">
           <UTooltip text="Search or jump to" :kbds="['meta', 'k']" :disabled="collapsed">
-            <UDashboardSearchButton :collapsed="collapsed" class="min-w-0 bg-transparent ring-default max-lg:min-h-11" :class="!collapsed && 'flex-1'" :ui="{ trailing: 'hidden @min-[13rem]:inline-flex' }" />
+            <UDashboardSearchButton :collapsed="collapsed" class="min-w-0 bg-transparent ring-default max-lg:min-h-11" :class="!collapsed && 'flex-1'" :ui="{ trailing: 'hidden @min-[13rem]:inline-flex', label: '@min-[13rem]:@max-[16rem]:sr-only' }" />
           </UTooltip>
           <UDropdownMenu v-if="internal" :items="createItems" :content="{ align: 'end' }">
             <!-- Neutral: each page's own main action is the one accent in view. -->
@@ -459,12 +459,17 @@ const navUi = { linkTrailingBadge: 'tabular-nums', link: 'max-lg:min-h-11' }
               variant="ghost"
               block
               :square="collapsed"
-              class="data-[state=open]:bg-elevated max-lg:min-h-11"
-              :avatar="{ src: user?.avatarUrl ?? undefined, alt: user?.name ?? '?', text: initials(user?.name ?? '?'), size: 'sm' }"
+              class="gap-1.5 px-2.5 text-[13.5px] data-[state=open]:bg-elevated max-lg:min-h-11"
               :label="collapsed ? undefined : user?.name"
               :trailing-icon="collapsed ? undefined : 'i-lucide-chevrons-up-down'"
               :aria-label="`Account menu for ${user?.name ?? 'you'}`"
-            />
+            >
+              <template #leading>
+                <span class="grid size-4 shrink-0 place-content-center">
+                  <UAvatar :src="user?.avatarUrl ?? undefined" :alt="user?.name ?? '?'" :text="initials(user?.name ?? '?')" size="2xs" />
+                </span>
+              </template>
+            </UButton>
           </UDropdownMenu>
         </div>
       </template>

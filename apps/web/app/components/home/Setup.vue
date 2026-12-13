@@ -25,8 +25,8 @@ const { site } = useSite()
       </div>
       <UButton label="Hide" color="neutral" variant="ghost" size="sm" class="max-sm:min-h-11" @click="emit('hide')" />
     </div>
-    <ul class="mt-3 grid gap-2 sm:grid-cols-2 lg:grid-cols-3">
-      <li v-for="s in steps" :key="s.key">
+    <ul class="mt-3 flex flex-wrap gap-2">
+      <li v-for="s in steps" :key="s.key" class="min-w-0 grow basis-full sm:basis-2/5 lg:basis-1/4">
         <NuxtLink
           :to="s.to"
           class="flex h-full items-start gap-3 rounded-lg px-3 py-2.5 outline-none hover:bg-elevated focus-visible:bg-elevated"
