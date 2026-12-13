@@ -141,19 +141,20 @@ test.describe('trial layout and accessibility', () => {
   })
 
   test('axe on main pages, including reduced motion and a nondefault accent in dark mode', async ({
+    browser,
     page,
     baseURL,
   }) => {
     await enable(page)
     const branding = page.request
     const headers = { origin: new URL(baseURL!).origin }
-    const guest = await page.context().browser()!.newContext({ baseURL })
+    const guest = await browser.newContext({ baseURL, storageState: { cookies: [], origins: [] } })
     try {
       const chat = await guest.request.post('/api/conversations', {
         headers: { ...headers, 'x-forwarded-for': '203.0.113.156' },
         multipart: { subject: 'Unread phone chat', body: 'Please help' },
       })
-      expect(chat.ok()).toBe(true)
+      expect(chat.ok(), `guest chat: ${chat.status()} ${await chat.text()}`).toBe(true)
     } finally {
       await guest.close()
     }
@@ -162,16 +163,13 @@ test.describe('trial layout and accessibility', () => {
       multipart: { title: 'Phone alert contrast', info: 'Check the critical banner.' },
     })
     expect(ticket.ok()).toBe(true)
-    const member = await page
-      .context()
-      .browser()!
-      .newContext({ baseURL, storageState: authFile('member') })
+    const member = await browser.newContext({ baseURL, storageState: authFile('member') })
     try {
       const alert = await member.request.post('/api/pages', {
         headers,
         data: { subjectType: 'ticket', subjectId: (await ticket.json()).id, severity: 'critical' },
       })
-      expect(alert.ok()).toBe(true)
+      expect(alert.ok(), `page: ${alert.status()} ${await alert.text()}`).toBe(true)
     } finally {
       await member.close()
     }
