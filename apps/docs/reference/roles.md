@@ -25,7 +25,7 @@ A role change applies immediately, without the person signing out.
 | Open a ticket | Yes | Yes | Yes | Yes | Yes |
 | Open a private ticket for an existing customer or guest | Yes | Yes | No | No | No |
 | See tickets | All | All | All | Own and public | Own and public |
-| Reply | All | All | No | Own and public | Own |
+| Reply | All | All | No | Own and public | Own, including tickets filed for them in the same guest session |
 | Follow | Yes | Yes | Yes | Own and public | Own |
 | Read internal notes | Yes | Yes | Yes | No | No |
 | Write internal notes | Yes | Yes | No | No | No |

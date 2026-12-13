@@ -71,6 +71,7 @@ export default defineEventHandler(async (event) => {
 
   if (ticket!.visibility === 'public') await broadcastPublicIssue(event, ticket!, 'published', user.id)
   await broadcastTicket(event, ticket!, 'ticket.created')
-  await notifyNewTicket(event, ticket!, user)
+  // Only staff can select another requester. The filer chose the urgency, not the reporter.
+  await notifyNewTicket(event, ticket!, user, { urgencyBy: requesterId !== user.id ? 'team' : 'creator' })
   return ticketDTO(ticket!, user)
 })

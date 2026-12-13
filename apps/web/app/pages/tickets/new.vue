@@ -18,7 +18,7 @@ const toast = useToast()
 const { staff, registered } = useAccess()
 const { fetch: refreshSession } = useUserSession()
 const [DefineForm, ReuseForm] = createReusableTemplate()
-/** Set after a visitor (no account) submits: they cannot open the ticket page, so show a confirmation instead. */
+/** Guests keep the reference and a link to the thread in this browser. */
 const submitted = ref<TicketDTO | null>(null)
 const { data: signup } = await useFetch<SignupInfo>('/api/auth/signup', { immediate: !registered.value })
 const canRegister = computed(() => !!signup.value && (signup.value.firstAccount || signup.value.mode !== 'invite'))
@@ -219,11 +219,11 @@ async function submit() {
         </p>
       </div>
       <div class="rounded-lg bg-elevated/60 p-4 text-left text-sm text-muted ring ring-default">
-        <p class="font-medium text-highlighted">Want to follow it?</p>
-        <p v-if="canRegister" class="mt-1">Create an account to see replies and get updates. This report moves to your account automatically.</p>
-        <p v-else class="mt-1">Keep the reference above. To ask about it, open the chat in this browser and mention the reference.</p>
+        <p class="font-medium text-highlighted">Read and reply in this browser</p>
+        <p class="mt-1">Find this report under My tickets on the help page while your guest session lasts.</p>
         <div class="mt-3 flex flex-wrap gap-2">
-          <UButton v-if="canRegister" to="/auth/register" label="Create an account" icon="i-lucide-user-plus" />
+          <UButton :to="`/tickets/${submitted.id}`" label="View ticket" class="min-h-11" />
+          <UButton v-if="canRegister" to="/auth/register" label="Create an account" color="neutral" variant="outline" icon="i-lucide-user-plus" />
           <UButton color="neutral" variant="outline" label="Chat with support" icon="i-lucide-messages-square" @click="openSupportChat()" />
         </div>
       </div>

@@ -52,12 +52,52 @@ test('staff explicitly select a requester; the requester sees the ticket without
     const guestSession = (await (await guest.request.get('/api/_auth/session')).json()).user
     const guestTicket = await memberRequest.post('/api/tickets', {
       headers,
-      multipart: { title: 'Filed for guest', info: 'Guest report', requesterId: guestSession.id },
+      multipart: { title: 'Filed for guest', info: 'Guest report', requesterId: guestSession.id, urgency: 'Urgent' },
     })
     expect(guestTicket.ok()).toBe(true)
     const { id: guestTicketId } = await guestTicket.json()
     expect((await guest.request.get(`/api/tickets/${guestTicketId}`)).ok()).toBe(true)
     expect((await other.request.get(`/api/tickets/${guestTicketId}`)).status()).toBe(404)
+    const guestPage = await guest.newPage()
+    const guestPath = `/tickets/${guestTicketId}`
+    await guestPage.goto('/')
+    await guestPage.getByRole('link', { name: /Filed for guest/ }).click()
+    await expect(guestPage).toHaveURL(guestPath)
+    await guestPage.reload()
+    await expect(guestPage.getByRole('heading', { name: 'Filed for guest' })).toBeVisible()
+    await guestPage.getByPlaceholder('Write a reply…').fill('More details from this browser')
+    await guestPage.getByRole('button', { name: 'Reply', exact: true }).click()
+    await expect(guestPage.getByText('More details from this browser', { exact: true })).toBeVisible()
+    expect((await other.request.get(guestPath)).status()).toBe(404)
+    expect(await (await other.request.get('/')).text()).not.toContain('Filed for guest')
+    const decision = async (id: number) => {
+      const response = await memberRequest.get(`/api/pages?subjectType=ticket&subjectId=${id}&state=all`)
+      expect(response.ok()).toBe(true)
+      return (await response.json())[0]?.decision
+    }
+    expect(await decision(guestTicketId)).toMatchObject({ declaredBy: 'team', outcome: 'paged' })
+    for (const [session, source] of [
+      [other, 'guest'],
+      [roles.external, 'customer'],
+    ] as const) {
+      const direct = await session.request.post('/api/tickets', {
+        headers,
+        multipart: { title: `Direct ${source}`, info: 'Direct request', urgency: 'Urgent' },
+      })
+      expect(direct.ok()).toBe(true)
+      expect(await decision((await direct.json()).id)).toMatchObject({ declaredBy: source })
+    }
+    const filed = await memberRequest.post('/api/tickets', {
+      headers,
+      multipart: {
+        title: 'Urgent customer request',
+        info: 'Staff request',
+        requesterId: customer.id,
+        urgency: 'Urgent',
+      },
+    })
+    expect(filed.ok()).toBe(true)
+    expect(await decision((await filed.json()).id)).toMatchObject({ declaredBy: 'team', outcome: 'paged' })
     const viewerPage = await roles.viewer.newPage()
     await viewerPage.goto('/')
     const findGuest = journey(viewerPage)

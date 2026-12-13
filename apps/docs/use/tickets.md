@@ -19,7 +19,8 @@ Anyone can open a ticket, with or without an account.
 5. Select **Open ticket**.
 
 If you aren't signed in, Tenzi creates a guest session for you and shows a confirmation with the ticket reference.
-If you register later in the same browser, the ticket moves to your account.
+Select **View ticket** to read or reply. While your guest session lasts, you can also open the help page in the same
+browser and select a ticket under **My tickets**. If you register there, the ticket moves to your account.
 
 Admins are notified of every new ticket. A ticket opened as **Urgent** or **Emergency** notifies every admin and
 member, and so does raising an existing ticket to either. You follow your own tickets automatically.
@@ -43,7 +44,9 @@ Admins and members can open a private ticket for an existing customer or guest.
 2. Search by name, email or guest label. Select the existing person from the results.
 3. Fill in the ticket and select **Open ticket**.
 
-The selected person can see and reply to the ticket and receives the usual notifications. Tenzi records who filed it in
+The selected person can see and reply to the ticket. Guests find it under **My tickets** on the help page in the
+browser where they started their guest session. Your urgency choice follows team paging rules and doesn't count
+against the customer's limits. Tenzi records who filed it in
 [the audit log](/admin/audit-log). The requester sees themselves as the reporter. Typing an email only searches existing
 accounts; it does not create a contact, grant access or claim an account. For an unidentified customer already chatting,
 use [Create ticket from the chat](/use/support-inbox#turn-a-conversation-into-a-ticket).

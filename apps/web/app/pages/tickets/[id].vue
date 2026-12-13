@@ -2,7 +2,14 @@
 import { useDebounceFn } from '@vueuse/core'
 import type { CommentNode } from '~/components/CommentItem.vue'
 
-definePageMeta({ middleware: 'auth', key: route => route.path })
+definePageMeta({
+  key: route => route.path,
+  middleware: [(to) => {
+    const { loggedIn, user } = useUserSession()
+    if (!loggedIn.value) return navigateTo({ path: '/auth/login', query: { redirect: to.fullPath } })
+    if (user.value?.isGuest) setPageLayout('public')
+  }],
+})
 
 const route = useRoute()
 const id = computed(() => Number(route.params.id))
@@ -10,10 +17,10 @@ const { user, internal, staff, admin, registered } = useAccess()
 const toast = useToast()
 const sitePaths = useSitePaths()
 
-const listContext = computed(() => route.query.list === '1')
+const listContext = computed(() => registered.value && route.query.list === '1')
 const listFilters = computed(() => ticketFiltersSchema.parse(route.query))
 const backQuery = computed(() => listContext.value ? ticketListQueryParams(listFilters.value) : {})
-const backLocation = computed(() => ({ path: '/tickets', query: backQuery.value }))
+const backLocation = computed(() => ({ path: registered.value ? '/tickets' : '/', query: backQuery.value }))
 const { state: returnState, owner } = useTicketListReturn()
 const { data: neighbors, refresh: refreshNeighbors } = useFetch(() => `/api/tickets/${id.value}/neighbors`, {
   query: computed(() => ticketListRequest(listFilters.value, internal.value)),
@@ -41,12 +48,15 @@ onRealtime('ticket.deleted', updateNeighbors)
 onRealtimeResync(updateNeighbors)
 
 // deep: realtime handlers patch comments and status in place.
-const { data: ticket, error, refresh } = await useFetch<TicketDetailDTO>(() => `/api/tickets/${id.value}`, { deep: true })
+const { data: ticket, error, refresh } = await useFetch<TicketDetailDTO>(() => `/api/tickets/${id.value}`, { deep: true, key: `ticket:${user.value?.id}:${id.value}` })
 if (error.value) {
   throw createError({ status: error.value.statusCode ?? 404, message: errorMessage(error.value, 'Ticket not found'), fatal: true })
 }
 const pagingBanner = ref<{ pageTheTeam: () => void } | null>(null)
-const { data: people } = await useFetch<PublicUser[]>(() => `/api/tickets/${id.value}/mentionable`, { default: () => [] })
+if (!registered.value && (!user.value?.id || ticket.value?.creatorId !== user.value.id)) {
+  throw createError({ status: 404, message: 'Ticket not found', fatal: true })
+}
+const { data: people } = await useFetch<PublicUser[]>(() => `/api/tickets/${id.value}/mentionable`, { default: () => [], immediate: registered.value })
 
 useSeoMeta({ title: () => (ticket.value ? `${ticket.value.title} · #${shortRef(ticket.value.reference)}` : 'Ticket') })
 
@@ -294,7 +304,20 @@ const overflow = computed(() => [
 </script>
 
 <template>
-  <UDashboardPanel id="ticket">
+  <article v-if="!registered" class="mx-auto w-full max-w-3xl space-y-6 px-4 py-6">
+    <template v-if="ticket && isReporter">
+      <UButton to="/" icon="i-lucide-arrow-left" label="My tickets" variant="link" color="neutral" class="min-h-11" />
+      <header>
+        <p class="text-sm text-muted">#{{ shortRef(ticket.reference) }} · {{ ticket.status }} · {{ ticket.visibility === 'public' ? 'Public' : 'Private' }}</p>
+        <h1 class="mt-1 text-xl font-semibold break-words text-highlighted">{{ ticket.title }}</h1>
+      </header>
+      <MDC :value="ticket.info" :parser-options="userMarkdown" />
+      <AttachmentGrid :attachments="ticket.attachments" />
+      <CommentItem v-for="comment in thread" :key="comment.id" :comment="comment" :endpoint="`/api/tickets/${ticket.id}/comments`" :people="[]" team-badges @posted="addComment" @updated="updateComment" @deleted="removeComment" />
+      <CommentComposer :endpoint="`/api/tickets/${ticket.id}/comments`" :people="[]" :audience="isPublic ? 'everyone — this issue is public' : 'the support team and followers'" placeholder="Write a reply…" submit-label="Reply" @posted="addComment" />
+    </template>
+  </article>
+  <UDashboardPanel v-else id="ticket">
     <template #header>
       <AppNavbar :title="ticket ? `Ticket #${shortRef(ticket.reference)}` : 'Ticket'">
         <template #right>
