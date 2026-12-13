@@ -182,7 +182,7 @@ test.describe('trial layout and accessibility', () => {
     const scan = async (path: string) => {
       await ready(page, path)
       if (path === '/') {
-        await expect(tabs(page).getByRole('link', { name: /^Chats, \d+ unread$/ })).toBeVisible()
+        await expect(tabs(page).getByRole('link', { name: /^Chats \d+ unread$/ })).toBeVisible()
         await expect(page.locator('[data-page-alert]')).toBeVisible()
       }
       const result = await new AxeBuilder({ page }).withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa']).analyze()

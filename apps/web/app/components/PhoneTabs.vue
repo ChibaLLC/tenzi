@@ -28,17 +28,20 @@ const tabClass =
       :key="tab.to"
       :to="tab.to"
       :aria-current="current === tab.to ? 'page' : undefined"
-      :aria-label="tab.to === '/conversations' && unread ? `Chats, ${unread} unread` : undefined"
       :class="[tabClass, current === tab.to ? 'bg-elevated font-semibold text-highlighted' : 'text-muted']"
       @click="$emit('navigate', tab.to)"
     >
-      <UChip :show="tab.to === '/conversations' && unread > 0" color="neutral" size="xl" inset class="tabular-nums">
+      <span>{{ tab.label }}</span>
+      <UChip
+        :show="tab.to === '/conversations' && unread > 0"
+        color="neutral"
+        size="xl"
+        inset
+        class="order-first tabular-nums"
+      >
         <UIcon :name="tab.icon" class="size-5" aria-hidden="true" />
-        <template #content
-          ><span aria-hidden="true">{{ unread > 99 ? '99+' : unread }}</span></template
-        >
+        <template #content>{{ unread > 99 ? '99+' : unread }} <span class="sr-only">unread</span></template>
       </UChip>
-      {{ tab.label }}
     </NuxtLink>
     <button
       ref="more"
