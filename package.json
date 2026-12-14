@@ -51,7 +51,7 @@
     "simple-git-hooks": "^2.14.0",
     "syncpack": "^15.5.0",
     "turbo": "^2.11.14",
-    "wrangler": "^4.171.1"
+    "wrangler": "^4.173.1"
   },
   "simple-git-hooks": {
     "pre-commit": "test ! -f scripts/structure/check.mjs || { node scripts/structure/check.mjs --index && pnpm exec lint-staged; }",
