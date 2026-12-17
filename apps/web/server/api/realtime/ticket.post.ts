@@ -1,10 +1,26 @@
 /**
  * A one-time ticket to open the realtime connection (`/_realtime/ws?ticket=…`, `/_realtime/sse?ticket=…`) without a
- * session cookie: the desktop and mobile apps sign in with bearer tokens, which WebSockets and EventSource can't send.
- * It is valid for a minute and opens one connection.
+ * session cookie: used by desktop/mobile apps and by API/MCP agents authenticating with a Bearer token
+ * (`notifications:write` or `notifications:read`) to receive `agent_prompt.responded` events in real time.
+ * Valid for one minute and opens one connection.
  */
 export default defineEventHandler(async (event) => {
-  const user = await requireMember(event)
+  const authHeader = getRequestHeader(event, 'authorization') ?? ''
+  let userId: string
+  if (/^Bearer\s+tk[poa]_/i.test(authHeader)) {
+    const { user, scopes } = await authenticateToken(event)
+    if (!scopes.includes('notifications:write') && !scopes.includes('notifications:read')) {
+      throw apiError(
+        403,
+        'insufficient_scope',
+        'This token needs the "notifications:write" or "notifications:read" scope to open a realtime stream',
+      )
+    }
+    userId = user.id
+  } else {
+    const user = await requireMember(event)
+    userId = user.id
+  }
   setHeader(event, 'cache-control', 'no-store')
-  return newRealtimeTicket(user.id)
+  return newRealtimeTicket(userId)
 })

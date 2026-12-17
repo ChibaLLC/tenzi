@@ -377,6 +377,19 @@ async function sendOne(event: H3Event, ctx: SendContext, d: PageDeliveryRow, pag
   // Buttons only while there's something to do, and for people who may do it.
   const actions = m.actionable && person.canAct && (page.state === 'open' || page.state === 'acknowledged')
   const canAck = actions && page.state === 'open'
+  const decision = (page.decision ?? {}) as {
+    promptId?: string
+    promptOptions?: { id: string; label: string; style?: 'primary' | 'neutral' | 'danger' }[]
+    promptExpiresAt?: string
+  }
+  const promptOptions =
+    m.actionable && decision.promptId && Array.isArray(decision.promptOptions) && decision.promptOptions.length
+      ? {
+          id: decision.promptId,
+          options: decision.promptOptions,
+          expiresAt: decision.promptExpiresAt ? new Date(decision.promptExpiresAt) : new Date(Date.now() + 86_400_000),
+        }
+      : null
   ctx.appName ??= brandName(await readBranding(), event)
 
   switch (d.channel) {
@@ -387,7 +400,9 @@ async function sendOne(event: H3Event, ctx: SendContext, d: PageDeliveryRow, pag
       if (!channel?.externalChatId || channel.state !== 'connected' || !channel.enabled)
         throw new GoneError('The Telegram link was removed or turned off')
       const buttons: TelegramButton[][] = []
-      if (actions) {
+      if (promptOptions) {
+        buttons.push(...buildPromptTelegramButtons(promptOptions.id, promptOptions.options))
+      } else if (actions) {
         const row: TelegramButton[] = []
         if (canAck) row.push({ text: 'Acknowledge', data: pageButtonData('ack', page.id) })
         row.push({ text: 'Resolve', data: pageButtonData('resolve', page.id) })
@@ -420,23 +435,36 @@ async function sendOne(event: H3Event, ctx: SendContext, d: PageDeliveryRow, pag
       const config = await readNtfyConfig(channel)
       if (!config) throw new GoneError('The topic’s settings can’t be read')
       const buttons: Record<string, unknown>[] = []
-      if (canAck)
-        buttons.push({
-          action: 'http',
-          label: 'Acknowledge',
-          url: await pageActionUrl(event, page.id, d.id, 'ack'),
-          method: 'POST',
-          clear: true,
-        })
-      if (actions)
-        buttons.push({
-          action: 'http',
-          label: 'Resolve',
-          url: await pageActionUrl(event, page.id, d.id, 'resolve'),
-          method: 'POST',
-          clear: true,
-        })
-      buttons.push({ action: 'view', label: 'Open', url: link })
+      if (promptOptions) {
+        // ntfy allows up to 3 action buttons per notification.
+        for (const opt of promptOptions.options.slice(0, 3)) {
+          buttons.push({
+            action: 'http',
+            label: opt.label,
+            url: await agentPromptActionUrl(event, promptOptions.id, opt.id, promptOptions.expiresAt),
+            method: 'POST',
+            clear: true,
+          })
+        }
+      } else {
+        if (canAck)
+          buttons.push({
+            action: 'http',
+            label: 'Acknowledge',
+            url: await pageActionUrl(event, page.id, d.id, 'ack'),
+            method: 'POST',
+            clear: true,
+          })
+        if (actions)
+          buttons.push({
+            action: 'http',
+            label: 'Resolve',
+            url: await pageActionUrl(event, page.id, d.id, 'resolve'),
+            method: 'POST',
+            clear: true,
+          })
+        buttons.push({ action: 'view', label: 'Open', url: link })
+      }
       try {
         await postNtfy(config, {
           title: `${ctx.appName}: ${m.title}`,

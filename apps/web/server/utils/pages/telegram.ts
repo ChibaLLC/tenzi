@@ -3,6 +3,7 @@ import { and, eq, ne } from 'drizzle-orm'
 import { z } from 'zod'
 import { db, schema } from 'hub:db'
 import { newWebhookToken, readPageButtonData, telegramRequestOk, telegramStartCode, type PageAction } from './codes'
+import { readAgentPromptButtonData } from '../../../shared/utils/agent-notify'
 
 /**
  * The instance's Telegram bot for personal pages (rfcs/0004-urgent-paging.md). An admin gives a bot token from
@@ -233,7 +234,7 @@ export const telegramUpdate = z.object({
       id: z.string().max(100),
       from,
       data: z.string().max(64).optional(),
-      message: z.object({ message_id: z.number().int(), chat }).optional(),
+      message: z.object({ message_id: z.number().int(), chat, text: z.string().max(4096).optional() }).optional(),
     })
     .optional(),
   my_chat_member: z.object({ chat, from, new_chat_member: z.object({ status: z.string().max(20) }) }).optional(),
@@ -296,6 +297,67 @@ export async function handleTelegramUpdate(event: H3Event, token: string, update
       await answer('Too many presses. Try again in a minute.')
       return 'rate limited'
     }
+    const promptBtn = readAgentPromptButtonData(q.data)
+    if (promptBtn) {
+      const link = await db.query.userChannels.findFirst({
+        where: and(
+          eq(schema.userChannels.provider, 'telegram'),
+          eq(schema.userChannels.externalUserId, String(q.from.id)),
+        ),
+      })
+      if (!link) {
+        await answer('This Telegram account isn’t connected to Tenzi.')
+        return 'refused: prompt not linked'
+      }
+      const result = await respondToAgentPrompt(event, {
+        promptId: promptBtn.promptId,
+        optionId: promptBtn.optionId,
+        actorUserId: link.userId,
+        via: 'telegram',
+      })
+      if (!result.ok) {
+        const msg =
+          result.status === 409 && result.prompt?.selectedLabel
+            ? `Already selected: ${result.prompt.selectedLabel}`
+            : result.message
+        await answer(msg)
+        if ((result.status === 409 || result.status === 410) && q.message) {
+          await telegramCall(token, 'editMessageReplyMarkup', {
+            chat_id: q.message.chat.id,
+            message_id: q.message.message_id,
+            reply_markup: { inline_keyboard: [] },
+          }).catch(() => {})
+        }
+        return `agent-prompt: ${result.code}`
+      }
+      const chosenLabel = result.selectedOption.label
+      await answer(`Selected: ${chosenLabel}`)
+      if (q.message) {
+        if (q.message.text) {
+          const updatedText = `${q.message.text}\n\n✓ Selected: ${chosenLabel}`.slice(0, 4000)
+          await telegramCall(token, 'editMessageText', {
+            chat_id: q.message.chat.id,
+            message_id: q.message.message_id,
+            text: updatedText,
+            disable_web_page_preview: true,
+            reply_markup: { inline_keyboard: [] },
+          }).catch(() =>
+            telegramCall(token, 'editMessageReplyMarkup', {
+              chat_id: q.message!.chat.id,
+              message_id: q.message!.message_id,
+              reply_markup: { inline_keyboard: [] },
+            }).catch(() => {}),
+          )
+        } else {
+          await telegramCall(token, 'editMessageReplyMarkup', {
+            chat_id: q.message.chat.id,
+            message_id: q.message.message_id,
+            reply_markup: { inline_keyboard: [] },
+          }).catch(() => {})
+        }
+      }
+      return `agent-prompt: selected ${result.selectedOption.id}`
+    }
     const button = readPageButtonData(q.data)
     if (!button) {
       await answer('This button no longer works.')
@@ -344,10 +406,7 @@ export async function handleTelegramUpdate(event: H3Event, token: string, update
   if (text.startsWith('/start')) {
     const code = telegramStartCode(text)
     if (!code) {
-      await reply(
-        message.chat.id,
-        'To get pages here, open Tenzi, go to Account > Paging and select Connect Telegram.',
-      )
+      await reply(message.chat.id, 'To get pages here, open Tenzi, go to Account > Paging and select Connect Telegram.')
       return 'start without a code'
     }
     const used = await redeemLinkCode(code, 'telegram')
@@ -432,10 +491,7 @@ export async function handleTelegramUpdate(event: H3Event, token: string, update
     return 'stopped'
   }
 
-  await reply(
-    message.chat.id,
-    'Tenzi sends pages here. Replies from Telegram aren’t available yet: answer in Tenzi.',
-  )
+  await reply(message.chat.id, 'Tenzi sends pages here. Replies from Telegram aren’t available yet: answer in Tenzi.')
   return 'ignored: plain message'
 }
 

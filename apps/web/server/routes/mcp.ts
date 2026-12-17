@@ -17,7 +17,7 @@ const INSTRUCTIONS = `Tenzi is a help desk with tickets, support chats and proje
 - reply_to_ticket and send_conversation_message are seen by the customer unless internal is true. Internal notes are seen only by the team. When in doubt, write an internal note and let a person send the reply.
 - Ticket statuses: Open, Pending, Resolved, Closed. Task statuses are per project: read them with get_project and pass statusId.
 - People and assignees are user IDs: get them from list_people or whoami.
-- Use notify_user when a person needs to hear from you: use urgency "normal" for FYI updates or finished work (in-app, push, email), and urgency "urgent" only when human action is needed right away (pages a team member on their personal paging channels). Omit userId to notify the token owner.
+- Use notify_user when a person needs to hear from you: use urgency "normal" for FYI updates or finished work (in-app, push, email), and urgency "urgent" only when human action is needed right away (pages a team member on their personal paging channels). Omit userId to notify the token owner. Pass 2–5 options when you need the user to pick a choice (delivered in-app, via Telegram inline buttons, and signed email/ntfy links), then read the answer via realtime (agent_prompt.responded), webhooks, or get_prompt_response.
 - Errors explain what to change; a 403 means the token lacks a scope or the person's role doesn't allow it.`
 
 const idParam = { integer: z.coerce.number().int().positive(), string: z.string().min(1).max(40) }

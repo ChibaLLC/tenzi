@@ -294,6 +294,17 @@ export interface ChatDTO {
   lastMessageAt: string | number | Date | null
 }
 
+export interface NotificationPromptDTO {
+  id: string
+  status: 'pending' | 'answered' | 'expired'
+  options: { id: string; label: string; style?: 'primary' | 'neutral' | 'danger' }[]
+  selectedOptionId: string | null
+  selectedLabel: string | null
+  respondedVia: 'in_app' | 'telegram' | 'link' | null
+  respondedAt: string | null
+  expiresAt: string
+}
+
 export interface NotificationDTO {
   id: number
   type: string
@@ -301,6 +312,17 @@ export interface NotificationDTO {
   link: string | null
   readAt: string | number | Date | null
   createdAt: string | number | Date
+  /** Present when an agent attached selectable options to this notification. */
+  prompt?: NotificationPromptDTO | null
+}
+
+export interface AgentPromptRespondedEvent {
+  promptId: string
+  selectedOptionId: string
+  label: string
+  respondedByUserId: string
+  respondedVia: 'in_app' | 'telegram' | 'link'
+  respondedAt: string
 }
 
 export interface TicketStats {
@@ -347,6 +369,8 @@ export type RealtimeEvent =
   | { type: 'page.updated'; body: PageDTO }
   /** The person's paging channels changed (a Telegram link completed): to that person only. */
   | { type: 'paging.channels'; body: { userId: string } }
+  /** A user selected an option on an interactive agent prompt: sent to the creator and target user. */
+  | { type: 'agent_prompt.responded'; body: AgentPromptRespondedEvent }
   | TaskRealtime
 
 export type RealtimeEventType = RealtimeEvent['type']
