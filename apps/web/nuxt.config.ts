@@ -9,7 +9,7 @@ import { SCHEDULED_TASKS } from './shared/utils/scheduled-tasks'
 //   - Node/Bun (`pnpm build:node`, preset node-server): libsql SQLite file + filesystem blobs under `.data/`.
 // NuxtHub picks the drivers from the preset, so app code only ever imports `hub:db` / `hub:blob`.
 const preset = process.env.NITRO_PRESET || ''
-const basePathEnv = fileURLToPath(new URL('./server/base-path-env.ts', import.meta.url))
+const basePathEnv = fileURLToPath(new URL('./server/base-path-env.ts', import.meta.url)).replaceAll('\\', '/')
 const isCloudflare = preset.startsWith('cloudflare')
 // A third build for the desktop and mobile apps (apps/native, `pnpm native:frontend`): the same pages built
 // client-only into `.output-native/public`, talking to a server the person chooses at runtime. See app/native/.
@@ -32,7 +32,9 @@ export default defineNuxtConfig({
   ssr: !isNative,
   // After Nuxt's own (router, head) and before every other plugin, so the session and branding requests already go to
   // the chosen server.
-  plugins: isNative ? [{ src: fileURLToPath(new URL('./app/native/plugin.client.ts', import.meta.url)), mode: 'client', order: -10 }] : [],
+  plugins: isNative
+    ? [{ src: fileURLToPath(new URL('./app/native/plugin.client.ts', import.meta.url)), mode: 'client', order: -10 }]
+    : [],
   hooks: {
     // The apps' `$fetch` follows the server chosen at runtime (app/native/fetch.ts).
     'app:templates'(app) {
@@ -48,7 +50,12 @@ export default defineNuxtConfig({
         ].join('\n')
     },
     'pages:extend'(pages) {
-      if (isNative) pages.push({ name: 'native-connect', path: '/native/connect', file: fileURLToPath(new URL('./app/native/connect.vue', import.meta.url)) })
+      if (isNative)
+        pages.push({
+          name: 'native-connect',
+          path: '/native/connect',
+          file: fileURLToPath(new URL('./app/native/connect.vue', import.meta.url)),
+        })
       // Design prototypes (app/design, design/ux/proposal.md): mock data only, at /_design. Never in a production build
       // unless asked for with TENZI_DESIGN=1, e.g. to screenshot them.
       if (designPrototypes) {
@@ -88,7 +95,9 @@ export default defineNuxtConfig({
           // Production builds read LIBSQL_URL at runtime (see server/plugins/00.database-url.ts). Dev pins its own
           // file so a DATABASE_URL left over from another project (e.g. postgres://) can never be picked up.
           driver: 'libsql',
-          ...(process.env.NODE_ENV !== 'production' && { connection: { url: process.env.LIBSQL_URL || 'file:.data/db/sqlite.db' } }),
+          ...(process.env.NODE_ENV !== 'production' && {
+            connection: { url: process.env.LIBSQL_URL || 'file:.data/db/sqlite.db' },
+          }),
           // The database lives on the container volume, not the build machine: migrations run on boot
           // (server/plugins/migrations.ts) instead of at build time.
           applyMigrationsDuringBuild: false,
@@ -231,7 +240,9 @@ export default defineNuxtConfig({
         //    loads: see server/utils/passkeys.ts.
         moduleSideEffects: [basePathEnv, 'reflect-metadata'],
         // Workers send mail through the EMAIL binding; keep the SMTP client out of the Worker bundle.
-        alias: isCloudflare ? { nodemailer: fileURLToPath(new URL('./server/stubs/nodemailer.ts', import.meta.url)) } : {},
+        alias: isCloudflare
+          ? { nodemailer: fileURLToPath(new URL('./server/stubs/nodemailer.ts', import.meta.url)) }
+          : {},
         // Email templates in server/emails are Vue components (Vue Email); the server bundle needs to compile them.
         rollupConfig: { plugins: [vue()] },
         experimental: {
@@ -258,7 +269,13 @@ export default defineNuxtConfig({
 
   // The apps have no icon endpoint and may be offline: every Lucide icon ships inside them instead.
   icon: isNative
-    ? { provider: 'none', clientBundle: { icons: [...Object.keys(lucide.icons), ...Object.keys(lucide.aliases ?? {})].map((name) => `lucide:${name}`), sizeLimitKb: 2048 } }
+    ? {
+        provider: 'none',
+        clientBundle: {
+          icons: [...Object.keys(lucide.icons), ...Object.keys(lucide.aliases ?? {})].map((name) => `lucide:${name}`),
+          sizeLimitKb: 2048,
+        },
+      }
     : { serverBundle: { collections: ['lucide'] } },
 
   typescript: {
