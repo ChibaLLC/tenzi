@@ -5,13 +5,13 @@ your own machine with Wrangler. It also covers custom domains and email.
 
 On Cloudflare, Tenzi uses these resources, declared in `wrangler.jsonc` at the root of the repository:
 
-| Binding | Resource | Used for |
-| --- | --- | --- |
-| `DB` | D1 database | All data |
-| `BLOB` | R2 bucket | Uploaded files |
-| `AI` | Workers AI | [AI](/admin/ai), when an admin turns it on. Costs nothing until then. |
-| `$DurableObject` | Durable Object | Holding realtime connections |
-| `EMAIL` (optional) | `send_email` binding | Sending invitations and password resets |
+| Binding            | Resource             | Used for                                                              |
+| ------------------ | -------------------- | --------------------------------------------------------------------- |
+| `DB`               | D1 database          | All data                                                              |
+| `BLOB`             | R2 bucket            | Uploaded files                                                        |
+| `AI`               | Workers AI           | [AI](/admin/ai), when an admin turns it on. Costs nothing until then. |
+| `$DurableObject`   | Durable Object       | Holding realtime connections                                          |
+| `EMAIL` (optional) | `send_email` binding | Sending invitations and password resets                               |
 
 The Worker applies database migrations itself on its first request, so a new, empty D1 database works.
 
@@ -107,13 +107,13 @@ Use this route if you want to control the build, reuse existing D1 or R2 resourc
 
 `pnpm build:cloudflare` reads these variables and writes them into `apps/web/.output/server/wrangler.json`:
 
-| Variable | Effect |
-| --- | --- |
-| `CF_WORKER_NAME` | Worker name. Default: `ticketer`. |
-| `CF_D1_DATABASE_ID` | Use this existing D1 database. |
+| Variable              | Effect                                 |
+| --------------------- | -------------------------------------- |
+| `CF_WORKER_NAME`      | Worker name. Default: `ticketer`.      |
+| `CF_D1_DATABASE_ID`   | Use this existing D1 database.         |
 | `CF_D1_DATABASE_NAME` | D1 database name. Default: `ticketer`. |
-| `CF_R2_BUCKET` | Use this existing R2 bucket. |
-| `CF_CUSTOM_DOMAIN` | Serve the Worker on this hostname. |
+| `CF_R2_BUCKET`        | Use this existing R2 bucket.           |
+| `CF_CUSTOM_DOMAIN`    | Serve the Worker on this hostname.     |
 
 The default Worker and D1 database names are `ticketer`, the project's former name. They stay the same so that
 deploying a new version updates an existing installation instead of creating a new Worker and an empty database.
@@ -176,24 +176,25 @@ For details, see [Set up email](/admin/email).
 
 The repository's `.github/workflows/ci.yml` deploys to Cloudflare when a branch is pushed:
 
-| Branch | GitHub environment | Deploys when |
-| --- | --- | --- |
-| `main` | `production` | The settings below are set on the repository or the `production` environment |
-| `staging` | `staging` | The `staging` environment sets `DEPLOY_ENVIRONMENT` to `staging`, with its own settings below |
+| Branch    | GitHub environment | Deploys when                                                                                  |
+| --------- | ------------------ | --------------------------------------------------------------------------------------------- |
+| `main`    | `production`       | The settings below are set on the repository or the `production` environment                  |
+| `staging` | `staging`          | The `staging` environment sets `DEPLOY_ENVIRONMENT` to `staging`, with its own settings below |
 
 Without the settings, the deploy job is skipped with a notice.
 
-| Kind | Name | Required |
-| --- | --- | --- |
-| Secret | `CLOUDFLARE_API_TOKEN` (Workers, D1 and R2 edit permissions) | Yes |
-| Secret | `NUXT_APP_SECRET` | Yes |
-| Secret | `NUXT_ADMIN_PASSWORD` | No |
-| Variable | `CLOUDFLARE_ACCOUNT_ID` | Yes |
-| Variable | `CF_D1_DATABASE_ID` | Yes |
-| Variable | `CF_R2_BUCKET`, `CF_WORKER_NAME`, `CF_CUSTOM_DOMAIN`, `CF_SEND_EMAIL` | No |
-| Variable | `NUXT_MAIL_FROM`, `NUXT_ADMIN_EMAIL` | No |
+| Kind     | Name                                                                  | Required |
+| -------- | --------------------------------------------------------------------- | -------- |
+| Secret   | `CLOUDFLARE_API_TOKEN` (Workers, D1 and R2 edit permissions)          | Yes      |
+| Secret   | `NUXT_APP_SECRET`                                                     | Yes      |
+| Secret   | `NUXT_ADMIN_PASSWORD`                                                 | No       |
+| Variable | `CLOUDFLARE_ACCOUNT_ID`                                               | Yes      |
+| Variable | `CF_D1_DATABASE_ID`                                                   | Yes      |
+| Variable | `CF_R2_BUCKET`, `CF_WORKER_NAME`, `CF_CUSTOM_DOMAIN`, `CF_SEND_EMAIL` | No       |
+| Variable | `NUXT_MAIL_FROM`, `NUXT_ADMIN_EMAIL`                                  | No       |
 
-The job builds, applies D1 migrations with `wrangler d1 migrations apply`, and deploys.
+The job builds, applies D1 migrations with `wrangler d1 migrations apply`, and deploys. `wrangler.jsonc` sets
+`"keep_vars": true`, so non-secret variables set in the Cloudflare dashboard are kept across deploys.
 
 Give staging its own Worker (`CF_WORKER_NAME`), D1 database (`CF_D1_DATABASE_ID`) and bucket (`CF_R2_BUCKET`), so it
 never touches production data. Settings on the repository apply to both environments, which is why staging also

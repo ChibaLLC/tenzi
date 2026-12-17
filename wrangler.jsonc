@@ -11,14 +11,16 @@
   // existing installation create a new Worker or an empty database. Override with CF_WORKER_NAME / CF_D1_DATABASE_NAME.
   "name": "ticketer",
   "compatibility_date": "2026-11-01",
+  // Keep variables set in the Cloudflare dashboard across CLI and CI deploys.
+  "keep_vars": true,
   "observability": { "enabled": true, "logs": { "enabled": true, "invocation_logs": true } },
   "d1_databases": [
     {
       "binding": "DB",
       "database_name": "ticketer",
       // NuxtHub copies the migrations next to the generated config and sets migrations_dir there.
-      "migrations_table": "_hub_migrations"
-    }
+      "migrations_table": "_hub_migrations",
+    },
   ],
   "r2_buckets": [{ "binding": "BLOB" }],
   // Workers AI, for Settings → AI (rfcs/0002-ai.md). Unused, and free, until an admin turns AI on.
@@ -27,7 +29,7 @@
   "durable_objects": { "bindings": [{ "name": "$DurableObject", "class_name": "$DurableObject" }] },
   "migrations": [{ "tag": "v1", "new_sqlite_classes": ["$DurableObject"] }],
   // Scheduled jobs. Must list the crons of apps/web/shared/utils/scheduled-tasks.ts (a test checks).
-  "triggers": { "crons": ["0 * * * *", "* * * * *"] }
+  "triggers": { "crons": ["0 * * * *", "* * * * *"] },
   // Email: add `"send_email": [{ "name": "EMAIL" }]` (or build with CF_SEND_EMAIL=true) once your domain is onboarded to
   // Cloudflare Email Sending. Without it, invitation and reset links are written to the Worker logs.
 }
