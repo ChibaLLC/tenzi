@@ -442,7 +442,10 @@ Render titles as text, escaped, never as HTML.
 With a personal access token that has the `notifications:write` scope (`TENZI_TOKEN`), call
 `POST /api/v1/notifications`. Omit `userId` to notify the token's owner. Use `urgency: "normal"` for FYI updates
 (in-app, browser push, phone push and email per user preferences) and `urgency: "urgent"` only when a teammate needs to
-act right away (pages their personal Telegram, ntfy and push channels).
+act right away (pages their personal Telegram, ntfy and push channels). Attach 2–5 `options` (`{ id, label, style? }`)
+and optional `expiresInSec` (60–604800) to deliver selectable buttons in-app, in Telegram, and via signed links; read the
+answer in real time via `POST /api/realtime/ticket` (`agent_prompt.responded`), outbound webhook `agent_prompt.responded`,
+or `GET /api/v1/notifications/prompts/{id}`.
 
 ```js
 export async function tenziNotify({ message, title, link, userId, urgency = 'normal' }) {

@@ -1815,3 +1815,39 @@ export const workspaceExports = sqliteTable(
   },
   (t) => [index('workspace_exports_status_idx').on(t.status, t.createdAt)],
 )
+
+/**
+ * Interactive agent prompts: notifications with 2–5 selectable options whose chosen answer is delivered back to the
+ * creating agent over realtime, webhook, and REST/MCP. Additive-only so upgrades from the previous release stay safe.
+ */
+export const agentPrompts = sqliteTable(
+  'agent_prompts',
+  {
+    /** Lowercase 26-character ULID (fits Telegram's 64-byte callback_data with `ap:<id>:<optionId>`). */
+    id: text('id').primaryKey(),
+    notificationId: integer('notification_id').references(() => notifications.id, { onDelete: 'set null' }),
+    pageId: text('page_id').references(() => pages.id, { onDelete: 'set null' }),
+    createdByUserId: text('created_by_user_id')
+      .notNull()
+      .references(() => users.id, { onDelete: 'cascade' }),
+    targetUserId: text('target_user_id')
+      .notNull()
+      .references(() => users.id, { onDelete: 'cascade' }),
+    title: text('title'),
+    message: text('message').notNull(),
+    /** JSON array of `{ id, label, style? }` option descriptors. */
+    optionsJson: text('options_json').notNull(),
+    selectedOptionId: text('selected_option_id'),
+    respondedByUserId: text('responded_by_user_id').references(() => users.id, { onDelete: 'set null' }),
+    respondedVia: text('responded_via', { enum: ['in_app', 'telegram', 'link'] }),
+    respondedAt: integer('responded_at', { mode: 'timestamp_ms' }),
+    expiresAt: integer('expires_at', { mode: 'timestamp_ms' }).notNull(),
+    createdAt: createdAt(),
+  },
+  (t) => [
+    index('agent_prompts_target_created_idx').on(t.targetUserId, t.createdAt),
+    index('agent_prompts_creator_created_idx').on(t.createdByUserId, t.createdAt),
+    index('agent_prompts_notification_idx').on(t.notificationId),
+    index('agent_prompts_page_idx').on(t.pageId),
+  ],
+)

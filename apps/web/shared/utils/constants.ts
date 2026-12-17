@@ -130,6 +130,7 @@ export const API_SCOPES = [
   'tasks:read',
   'tasks:write',
   'people:read',
+  'notifications:read',
   'notifications:write',
 ] as const
 export type ApiScope = (typeof API_SCOPES)[number]
@@ -159,6 +160,7 @@ export const WEBHOOK_EVENTS = [
   'page.acknowledged',
   'page.escalated',
   'page.resolved',
+  'agent_prompt.responded',
 ] as const
 export type WebhookEventType = (typeof WEBHOOK_EVENTS)[number]
 

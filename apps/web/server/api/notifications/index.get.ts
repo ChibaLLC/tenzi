@@ -9,5 +9,5 @@ export default defineEventHandler(async (event) => {
     .where(and(eq(schema.notifications.userId, user.id), isNull(schema.notifications.readAt)))
     .orderBy(desc(schema.notifications.createdAt))
     .limit(50)
-  return rows.map(toNotificationDTO)
+  return attachPromptsToNotifications(rows.map(toNotificationDTO))
 })

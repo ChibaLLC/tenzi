@@ -28,6 +28,7 @@ import taskLinkCreate from '../api/tasks/[id]/links.post'
 import linkDelete from '../api/links/[id].delete'
 import labelList from '../api/labels/index.get'
 import notificationsCreate from './notifications'
+import notificationPromptGet from './notification-prompt.get'
 import { agentNotifyBody } from '../../shared/utils/agent-notify'
 
 /**
@@ -433,9 +434,21 @@ export const endpoints: Endpoint[] = [
     tag: 'Notifications',
     summary: 'Send a notification to yourself or a teammate',
     description:
-      'Normal notifications arrive in Tenzi and through browser push, phone push and email per the recipient’s preferences. Urgent notifications page a team member on their personal paging channels (Telegram, ntfy) and as urgent pushes with Acknowledge. Defaults to the token owner when `userId` is omitted.',
+      'Normal notifications arrive in Tenzi and through browser push, phone push and email per the recipient’s preferences (and Telegram when interactive options are attached). Urgent notifications page a team member on their personal paging channels (Telegram, ntfy) and as urgent pushes. Pass 2–5 `options` to ask the user to pick an answer; the choice is delivered back in real time over the realtime hub, webhooks, and `get_prompt_response`. Defaults to the token owner when `userId` is omitted.',
     body: agentNotifyBody,
     handler: notificationsCreate,
+  },
+  {
+    method: 'GET',
+    path: '/notifications/prompts/{id}',
+    tool: { name: 'get_prompt_response', title: 'Get prompt response', readOnly: true },
+    scope: null,
+    tag: 'Notifications',
+    summary: 'Read the status and selected option of an interactive notification prompt',
+    description:
+      'Returns pending, answered, or expired status and the chosen option for a prompt created with POST /api/v1/notifications. Requires notifications:read or notifications:write scope; readable only by the prompt creator, recipient, or a workspace admin.',
+    params: { id: 'string' },
+    handler: notificationPromptGet,
   },
   {
     method: 'GET',

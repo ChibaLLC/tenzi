@@ -32,6 +32,10 @@ export interface NotifyData {
   summary?: string
   /** For phone pushes with the first line: the first line of the comment or message, readable by every recipient. */
   firstLine?: string | null
+  /** Optional interactive prompt metadata attached to this notification (for live in-app UI). */
+  prompt?: NotificationPromptDTO | null
+  /** Optional signed action links appended to email notifications (e.g. interactive prompt options). */
+  emailActions?: { label: string; url: string }[]
 }
 
 export interface NotifyOptions {
@@ -42,25 +46,48 @@ export interface NotifyOptions {
   push?: boolean
 }
 
-export async function notify(event: H3Event, userIds: string | string[], data: NotifyData, options: NotifyOptions = {}) {
+export async function notify(
+  event: H3Event,
+  userIds: string | string[],
+  data: NotifyData,
+  options: NotifyOptions = {},
+) {
   const ids = [...new Set(Array.isArray(userIds) ? userIds : [userIds])]
-  if (!ids.length) return
+  if (!ids.length) return []
   const values = ids.map((userId) => ({ userId, type: data.type, message: data.message, link: data.link ?? null }))
-  const rows = await inChunks(values, rowsPerInsert(schema.notifications), (part) => db.insert(schema.notifications).values(part).returning())
+  const rows = await inChunks(values, rowsPerInsert(schema.notifications), (part) =>
+    db.insert(schema.notifications).values(part).returning(),
+  )
   for (const row of rows) {
-    publish(event, channels.user(row.userId), { type: 'notification', body: toNotificationDTO(row) })
+    const dto = data.prompt ? { ...toNotificationDTO(row), prompt: data.prompt } : toNotificationDTO(row)
+    publish(event, channels.user(row.userId), { type: 'notification', body: dto })
   }
   event.waitUntil(
-    deliverAway(event, rows, data, options.push ?? true).catch((error) => log.error('delivery failed', error instanceof Error ? error.message : String(error))),
+    deliverAway(event, rows, data, options.push ?? true).catch((error) =>
+      log.error('delivery failed', error instanceof Error ? error.message : String(error)),
+    ),
   )
+  return rows
 }
 
-async function deliverAway(event: H3Event, rows: (typeof schema.notifications.$inferSelect)[], data: NotifyData, push: boolean) {
+async function deliverAway(
+  event: H3Event,
+  rows: (typeof schema.notifications.$inferSelect)[],
+  data: NotifyData,
+  push: boolean,
+) {
   const userIds = rows.map((r) => r.userId)
   const [subscriptions, people] = await Promise.all([
     push ? db.select().from(schema.pushSubscriptions).where(inList(schema.pushSubscriptions.userId, userIds)) : [],
     db
-      .select({ id: schema.users.id, email: schema.users.email, role: schema.users.role, isGuest: schema.users.isGuest, emailNotifications: schema.users.emailNotifications, suspendedAt: schema.users.suspendedAt })
+      .select({
+        id: schema.users.id,
+        email: schema.users.email,
+        role: schema.users.role,
+        isGuest: schema.users.isGuest,
+        emailNotifications: schema.users.emailNotifications,
+        suspendedAt: schema.users.suspendedAt,
+      })
       .from(schema.users)
       .where(inList(schema.users.id, userIds)),
   ])
@@ -75,19 +102,36 @@ async function deliverAway(event: H3Event, rows: (typeof schema.notifications.$i
   // The app on phones
   const phones = (push ? pushToDevices : async () => {})(
     event,
-    rows.map((row) => ({ id: row.id, userId: row.userId, message: row.message, link: row.link, summary: data.summary, firstLine: data.firstLine })),
+    rows.map((row) => ({
+      id: row.id,
+      userId: row.userId,
+      message: row.message,
+      link: row.link,
+      summary: data.summary,
+      firstLine: data.firstLine,
+    })),
     { skipUserIds: suspended },
   ).catch((error) => log.error('phone push failed', error instanceof Error ? error.message : String(error)))
 
   // Web Push
   const gone: number[] = []
   await Promise.all(
-    subscriptions.filter((sub) => !suspended.has(sub.userId)).map(async (sub) => {
-      const row = rows.find((r) => r.userId === sub.userId)!
-      const result = await sendPush(sub, { title: appName, body: row.message, link: row.link, tag: row.link?.split('#')[0] ?? `n${row.id}` }, { subject: origin })
-      if (result === 'gone') gone.push(sub.id)
-      else if (result === 'sent') await db.update(schema.pushSubscriptions).set({ lastSentAt: new Date() }).where(eq(schema.pushSubscriptions.id, sub.id))
-    }),
+    subscriptions
+      .filter((sub) => !suspended.has(sub.userId))
+      .map(async (sub) => {
+        const row = rows.find((r) => r.userId === sub.userId)!
+        const result = await sendPush(
+          sub,
+          { title: appName, body: row.message, link: row.link, tag: row.link?.split('#')[0] ?? `n${row.id}` },
+          { subject: origin },
+        )
+        if (result === 'gone') gone.push(sub.id)
+        else if (result === 'sent')
+          await db
+            .update(schema.pushSubscriptions)
+            .set({ lastSentAt: new Date() })
+            .where(eq(schema.pushSubscriptions.id, sub.id))
+      }),
   )
   if (gone.length) await db.delete(schema.pushSubscriptions).where(inList(schema.pushSubscriptions.id, gone))
   await phones
@@ -112,8 +156,16 @@ async function deliverAway(event: H3Event, rows: (typeof schema.notifications.$i
       if (recent) continue
     }
     const url = publicUrl(event, row.link ?? '/')
-    const sent = await sendMail(event, { to: person.email, subject: row.message.slice(0, 120), ...(await notificationMail(row.message, url, publicUrl(event, '/account'))) }).catch(() => false)
-    if (sent) await db.update(schema.notifications).set({ emailedAt: new Date() }).where(eq(schema.notifications.id, row.id))
+    const emailBody = data.emailActions?.length
+      ? `${row.message}\n\nRespond:\n${data.emailActions.map((a) => `- ${a.label}: ${a.url}`).join('\n')}`
+      : row.message
+    const sent = await sendMail(event, {
+      to: person.email,
+      subject: row.message.slice(0, 120),
+      ...(await notificationMail(emailBody, url, publicUrl(event, '/account'))),
+    }).catch(() => false)
+    if (sent)
+      await db.update(schema.notifications).set({ emailedAt: new Date() }).where(eq(schema.notifications.id, row.id))
   }
 }
 
@@ -127,7 +179,9 @@ export async function staffIds() {
   const rows = await db
     .select({ id: schema.users.id })
     .from(schema.users)
-    .where(and(eq(schema.users.isGuest, false), inArray(schema.users.role, [...STAFF_ROLES]), isNull(schema.users.botAppId)))
+    .where(
+      and(eq(schema.users.isGuest, false), inArray(schema.users.role, [...STAFF_ROLES]), isNull(schema.users.botAppId)),
+    )
   return rows.map((r) => r.id)
 }
 

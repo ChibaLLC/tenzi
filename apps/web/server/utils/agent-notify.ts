@@ -1,16 +1,20 @@
 import { count, eq } from 'drizzle-orm'
 import type { BaseSQLiteDatabase } from 'drizzle-orm/sqlite-core'
+import { ulid } from 'ulid'
 import * as tables from '../db/schema'
 import {
   AGENT_NOTIFY_LIMITS,
+  AGENT_PROMPT_DEFAULT_EXPIRES_SEC,
   checkAgentNotifyAccess,
   type AgentNotifyCaller,
   type AgentNotifyChannel,
   type AgentNotifyInput,
   type AgentNotifyResult,
+  type AgentPromptOption,
 } from '../../shared/utils/agent-notify'
 import { INTERNAL_ROLES } from '../../shared/utils/constants'
 import type { PageChannelKind } from '../../shared/utils/pages'
+import { createAgentPromptRow, type AgentPromptRow } from './agent-prompts/core'
 
 /**
  * Core orchestration for agent-to-user notifications (`POST /api/v1/notifications`, MCP `notify_user`). Takes explicit
@@ -38,6 +42,12 @@ export interface AgentNotifyError {
   retryAfter?: number
 }
 
+export interface AgentPromptDraft {
+  id: string
+  options: AgentPromptOption[]
+  expiresAt: Date
+}
+
 export interface AgentNotifyDeps {
   db: AgentNotifyDatabase
   hitRateLimits: (
@@ -46,18 +56,34 @@ export interface AgentNotifyDeps {
   mailConfigured: () => Promise<boolean>
   sendNormal: (
     userId: string,
-    data: { type: 'agent'; message: string; summary: string; link?: string },
-  ) => Promise<void>
+    data: {
+      type: 'agent'
+      message: string
+      summary: string
+      link?: string
+      prompt?: AgentPromptDraft
+    },
+  ) => Promise<{ notificationId?: number | null } | void>
+  sendNormalTelegramPrompt?: (
+    prompt: AgentPromptRow,
+    targetRole: AgentNotifyTargetRow['role'],
+    link?: string,
+  ) => Promise<boolean>
   sendUrgent: (input: {
     targetUser: { id: string; role: 'admin' | 'member' | 'viewer' }
     openedBy: { id: string; name: string }
     message: string
     title?: string
     link?: string
-  }) => Promise<{ pageId: string; deliveries: { channel: PageChannelKind; status: string }[] }>
+    prompt?: AgentPromptDraft
+  }) => Promise<{
+    pageId: string
+    notificationId?: number | null
+    deliveries: { channel: PageChannelKind; status: string }[]
+  }>
   audit: (
     target: { id: string; name: string },
-    data: { urgency: 'normal' | 'urgent'; channels: AgentNotifyChannel[]; pageId?: string },
+    data: { urgency: 'normal' | 'urgent'; channels: AgentNotifyChannel[]; pageId?: string; promptId?: string },
   ) => Promise<void>
 }
 
@@ -173,25 +199,76 @@ export async function runAgentNotify(
   const mailOn = await deps.mailConfigured()
   const targetName = targetDisplayName(target.user)
 
+  const promptDraft: AgentPromptDraft | undefined = input.options?.length
+    ? {
+        id: ulid().toLowerCase(),
+        options: input.options,
+        expiresAt: new Date(Date.now() + (input.expiresInSec ?? AGENT_PROMPT_DEFAULT_EXPIRES_SEC) * 1000),
+      }
+    : undefined
+
   if (input.urgency === 'normal') {
-    await deps.sendNormal(target.user.id, {
+    const sent = await deps.sendNormal(target.user.id, {
       type: 'agent',
       message: input.message,
       summary: input.title ?? input.message,
       link: input.link,
+      ...(promptDraft ? { prompt: promptDraft } : {}),
     })
+    let promptRow: AgentPromptRow | undefined
+    if (promptDraft) {
+      promptRow = await createAgentPromptRow(deps.db, {
+        id: promptDraft.id,
+        notificationId: sent?.notificationId ?? null,
+        pageId: null,
+        createdByUserId: caller.id,
+        targetUserId: target.user.id,
+        title: input.title ?? null,
+        message: input.message,
+        options: promptDraft.options,
+        expiresAt: promptDraft.expiresAt,
+      })
+    }
     const channels = await detectNormalChannels(deps.db, target.user, mailOn)
-    await deps.audit({ id: target.user.id, name: targetName }, { urgency: 'normal', channels })
-    return { ok: true, userId: target.user.id, urgency: 'normal', channels }
+    if (promptRow && deps.sendNormalTelegramPrompt) {
+      const tgSent = await deps.sendNormalTelegramPrompt(promptRow, target.user.role, input.link)
+      if (tgSent && !channels.includes('telegram')) channels.push('telegram')
+    }
+    await deps.audit(
+      { id: target.user.id, name: targetName },
+      { urgency: 'normal', channels, ...(promptRow ? { promptId: promptRow.id } : {}) },
+    )
+    return {
+      ok: true,
+      userId: target.user.id,
+      urgency: 'normal',
+      channels,
+      ...(promptRow ? { promptId: promptRow.id, expiresAt: promptDraft!.expiresAt.toISOString() } : {}),
+    }
   }
 
-  const { pageId, deliveries } = await deps.sendUrgent({
+  const { pageId, notificationId, deliveries } = await deps.sendUrgent({
     targetUser: { id: target.user.id, role: target.user.role as 'admin' | 'member' | 'viewer' },
     openedBy: { id: caller.id, name: caller.name },
     message: input.message,
     title: input.title,
     link: input.link,
+    ...(promptDraft ? { prompt: promptDraft } : {}),
   })
+  let promptRow: AgentPromptRow | undefined
+  if (promptDraft) {
+    promptRow = await createAgentPromptRow(deps.db, {
+      id: promptDraft.id,
+      notificationId: notificationId ?? null,
+      pageId,
+      createdByUserId: caller.id,
+      targetUserId: target.user.id,
+      title: input.title ?? null,
+      message: input.message,
+      options: promptDraft.options,
+      expiresAt: promptDraft.expiresAt,
+    })
+  }
   const queued = new Set<AgentNotifyChannel>(['in_app'])
   const held = new Set<AgentNotifyChannel>()
   for (const d of deliveries) {
@@ -203,7 +280,10 @@ export async function runAgentNotify(
 
   const channels = [...queued]
   const heldChannels = [...held]
-  await deps.audit({ id: target.user.id, name: targetName }, { urgency: 'urgent', channels, pageId })
+  await deps.audit(
+    { id: target.user.id, name: targetName },
+    { urgency: 'urgent', channels, pageId, ...(promptRow ? { promptId: promptRow.id } : {}) },
+  )
   return {
     ok: true,
     userId: target.user.id,
@@ -211,5 +291,6 @@ export async function runAgentNotify(
     pageId,
     channels,
     ...(heldChannels.length ? { heldChannels } : {}),
+    ...(promptRow ? { promptId: promptRow.id, expiresAt: promptDraft!.expiresAt.toISOString() } : {}),
   }
 }

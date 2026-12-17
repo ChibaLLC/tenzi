@@ -1,6 +1,6 @@
 <script setup lang="ts">
 const emit = defineEmits<{ navigate: [] }>()
-const { items, unread, markRead, markAllRead, refresh } = useNotifications()
+const { items, unread, markRead, markAllRead, refresh, respondToPrompt, applyPromptUpdate } = useNotifications()
 await refresh()
 
 const push = usePush()
@@ -15,6 +15,44 @@ async function open(n: NotificationDTO) {
   if (n.link) {
     emit('navigate')
     await navigateTo(n.link)
+  }
+}
+
+const submittingPrompt = ref<Record<string, string>>({})
+
+function promptStatus(prompt: NotificationPromptDTO) {
+  if (prompt.status !== 'pending') return prompt.status
+  return new Date(prompt.expiresAt).getTime() <= Date.now() ? 'expired' : 'pending'
+}
+
+function optionColor(style?: 'primary' | 'neutral' | 'danger') {
+  if (style === 'primary') return 'primary'
+  if (style === 'danger') return 'error'
+  return 'neutral'
+}
+
+function optionVariant(style?: 'primary' | 'neutral' | 'danger') {
+  return style === 'primary' || style === 'danger' ? 'solid' : 'outline'
+}
+
+async function chooseOption(prompt: NotificationPromptDTO, option: NotificationPromptDTO['options'][number]) {
+  if (submittingPrompt.value[prompt.id]) return
+  submittingPrompt.value = { ...submittingPrompt.value, [prompt.id]: option.id }
+  try {
+    await respondToPrompt(prompt.id, option.id)
+    toast.add({ title: `Selected: ${option.label}`, color: 'success' })
+  } catch (error: unknown) {
+    const err = error as { data?: { data?: { prompt?: NotificationPromptDTO }; message?: string }; message?: string }
+    const latest = err.data?.data?.prompt
+    if (latest) applyPromptUpdate(prompt.id, latest)
+    toast.add({
+      title: 'Couldn’t send response',
+      description: err.data?.message || err.message || 'Check your connection, then try again.',
+      color: 'error',
+    })
+  } finally {
+    const { [prompt.id]: _, ...rest } = submittingPrompt.value
+    submittingPrompt.value = rest
   }
 }
 
@@ -80,12 +118,42 @@ const icons: Record<string, string> = {
         <span class="mt-0.5 grid size-8 shrink-0 place-items-center rounded-full bg-primary/10 text-primary">
           <UIcon :name="icons[n.type] ?? 'i-lucide-bell'" class="size-4" />
         </span>
-        <button class="min-w-0 flex-1 text-left" @click="open(n)">
-          <p class="text-sm text-highlighted">{{ n.message }}</p>
-          <p class="text-xs text-muted">
-            <NuxtTime v-if="n.createdAt" :datetime="n.createdAt" relative :title="formatDateTime(n.createdAt)" />
-          </p>
-        </button>
+        <div class="min-w-0 flex-1 space-y-2">
+          <button class="block w-full text-left" @click="open(n)">
+            <p class="text-sm text-highlighted">{{ n.message }}</p>
+            <p class="text-xs text-muted">
+              <NuxtTime v-if="n.createdAt" :datetime="n.createdAt" relative :title="formatDateTime(n.createdAt)" />
+            </p>
+          </button>
+
+          <template v-if="n.prompt">
+            <div v-if="promptStatus(n.prompt) === 'pending'" class="flex flex-wrap gap-1.5 pt-0.5">
+              <UButton
+                v-for="opt in n.prompt.options"
+                :key="opt.id"
+                size="xs"
+                class="min-h-11 sm:min-h-0"
+                :color="optionColor(opt.style)"
+                :variant="optionVariant(opt.style)"
+                :label="opt.label"
+                :loading="submittingPrompt[n.prompt.id] === opt.id"
+                :disabled="Boolean(submittingPrompt[n.prompt.id])"
+                @click="chooseOption(n.prompt, opt)"
+              />
+            </div>
+            <p
+              v-else-if="promptStatus(n.prompt) === 'answered'"
+              class="inline-flex items-center gap-1.5 text-xs text-muted"
+            >
+              <UIcon name="i-lucide-check" class="size-3.5 text-success" />
+              <span>Selected: {{ n.prompt.selectedLabel || n.prompt.selectedOptionId }}</span>
+            </p>
+            <p v-else class="inline-flex items-center gap-1.5 text-xs text-dimmed">
+              <UIcon name="i-lucide-clock" class="size-3.5" />
+              <span>Expired</span>
+            </p>
+          </template>
+        </div>
         <UButton
           size="xs"
           color="neutral"
