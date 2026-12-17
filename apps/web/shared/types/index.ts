@@ -1,5 +1,15 @@
 // Types shared by the Vue app and the Nitro server (auto-imported from `shared/types`).
-import type { FIELD_TYPES, RELATION_KINDS, SIGNUP_MODES, TASK_PRIORITIES, TASK_REPEATS, TICKET_STATUSES, TICKET_URGENCIES, TICKET_VISIBILITIES, USER_ROLES } from '../utils/constants'
+import type {
+  FIELD_TYPES,
+  RELATION_KINDS,
+  SIGNUP_MODES,
+  TASK_PRIORITIES,
+  TASK_REPEATS,
+  TICKET_STATUSES,
+  TICKET_URGENCIES,
+  TICKET_VISIBILITIES,
+  USER_ROLES,
+} from '../utils/constants'
 import type { ConversationDTO, ConversationMessageDTO, ConversationStatus } from './conversations'
 
 export type TicketStatus = (typeof TICKET_STATUSES)[number]
@@ -56,7 +66,13 @@ export interface AccountDTO {
   hasPassword: boolean
   /** A change waiting for the link sent to the new address. */
   pendingEmail: string | null
-  deletion: { blocker: string | null; privateTickets: number; publicTickets: number; conversations: number; directChats: number }
+  deletion: {
+    blocker: string | null
+    privateTickets: number
+    publicTickets: number
+    conversations: number
+    directChats: number
+  }
 }
 
 /** A registered passkey, on the Account page. */
@@ -189,7 +205,15 @@ export interface TicketDetailDTO extends TicketDTO {
   /** Support conversation this ticket was opened from (internal people only). */
   conversationId: number | null
   /** Tasks created from this ticket (visible to members only). */
-  tasks: { id: number; ref: string; title: string; projectKey: string; number: number; status: string; isDone: boolean }[]
+  tasks: {
+    id: number
+    ref: string
+    title: string
+    projectKey: string
+    number: number
+    status: string
+    isDone: boolean
+  }[]
 }
 
 /**
@@ -235,7 +259,14 @@ export interface PublicTicketDetailDTO extends PublicTicketDTO {
   comments: PublicCommentDTO[]
   watcherCount: number
   /** What the signed-in person may do here; null for anonymous visitors. */
-  viewer: { registered: boolean; internal: boolean; isReporter: boolean; watching: boolean; canReply: boolean; canFollow: boolean } | null
+  viewer: {
+    registered: boolean
+    internal: boolean
+    isReporter: boolean
+    watching: boolean
+    canReply: boolean
+    canFollow: boolean
+  } | null
 }
 
 export interface PublicTicketPage {
@@ -341,7 +372,6 @@ export interface AgentSessionDTO {
 }
 export type RealtimeTransport = 'websocket' | 'sse' | 'poll'
 
-
 // ---------------------------------------------------------------------------------------------------------------------
 // Projects and tasks
 // ---------------------------------------------------------------------------------------------------------------------
@@ -368,7 +398,16 @@ export interface TaskRelationDTO {
   id: number
   /** From the point of view of the task being viewed. */
   kind: RelationKind
-  task: { id: number; ref: string; title: string; projectKey: string; number: number; status: string; statusColor: string; isDone: boolean }
+  task: {
+    id: number
+    ref: string
+    title: string
+    projectKey: string
+    number: number
+    status: string
+    statusColor: string
+    isDone: boolean
+  }
 }
 
 export interface StatusDTO {
@@ -505,7 +544,13 @@ export interface PublicOverview {
   status: {
     open: number
     urgent: boolean
-    latest: { reference: string; title: string; status: TicketStatus; urgency: TicketUrgency; updatedAt: string | number | Date }[]
+    latest: {
+      reference: string
+      title: string
+      status: TicketStatus
+      urgency: TicketUrgency
+      updatedAt: string | number | Date
+    }[]
   }
 }
 
@@ -659,8 +704,8 @@ export interface PublicServiceDTO {
 /** A page (rfcs/0004-urgent-paging.md): something that needs a person now. Team only. */
 export interface PageDTO {
   id: string
-  source: 'ticket' | 'monitor' | 'manual'
-  subject: { type: 'ticket' | 'monitor'; id: string; label: string; link: string }
+  source: 'ticket' | 'monitor' | 'manual' | 'agent'
+  subject: { type: 'ticket' | 'monitor' | 'agent'; id: string; label: string; link: string }
   severity: 'urgent' | 'critical'
   state: 'held' | 'open' | 'acknowledged' | 'resolved'
   /** 1: as routed; 2: escalated to every admin. */
@@ -685,7 +730,19 @@ export interface PageDTO {
 export interface AlertChannelDTO {
   id: number
   name: string
-  type: 'email' | 'slack' | 'mattermost' | 'discord' | 'teams' | 'telegram' | 'ntfy' | 'whatsapp' | 'twilio' | 'apprise' | 'webhook' | 'http'
+  type:
+    | 'email'
+    | 'slack'
+    | 'mattermost'
+    | 'discord'
+    | 'teams'
+    | 'telegram'
+    | 'ntfy'
+    | 'whatsapp'
+    | 'twilio'
+    | 'apprise'
+    | 'webhook'
+    | 'http'
   enabled: boolean
   /** Which urgent tickets it also gets (rfcs/0004-urgent-paging.md). */
   tickets: 'off' | 'emergency' | 'urgent'
@@ -750,7 +807,7 @@ export interface QueueItem {
 export interface QueuePage {
   id: string
   severity: 'urgent' | 'critical'
-  subject: { type: 'ticket' | 'monitor'; label: string; link: string }
+  subject: { type: 'ticket' | 'monitor' | 'agent'; label: string; link: string }
   reason: string | null
   createdAt: string | number | Date
   /** Best known personal channel delivery, not in-app notification receipt. */

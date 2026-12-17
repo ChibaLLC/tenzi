@@ -285,6 +285,36 @@ test('Minimal pages say the severity and the reference, nothing a customer wrote
   assert.equal(ack.actionable, false)
 })
 
+test('agent pages render clean minimal and standard messages', () => {
+  const agentMinimal: PageView = {
+    id: 'pg_01jabcdefghjkmnp4f2a9kqz99',
+    severity: 'urgent',
+    source: 'agent',
+    subject: { type: 'agent', title: null },
+    title: null,
+    reporter: null,
+    excerpt: null,
+    reason: null,
+    link: 'https://tickets.example.com/paging?page=pg_01jabcdefghjkmnp4f2a9kqz99',
+  }
+  const minimal = pageMessage(agentMinimal, 'page')
+  assert.equal(minimal.headline, '⚠️ Urgent: An assistant needs you')
+  assert.deepEqual(minimal.details, [])
+  assert.equal(minimal.actionable, true)
+
+  const standard = pageMessage(
+    {
+      ...agentMinimal,
+      subject: { type: 'agent', title: 'Production deploy blocked' },
+      reporter: 'Alice Admin',
+      excerpt: 'Approve migration 0042 to continue.',
+    },
+    'page',
+  )
+  assert.equal(standard.headline, '⚠️ Urgent: Production deploy blocked')
+  assert.deepEqual(standard.details, ['From Alice Admin', 'Approve migration 0042 to continue.'])
+})
+
 // --- codes, links and the Telegram webhook ---------------------------------------------------------------------------
 
 test('link codes: 128 random bits that fit a Telegram start parameter; only a hash is kept', async () => {

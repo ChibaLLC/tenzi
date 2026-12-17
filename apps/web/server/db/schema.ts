@@ -1,5 +1,14 @@
 import { sql } from 'drizzle-orm'
-import { index, integer, primaryKey, real, sqliteTable, text, uniqueIndex, type AnySQLiteColumn } from 'drizzle-orm/sqlite-core'
+import {
+  index,
+  integer,
+  primaryKey,
+  real,
+  sqliteTable,
+  text,
+  uniqueIndex,
+  type AnySQLiteColumn,
+} from 'drizzle-orm/sqlite-core'
 
 const createdAt = () =>
   integer('created_at', { mode: 'timestamp_ms' })
@@ -262,7 +271,9 @@ export const comments = sqliteTable(
     /** Last time the author changed the text; null when never edited. */
     editedAt: integer('edited_at', { mode: 'timestamp_ms' }),
     /** Posted from a task comment ("from task WEB-12", shown to the team only); never mirrored back to that task. */
-    sourceTaskCommentId: integer('source_task_comment_id').references((): AnySQLiteColumn => taskComments.id, { onDelete: 'set null' }),
+    sourceTaskCommentId: integer('source_task_comment_id').references((): AnySQLiteColumn => taskComments.id, {
+      onDelete: 'set null',
+    }),
   },
   (t) => [index('comments_ticket_idx').on(t.ticketId)],
 )
@@ -380,8 +391,13 @@ export const attachments = sqliteTable(
     commentId: integer('comment_id').references(() => comments.id, { onDelete: 'cascade' }),
     messageId: integer('message_id').references(() => messages.id, { onDelete: 'cascade' }),
     taskId: integer('task_id').references((): AnySQLiteColumn => tasks.id, { onDelete: 'cascade' }),
-    taskCommentId: integer('task_comment_id').references((): AnySQLiteColumn => taskComments.id, { onDelete: 'cascade' }),
-    conversationMessageId: integer('conversation_message_id').references((): AnySQLiteColumn => conversationMessages.id, { onDelete: 'cascade' }),
+    taskCommentId: integer('task_comment_id').references((): AnySQLiteColumn => taskComments.id, {
+      onDelete: 'cascade',
+    }),
+    conversationMessageId: integer('conversation_message_id').references(
+      (): AnySQLiteColumn => conversationMessages.id,
+      { onDelete: 'cascade' },
+    ),
     createdAt: createdAt(),
   },
   (t) => [
@@ -567,7 +583,9 @@ export const taskComments = sqliteTable(
     externalAuthor: text('external_author'),
     externalUrl: text('external_url'),
     /** Carried over from a ticket comment ("from ticket #REF"); never posted back to that ticket. */
-    sourceCommentId: integer('source_comment_id').references((): AnySQLiteColumn => comments.id, { onDelete: 'set null' }),
+    sourceCommentId: integer('source_comment_id').references((): AnySQLiteColumn => comments.id, {
+      onDelete: 'set null',
+    }),
   },
   (t) => [index('task_comments_task_idx').on(t.taskId), uniqueIndex('task_comments_github_idx').on(t.githubCommentId)],
 )
@@ -713,7 +731,10 @@ export const userIdentities = sqliteTable(
     createdAt: createdAt(),
     lastUsedAt: integer('last_used_at', { mode: 'timestamp_ms' }),
   },
-  (t) => [uniqueIndex('user_identities_provider_subject_idx').on(t.provider, t.subject), index('user_identities_user_idx').on(t.userId)],
+  (t) => [
+    uniqueIndex('user_identities_provider_subject_idx').on(t.provider, t.subject),
+    index('user_identities_user_idx').on(t.userId),
+  ],
 )
 
 /** Single-use sign-in links handed out to integration apps (valid for minutes). Only the token's hash is stored. */
@@ -780,12 +801,17 @@ export const accountDeletions = sqliteTable('account_deletions', {
 export const githubAssigneeIdentities = sqliteTable(
   'github_assignee_identities',
   {
-    userId: text('user_id').notNull().references(() => users.id, { onDelete: 'cascade' }),
+    userId: text('user_id')
+      .notNull()
+      .references(() => users.id, { onDelete: 'cascade' }),
     apiUrl: text('api_url').notNull(),
     accountId: integer('account_id').notNull(),
     login: text('login').notNull(),
   },
-  (t) => [primaryKey({ columns: [t.userId, t.apiUrl] }), uniqueIndex('github_assignee_account_idx').on(t.apiUrl, t.accountId)],
+  (t) => [
+    primaryKey({ columns: [t.userId, t.apiUrl] }),
+    uniqueIndex('github_assignee_account_idx').on(t.apiUrl, t.accountId),
+  ],
 )
 
 /** Accounts (users or organisations) the GitHub App is installed on. `id` is GitHub's installation id. */
@@ -831,7 +857,9 @@ export const taskGithub = sqliteTable(
     repoId: integer('repo_id').notNull(),
     issueNumber: integer('issue_number').notNull(),
     url: text('url').notNull(),
-    state: text('state', { enum: ['open', 'closed'] }).notNull().default('open'),
+    state: text('state', { enum: ['open', 'closed'] })
+      .notNull()
+      .default('open'),
     syncedAt: integer('synced_at', { mode: 'timestamp_ms' }),
   },
   (t) => [uniqueIndex('task_github_issue_idx').on(t.repoId, t.issueNumber)],
@@ -867,7 +895,10 @@ export const events = sqliteTable(
     data: text('data', { mode: 'json' }).$type<Record<string, unknown>>().notNull(),
     changes: text('changes', { mode: 'json' }).$type<Record<string, { from: unknown; to: unknown }> | null>(),
   },
-  (t) => [index('events_subject_idx').on(t.subjectType, t.subjectId, t.id), index('events_occurred_idx').on(t.occurredAt)],
+  (t) => [
+    index('events_subject_idx').on(t.subjectType, t.subjectId, t.id),
+    index('events_occurred_idx').on(t.occurredAt),
+  ],
 )
 
 /** Personal access tokens: act as their owner, limited to `scopes`. Only a hash is stored. */
@@ -980,7 +1011,10 @@ export const webhookDeliveries = sqliteTable(
     createdAt: createdAt(),
     updatedAt: integer('updated_at', { mode: 'timestamp_ms' }),
   },
-  (t) => [index('webhook_deliveries_due_idx').on(t.status, t.nextAttemptAt), index('webhook_deliveries_hook_idx').on(t.webhookId, t.createdAt)],
+  (t) => [
+    index('webhook_deliveries_due_idx').on(t.status, t.nextAttemptAt),
+    index('webhook_deliveries_hook_idx').on(t.webhookId, t.createdAt),
+  ],
 )
 
 /** Responses to `Idempotency-Key` requests, replayed for 24 hours so a retried POST doesn't act twice. */
@@ -1223,9 +1257,13 @@ export const monitors = sqliteTable('monitors', {
   /** What the status page shows instead of the name, so internal names stay internal. */
   publicName: text('public_name'),
   group: text('group'),
-  type: text('type', { enum: ['http', 'keyword'] }).notNull().default('http'),
+  type: text('type', { enum: ['http', 'keyword'] })
+    .notNull()
+    .default('http'),
   url: text('url').notNull(),
-  method: text('method', { enum: ['GET', 'HEAD', 'POST'] }).notNull().default('GET'),
+  method: text('method', { enum: ['GET', 'HEAD', 'POST'] })
+    .notNull()
+    .default('GET'),
   /** Request headers as encrypted JSON (they often hold tokens). */
   headers: text('headers'),
   statusMin: integer('status_min').notNull().default(200),
@@ -1244,7 +1282,9 @@ export const monitors = sqliteTable('monitors', {
   /** Remind the channels every N minutes while down; null = once. */
   remindMinutes: integer('remind_minutes'),
   position: integer('position').notNull().default(0),
-  state: text('state', { enum: ['pending', 'up', 'down'] }).notNull().default('pending'),
+  state: text('state', { enum: ['pending', 'up', 'down'] })
+    .notNull()
+    .default('pending'),
   stateSince: integer('state_since', { mode: 'timestamp_ms' }),
   failStreak: integer('fail_streak').notNull().default(0),
   lastCheckAt: integer('last_check_at', { mode: 'timestamp_ms' }),
@@ -1258,13 +1298,23 @@ export const monitors = sqliteTable('monitors', {
    */
   alertRetry: text('alert_retry', { mode: 'json' }).$type<MonitorAlertRetry | null>(),
   /** How loud its outage pages are (rfcs/0004-urgent-paging.md): `critical` wakes people in quiet hours, `urgent` doesn't. */
-  severity: text('severity', { enum: ['urgent', 'critical'] }).notNull().default('critical'),
+  severity: text('severity', { enum: ['urgent', 'critical'] })
+    .notNull()
+    .default('critical'),
   createdAt: createdAt(),
 })
 
 export interface MonitorAlertRetry {
   /** The alert as first sent (`MonitorAlert` in server/utils/alerts.ts). */
-  alert: { kind: 'down' | 'up'; monitor: { id: number; name: string; url: string }; error: string | null; status: number | null; since: string; downFor: number; link: string }
+  alert: {
+    kind: 'down' | 'up'
+    monitor: { id: number; name: string; url: string }
+    error: string | null
+    status: number | null
+    since: string
+    downFor: number
+    link: string
+  }
   /** The channels still to reach. */
   channelIds: number[]
   /** Attempts so far, the first send included. */
@@ -1338,13 +1388,32 @@ export const monitorOutages = sqliteTable(
 export const alertChannels = sqliteTable('alert_channels', {
   id: integer('id').primaryKey({ autoIncrement: true }),
   name: text('name').notNull(),
-  type: text('type', { enum: ['email', 'slack', 'mattermost', 'discord', 'teams', 'telegram', 'ntfy', 'whatsapp', 'twilio', 'apprise', 'webhook', 'http'] }).notNull(),
+  type: text('type', {
+    enum: [
+      'email',
+      'slack',
+      'mattermost',
+      'discord',
+      'teams',
+      'telegram',
+      'ntfy',
+      'whatsapp',
+      'twilio',
+      'apprise',
+      'webhook',
+      'http',
+    ],
+  }).notNull(),
   config: text('config').notNull(),
   enabled: integer('enabled', { mode: 'boolean' }).notNull().default(true),
   /** Which urgent tickets this channel also gets (rfcs/0004-urgent-paging.md): off, Emergency only, or both. */
-  tickets: text('tickets', { enum: ['off', 'emergency', 'urgent'] }).notNull().default('off'),
+  tickets: text('tickets', { enum: ['off', 'emergency', 'urgent'] })
+    .notNull()
+    .default('off'),
   /** How much of a ticket it gets: minimal (urgency, reference, link) or standard (also title, reporter, excerpt). */
-  contentLevel: text('content_level', { enum: ['minimal', 'standard'] }).notNull().default('minimal'),
+  contentLevel: text('content_level', { enum: ['minimal', 'standard'] })
+    .notNull()
+    .default('minimal'),
   lastSentAt: integer('last_sent_at', { mode: 'timestamp_ms' }),
   lastError: text('last_error'),
   createdAt: createdAt(),
@@ -1404,7 +1473,11 @@ export const ticketPages = sqliteTable(
     outcome: text('outcome', { enum: ['paged', 'guest', 'capped'] }).notNull(),
     createdAt: integer('created_at', { mode: 'timestamp_ms' }).notNull(),
   },
-  (t) => [primaryKey({ columns: [t.ticketId, t.urgency] }), index('ticket_pages_requester_idx').on(t.requester, t.createdAt), index('ticket_pages_source_idx').on(t.source, t.createdAt)],
+  (t) => [
+    primaryKey({ columns: [t.ticketId, t.urgency] }),
+    index('ticket_pages_requester_idx').on(t.requester, t.createdAt),
+    index('ticket_pages_source_idx').on(t.source, t.createdAt),
+  ],
 )
 
 // ---------------------------------------------------------------------------------------------------------------------
@@ -1444,7 +1517,10 @@ export const userChannels = sqliteTable(
     lastError: text('last_error'),
     createdAt: createdAt(),
   },
-  (t) => [index('user_channels_user_idx').on(t.userId), uniqueIndex('user_channels_external_idx').on(t.provider, t.externalUserId)],
+  (t) => [
+    index('user_channels_user_idx').on(t.userId),
+    uniqueIndex('user_channels_external_idx').on(t.provider, t.externalUserId),
+  ],
 )
 
 /** One-time codes that link a chat account to a person: 10 minutes, single use, only the hash kept. */
@@ -1520,8 +1596,8 @@ export const pages = sqliteTable(
     /** `pg_` + lowercase ULID. */
     id: text('id').primaryKey(),
     dedupeKey: text('dedupe_key').notNull(),
-    source: text('source', { enum: ['ticket', 'monitor', 'manual'] }).notNull(),
-    subjectType: text('subject_type', { enum: ['ticket', 'monitor'] }).notNull(),
+    source: text('source', { enum: ['ticket', 'monitor', 'manual', 'agent'] }).notNull(),
+    subjectType: text('subject_type', { enum: ['ticket', 'monitor', 'agent'] }).notNull(),
     subjectId: text('subject_id').notNull(),
     severity: text('severity', { enum: ['urgent', 'critical'] }).notNull(),
     state: text('state', { enum: ['held', 'open', 'acknowledged', 'resolved'] }).notNull(),
@@ -1546,7 +1622,9 @@ export const pages = sqliteTable(
     updatedAt: integer('updated_at', { mode: 'timestamp_ms' }),
   },
   (t) => [
-    uniqueIndex('pages_open_dedupe_idx').on(t.dedupeKey).where(sql`${t.state} <> 'resolved'`),
+    uniqueIndex('pages_open_dedupe_idx')
+      .on(t.dedupeKey)
+      .where(sql`${t.state} <> 'resolved'`),
     index('pages_subject_idx').on(t.subjectType, t.subjectId, t.createdAt),
     index('pages_state_idx').on(t.state, t.createdAt),
   ],
@@ -1570,7 +1648,9 @@ export const pageDeliveries = sqliteTable(
       .references(() => users.id, { onDelete: 'cascade' }),
     channel: text('channel', { enum: ['telegram', 'ntfy', 'webpush', 'app'] }).notNull(),
     userChannelId: integer('user_channel_id').references(() => userChannels.id, { onDelete: 'cascade' }),
-    kind: text('kind', { enum: ['page', 'reminder', 'escalation', 'update', 'acknowledged', 'resolved', 'summary'] }).notNull(),
+    kind: text('kind', {
+      enum: ['page', 'reminder', 'escalation', 'update', 'acknowledged', 'resolved', 'summary'],
+    }).notNull(),
     /** Why this person: `assignee`, `on_call`, `preferences`, `follows`, `escalation`… */
     reason: text('reason').notNull(),
     status: text('status', { enum: ['pending', 'sent', 'failed', 'held', 'skipped'] })
@@ -1599,7 +1679,9 @@ export const pageLog = sqliteTable(
     pageId: text('page_id')
       .notNull()
       .references(() => pages.id, { onDelete: 'cascade' }),
-    type: text('type', { enum: ['opened', 'held', 'raised', 'reminded', 'escalated', 'acknowledged', 'resolved', 'not_urgent'] }).notNull(),
+    type: text('type', {
+      enum: ['opened', 'held', 'raised', 'reminded', 'escalated', 'acknowledged', 'resolved', 'not_urgent'],
+    }).notNull(),
     actorId: text('actor_id').references(() => users.id, { onDelete: 'set null' }),
     actorName: text('actor_name'),
     /** `app`, `telegram`, `link`, `system`. */
@@ -1650,7 +1732,10 @@ export const ticketDuplicates = sqliteTable(
     decidedById: text('decided_by_id').references(() => users.id, { onDelete: 'set null' }),
     createdAt: createdAt(),
   },
-  (t) => [uniqueIndex('ticket_duplicates_pair').on(t.ticketId, t.duplicateOfId), index('ticket_duplicates_of_idx').on(t.duplicateOfId)],
+  (t) => [
+    uniqueIndex('ticket_duplicates_pair').on(t.ticketId, t.duplicateOfId),
+    index('ticket_duplicates_of_idx').on(t.duplicateOfId),
+  ],
 )
 
 /**
@@ -1677,7 +1762,12 @@ export const auditLog = sqliteTable(
     ip: text('ip'),
     userAgent: text('user_agent'),
   },
-  (t) => [index('audit_log_at_idx').on(t.at), index('audit_log_actor_idx').on(t.actorId, t.at), index('audit_log_action_idx').on(t.action, t.at), index('audit_log_target_idx').on(t.targetType, t.targetId)],
+  (t) => [
+    index('audit_log_at_idx').on(t.at),
+    index('audit_log_actor_idx').on(t.actorId, t.at),
+    index('audit_log_action_idx').on(t.action, t.at),
+    index('audit_log_target_idx').on(t.targetType, t.targetId),
+  ],
 )
 
 /** What a workspace export has done so far, for Settings → Export data and the control plane. */

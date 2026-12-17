@@ -18,11 +18,11 @@ Newest entries come first, 50 to a page.
 
 ## Filter the list
 
-| Filter | Shows |
-| --- | --- |
-| **Who** | What one person, app or automation did. Lists everyone who appears in the log. |
-| **Area** | **People**, **Security**, **Settings**, **Apps and connections**, **Monitoring** or **Tickets**. |
-| **From** and **To** | Entries between those days, in your time zone. Leave one empty for an open range. |
+| Filter              | Shows                                                                                            |
+| ------------------- | ------------------------------------------------------------------------------------------------ |
+| **Who**             | What one person, app or automation did. Lists everyone who appears in the log.                   |
+| **Area**            | **People**, **Security**, **Settings**, **Apps and connections**, **Monitoring** or **Tickets**. |
+| **From** and **To** | Entries between those days, in your time zone. Leave one empty for an open range.                |
 
 Select **Clear** to remove the filters. The filters are part of the page address, so you can share a filtered view
 with another admin.
@@ -34,14 +34,14 @@ Narrow the date range to export more in several files. Times in the file are in 
 
 ## What's recorded
 
-| Area | Entries |
-| --- | --- |
-| People | Accounts created (first admin, invitation or open sign-up), role changes, invitations sent, resent and revoked, accounts deleted by an admin, by an app or by their owner |
-| Security | Sign-ins (password, with the second factor used; passkey; single sign-on; login links from apps), failed sign-ins and failed two-factor steps, password changes and resets, two-factor sign-in turned on and off, authenticator apps set up and removed, passkeys added and removed, new recovery codes, two-factor reset by an admin, access tokens created and revoked, apps and AI assistants connected with OAuth, changes to **Who can sign up**, **Sign-in** (including **Require two-factor sign-in for the team**), **Bot protection** and the **Allow access tokens** switch, workspace exports started and downloaded (by an admin or the hosting service) |
-| Settings | Changes to **Email**, **AI**, **Branding** (including the logo), **Reminders**, **Push notifications** and **GitHub**; **Send due reminders now**; automations created, changed, turned on or off and deleted |
-| Apps and connections | Apps installed, turned on or off, given more access, refreshed and uninstalled; app secrets and tokens replaced; integrations added, changed, deleted and given new keys; webhooks added, changed, deleted and given new secrets |
-| Monitoring | Monitors and alert channels added, changed and deleted, which urgent tickets a channel gets and how much of them, and paging settings (limits, guest paging, the heartbeat; its address is recorded as changed, never its value) |
-| Tickets | A staff member opened a ticket for an existing requester. Records the ticket reference and the staff actor. |
+| Area                 | Entries                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                              |
+| -------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| People               | Accounts created (first admin, invitation or open sign-up), role changes, invitations sent, resent and revoked, accounts deleted by an admin, by an app or by their owner                                                                                                                                                                                                                                                                                                                                                                                                                                                                                            |
+| Security             | Sign-ins (password, with the second factor used; passkey; single sign-on; login links from apps), failed sign-ins and failed two-factor steps, password changes and resets, two-factor sign-in turned on and off, authenticator apps set up and removed, passkeys added and removed, new recovery codes, two-factor reset by an admin, access tokens created and revoked, apps and AI assistants connected with OAuth, changes to **Who can sign up**, **Sign-in** (including **Require two-factor sign-in for the team**), **Bot protection** and the **Allow access tokens** switch, workspace exports started and downloaded (by an admin or the hosting service) |
+| Settings             | Changes to **Email**, **AI**, **Branding** (including the logo), **Reminders**, **Push notifications** and **GitHub**; **Send due reminders now**; automations created, changed, turned on or off and deleted                                                                                                                                                                                                                                                                                                                                                                                                                                                        |
+| Apps and connections | Apps installed, turned on or off, given more access, refreshed and uninstalled; app secrets and tokens replaced; integrations added, changed, deleted and given new keys; webhooks added, changed, deleted and given new secrets; notifications sent through the API or MCP (urgency and channel types only, never the message text)                                                                                                                                                                                                                                                                                                                                 |
+| Monitoring           | Monitors and alert channels added, changed and deleted, which urgent tickets a channel gets and how much of them, and paging settings (limits, guest paging, the heartbeat; its address is recorded as changed, never its value)                                                                                                                                                                                                                                                                                                                                                                                                                                     |
+| Tickets              | A staff member opened a ticket for an existing requester. Records the ticket reference and the staff actor.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                          |
 
 Each entry records:
 
@@ -81,10 +81,10 @@ never stored, right or wrong. The same cap of 100 an hour per address applies.
 
 ## How long entries are kept
 
-| Kept | For |
-| --- | --- |
-| The entry: who, when, what, the target and the details | 365 days |
-| The IP address and browser | 90 days, long enough to look into an incident; then they're removed from the entry |
+| Kept                                                   | For                                                                                |
+| ------------------------------------------------------ | ---------------------------------------------------------------------------------- |
+| The entry: who, when, what, the target and the details | 365 days                                                                           |
+| The IP address and browser                             | 90 days, long enough to look into an incident; then they're removed from the entry |
 
 Tenzi applies both every hour.
 

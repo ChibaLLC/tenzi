@@ -11,7 +11,9 @@ interface TokenView {
 }
 
 const toast = useToast()
-const { data, refresh } = await useFetch<{ enabled: boolean; tokens: TokenView[] }>('/api/account/tokens', { default: () => ({ enabled: true, tokens: [] }) })
+const { data, refresh } = await useFetch<{ enabled: boolean; tokens: TokenView[] }>('/api/account/tokens', {
+  default: () => ({ enabled: true, tokens: [] }),
+})
 
 const EXPIRY = [
   { label: '30 days', value: 30 },
@@ -67,13 +69,29 @@ const expired = (t: TokenView) => !!t.expiresAt && new Date(t.expiresAt) < new D
       <div>
         <h2 class="font-semibold text-highlighted">Access tokens</h2>
         <p class="mt-1 max-w-xl text-sm text-muted">
-          Let scripts and other tools use Tenzi's API as you. A token can only do what you can do, and only what its scopes allow.
-          <ULink to="https://chiballc.github.io/tenzi/integrate/api" target="_blank" class="text-primary">How to use the API</ULink>
+          Let scripts and other tools use Tenzi's API as you. A token can only do what you can do, and only what its
+          scopes allow.
+          <ULink to="https://chiballc.github.io/tenzi/integrate/api" target="_blank" class="text-primary"
+            >How to use the API</ULink
+          >
         </p>
       </div>
-      <UButton v-if="data.enabled" icon="i-lucide-plus" label="Create token" color="neutral" variant="outline" @click="open = true" />
+      <UButton
+        v-if="data.enabled"
+        icon="i-lucide-plus"
+        label="Create token"
+        color="neutral"
+        variant="outline"
+        @click="open = true"
+      />
     </div>
-    <UAlert v-if="!data.enabled" color="neutral" variant="subtle" icon="i-lucide-ban" title="An admin has turned off access tokens on this Tenzi." />
+    <UAlert
+      v-if="!data.enabled"
+      color="neutral"
+      variant="subtle"
+      icon="i-lucide-ban"
+      title="An admin has turned off access tokens on this Tenzi."
+    />
 
     <ul v-if="data.tokens.length" class="divide-y divide-default rounded-lg border border-default">
       <li v-for="t in data.tokens" :key="t.id" class="flex flex-wrap items-center gap-3 px-4 py-3">
@@ -85,8 +103,10 @@ const expired = (t: TokenView) => !!t.expiresAt && new Date(t.expiresAt) < new D
           <p class="font-mono text-xs text-muted">{{ t.prefix }}…</p>
           <p class="text-xs text-dimmed">
             {{ t.scopes.join(', ') }}
-            · {{ t.lastUsedAt ? 'used' : 'never used' }}<template v-if="t.lastUsedAt"> <NuxtTime :datetime="t.lastUsedAt" relative /></template>
-            · {{ t.expiresAt ? (expired(t) ? 'expired' : 'expires') : 'never expires' }}<template v-if="t.expiresAt"> <NuxtTime :datetime="t.expiresAt" relative /></template>
+            · {{ t.lastUsedAt ? 'used' : 'never used'
+            }}<template v-if="t.lastUsedAt"> <NuxtTime :datetime="t.lastUsedAt" relative /></template> ·
+            {{ t.expiresAt ? (expired(t) ? 'expired' : 'expires') : 'never expires'
+            }}<template v-if="t.expiresAt"> <NuxtTime :datetime="t.expiresAt" relative /></template>
           </p>
         </div>
         <UButton label="Revoke" color="error" variant="ghost" size="sm" @click="revoke(t)" />
@@ -104,10 +124,27 @@ const expired = (t: TokenView) => !!t.expiresAt && new Date(t.expiresAt) < new D
             <legend class="text-sm font-medium text-default">Scopes</legend>
             <p class="text-sm text-muted">Give only what the tool needs.</p>
             <div class="divide-y divide-default rounded-md border border-default">
-              <div v-for="g in SCOPE_GROUPS" :key="g.read" class="flex items-center gap-4 px-3 py-2 text-sm">
+              <div
+                v-for="g in SCOPE_GROUPS"
+                :key="g.read ?? g.write ?? g.label"
+                class="flex items-center gap-4 px-3 py-2 text-sm"
+              >
                 <span class="flex-1">{{ g.label }}</span>
-                <UCheckbox :model-value="draft.scopes.includes(g.read)" label="Read" :aria-label="`${g.label}: read`" @update:model-value="(v) => toggle(g.read, !!v)" />
-                <UCheckbox v-if="g.write" :model-value="draft.scopes.includes(g.write)" label="Change" :aria-label="`${g.label}: change`" @update:model-value="(v) => toggle(g.write!, !!v)" />
+                <UCheckbox
+                  v-if="g.read"
+                  :model-value="draft.scopes.includes(g.read)"
+                  label="Read"
+                  :aria-label="`${g.label}: read`"
+                  @update:model-value="(v) => toggle(g.read!, !!v)"
+                />
+                <span v-else class="w-[3.75rem]" />
+                <UCheckbox
+                  v-if="g.write"
+                  :model-value="draft.scopes.includes(g.write)"
+                  :label="g.writeLabel ?? 'Change'"
+                  :aria-label="`${g.label}: ${(g.writeLabel ?? 'change').toLowerCase()}`"
+                  @update:model-value="(v) => toggle(g.write!, !!v)"
+                />
                 <span v-else class="w-[4.5rem]" />
               </div>
             </div>
@@ -120,7 +157,13 @@ const expired = (t: TokenView) => !!t.expiresAt && new Date(t.expiresAt) < new D
       <template #footer>
         <div class="flex w-full justify-end gap-2">
           <UButton color="neutral" variant="ghost" label="Cancel" @click="open = false" />
-          <UButton type="submit" form="token-form" label="Create token" :loading="creating" :disabled="!draft.name.trim() || !draft.scopes.length" />
+          <UButton
+            type="submit"
+            form="token-form"
+            label="Create token"
+            :loading="creating"
+            :disabled="!draft.name.trim() || !draft.scopes.length"
+          />
         </div>
       </template>
     </UModal>
@@ -131,9 +174,18 @@ const expired = (t: TokenView) => !!t.expiresAt && new Date(t.expiresAt) < new D
           <p>Copy it now: it won't be shown again. Keep it secret, like a password.</p>
           <div class="flex items-center gap-2 rounded-md border border-default bg-elevated/50 p-2">
             <code class="min-w-0 flex-1 font-mono text-xs break-all">{{ created }}</code>
-            <UButton icon="i-lucide-copy" color="neutral" variant="ghost" aria-label="Copy the token" @click="copy(created!)" />
+            <UButton
+              icon="i-lucide-copy"
+              color="neutral"
+              variant="ghost"
+              aria-label="Copy the token"
+              @click="copy(created!)"
+            />
           </div>
-          <p class="text-muted">Send it as <code class="font-mono text-xs">Authorization: Bearer &lt;token&gt;</code> to <code class="font-mono text-xs">/api/v1/…</code>.</p>
+          <p class="text-muted">
+            Send it as <code class="font-mono text-xs">Authorization: Bearer &lt;token&gt;</code> to
+            <code class="font-mono text-xs">/api/v1/…</code>.
+          </p>
         </div>
       </template>
       <template #footer>
