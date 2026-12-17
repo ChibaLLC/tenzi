@@ -70,6 +70,14 @@ export async function toPageDTOs(rows: PageRow[]): Promise<PageDTO[]> {
   return rows.map((r) => {
     const ticket = r.subjectType === 'ticket' ? tickets.find((t) => t.id === Number(r.subjectId)) : null
     const monitor = r.subjectType === 'monitor' ? monitors.find((m) => m.id === Number(r.subjectId)) : null
+    const agentTitle =
+      r.subjectType === 'agent' && typeof r.decision.title === 'string' && r.decision.title.trim()
+        ? r.decision.title.trim()
+        : null
+    const agentLink =
+      r.subjectType === 'agent' && typeof r.decision.link === 'string' && isSafeRelativeLink(r.decision.link)
+        ? r.decision.link
+        : `/paging?page=${r.id}`
     return {
       id: r.id,
       source: r.source,
@@ -80,10 +88,17 @@ export async function toPageDTOs(rows: PageRow[]): Promise<PageDTO[]> {
           ? `#${ticket.id} ${ticketTitle(ticket)}`
           : monitor
             ? monitor.name
-            : r.subjectType === 'ticket'
-              ? `Ticket #${r.subjectId}`
-              : 'A deleted monitor',
-        link: r.subjectType === 'ticket' ? `/tickets/${r.subjectId}` : '/monitoring',
+            : r.subjectType === 'agent'
+              ? (agentTitle ?? 'Agent notification')
+              : r.subjectType === 'ticket'
+                ? `Ticket #${r.subjectId}`
+                : 'A deleted monitor',
+        link:
+          r.subjectType === 'ticket'
+            ? `/tickets/${r.subjectId}`
+            : r.subjectType === 'agent'
+              ? agentLink
+              : '/monitoring',
       },
       severity: r.severity,
       state: r.state,
@@ -207,6 +222,7 @@ async function subjectForRouting(page: Pick<PageRow, 'subjectType' | 'subjectId'
     })
     return t ? { type: 'ticket', assigneeId: t.assigneeId } : null
   }
+  if (page.subjectType !== 'monitor') return null
   const followers = await db
     .select({ userId: schema.monitorFollowers.userId })
     .from(schema.monitorFollowers)
@@ -752,7 +768,8 @@ async function settleFinishedSubjects(event: H3Event) {
   if (!live.length) return 0
   const ticketIds = live.filter((p) => p.subjectType === 'ticket').map((p) => Number(p.subjectId))
   const monitorIds = live.filter((p) => p.subjectType === 'monitor').map((p) => Number(p.subjectId))
-  const [tickets, monitors] = await Promise.all([
+  const agentUserIds = live.filter((p) => p.subjectType === 'agent').map((p) => p.subjectId)
+  const [tickets, monitors, agentUsers] = await Promise.all([
     ticketIds.length
       ? db
           .select({ id: schema.tickets.id, status: schema.tickets.status, urgency: schema.tickets.urgency })
@@ -764,6 +781,12 @@ async function settleFinishedSubjects(event: H3Event) {
           .select({ id: schema.monitors.id, state: schema.monitors.state, enabled: schema.monitors.enabled })
           .from(schema.monitors)
           .where(inList(schema.monitors.id, monitorIds))
+      : [],
+    agentUserIds.length
+      ? db
+          .select({ id: schema.users.id, suspendedAt: schema.users.suspendedAt })
+          .from(schema.users)
+          .where(inList(schema.users.id, agentUserIds))
       : [],
   ])
   let settled = 0
@@ -779,7 +802,7 @@ async function settleFinishedSubjects(event: H3Event) {
           : t.urgency === 'Default' && p.source !== 'manual'
             ? 'The ticket is no longer urgent'
             : null
-    } else {
+    } else if (p.subjectType === 'monitor') {
       const m = monitors.find((x) => x.id === Number(p.subjectId))
       why = !m
         ? 'The monitor was deleted'
@@ -788,6 +811,9 @@ async function settleFinishedSubjects(event: H3Event) {
           : m.state === 'up' && p.source !== 'manual'
             ? 'The monitor is back up'
             : null
+    } else {
+      const u = agentUsers.find((x) => x.id === p.subjectId)
+      why = !u ? 'The recipient’s account was deleted' : u.suspendedAt ? 'The recipient’s account was suspended' : null
     }
     if (why) {
       await resolvePage(event, p.id, null, 'system', { note: why })
@@ -940,4 +966,80 @@ export async function pageTheTeam(
   })
   if (!page) throw createError({ status: 500, message: 'Couldn’t page the team' })
   return (await db.query.pages.findFirst({ where: eq(schema.pages.id, page.id) }))!
+}
+
+/**
+ * Urgent notification from an AI assistant or API script (`POST /api/v1/notifications`, `urgency: "urgent"`): opens a
+ * targeted page for one active team member through their personal paging channels and urgent pushes (with Acknowledge),
+ * plus an in-app notification. Never escalates to other admins.
+ */
+export async function pageAgentUser(
+  event: H3Event,
+  input: {
+    targetUser: { id: string; role: 'admin' | 'member' | 'viewer' }
+    openedBy: PageActor | null
+    message: string
+    title?: string
+    link?: string
+  },
+) {
+  const now = Date.now()
+  const id = `pg_${ulid().toLowerCase()}`
+  const { timing } = await readPagingSettings()
+  const [page] = (await db
+    .insert(schema.pages)
+    .values({
+      id,
+      dedupeKey: `agent:${id}`,
+      source: 'agent',
+      subjectType: 'agent',
+      subjectId: input.targetUser.id,
+      severity: 'urgent',
+      state: 'open',
+      decision: {
+        declaredBy: 'agent',
+        targetUserId: input.targetUser.id,
+        title: input.title ?? null,
+        link: input.link ?? null,
+      },
+      reason: input.message,
+      step: 1,
+      nextReminderAt: toDate(nextReminderAt(timing, 'urgent', now)),
+      nextEscalationAt: null,
+      openedById: input.openedBy?.id ?? null,
+      createdAt: new Date(now),
+      updatedAt: new Date(now),
+    })
+    .returning()) as [PageRow]
+
+  const { prefs } = await readPrefs(input.targetUser.id, input.targetUser.role)
+  const planned = await planPageDeliveries(page, [{ userId: input.targetUser.id, reason: 'agent', prefs }], 'page')
+  const deliveries = await queueAndSend(event, planned)
+  const reached = deliveries.some((r) => r.status !== 'skipped') ? 1 : 0
+  await logPage(page.id, 'opened', {
+    actor: input.openedBy,
+    via: 'app',
+    note: reached
+      ? '1 person routed, 1 with a channel that takes it'
+      : '1 person routed, 0 with a channel that takes it',
+  })
+  await notify(
+    event,
+    input.targetUser.id,
+    {
+      type: 'agent',
+      message: input.message,
+      summary: input.title ?? input.message,
+      link: input.link ?? `/paging?page=${page.id}`,
+    },
+    { push: false },
+  )
+  await pageEvent(event, 'page.opened', page, { people: 1 })
+  await publishPage(event, page)
+  log.info('agent page opened', {
+    page: page.id,
+    target: input.targetUser.id,
+    deliveries: deliveries.length,
+  })
+  return { page, deliveries }
 }

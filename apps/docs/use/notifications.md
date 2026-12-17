@@ -8,27 +8,28 @@ push: a page repeats until someone acknowledges it. See [Get paged](/use/paging)
 
 ## What you're notified about
 
-| Event | Who is notified |
-| --- | --- |
-| New ticket | Admins |
-| New **Urgent** or **Emergency** ticket, or a ticket raised to either | Admins and members |
-| New support conversation | Admins |
-| Reply or status change on a ticket | Its followers who can see it |
-| Reply from the reporter, outside the team, on a ticket nobody is assigned to | Its followers, and every admin and member |
-| Ticket assigned | The assignee |
-| Mention | The person mentioned, if they can read the comment and their account isn't suspended |
-| Reply in a conversation | The customer (team replies); the assignee, or every admin and member when nobody is assigned (customer messages) |
-| Task assigned | The new assignee |
-| Comment on a task, task moved, completed or reassigned | The task's followers |
-| Task due tomorrow or today | The assignee, or the followers when nobody is assigned, unless they turned reminders off |
-| Monitored service goes down or comes back up | Admins and members |
-| An alert channel fails to send a down alert | Admins |
-| An alert channel fails to send an urgent ticket page, or gives up after 5 tries | Admins, at most once an hour per channel |
-| Someone selects **Page the team** | The people the page goes to, except who sent it |
-| A page isn't acknowledged in time and goes to every admin | Admins |
-| A page can't reach someone on one of their channels after every retry | That person and the admins, at most once an hour per channel |
-| Your Telegram chat stops taking pages (bot blocked), or an admin unlinks your channel | You |
-| Issue made public | Everyone with Tenzi open sees a message in the corner; the dashboards update by themselves |
+| Event                                                                                                              | Who is notified                                                                                                      |
+| ------------------------------------------------------------------------------------------------------------------ | -------------------------------------------------------------------------------------------------------------------- |
+| New ticket                                                                                                         | Admins                                                                                                               |
+| New **Urgent** or **Emergency** ticket, or a ticket raised to either                                               | Admins and members                                                                                                   |
+| New support conversation                                                                                           | Admins                                                                                                               |
+| Reply or status change on a ticket                                                                                 | Its followers who can see it                                                                                         |
+| Reply from the reporter, outside the team, on a ticket nobody is assigned to                                       | Its followers, and every admin and member                                                                            |
+| Ticket assigned                                                                                                    | The assignee                                                                                                         |
+| Mention                                                                                                            | The person mentioned, if they can read the comment and their account isn't suspended                                 |
+| Reply in a conversation                                                                                            | The customer (team replies); the assignee, or every admin and member when nobody is assigned (customer messages)     |
+| Task assigned                                                                                                      | The new assignee                                                                                                     |
+| Comment on a task, task moved, completed or reassigned                                                             | The task's followers                                                                                                 |
+| Task due tomorrow or today                                                                                         | The assignee, or the followers when nobody is assigned, unless they turned reminders off                             |
+| Monitored service goes down or comes back up                                                                       | Admins and members                                                                                                   |
+| An alert channel fails to send a down alert                                                                        | Admins                                                                                                               |
+| An alert channel fails to send an urgent ticket page, or gives up after 5 tries                                    | Admins, at most once an hour per channel                                                                             |
+| Someone selects **Page the team**                                                                                  | The people the page goes to, except who sent it                                                                      |
+| A page isn't acknowledged in time and goes to every admin                                                          | Admins                                                                                                               |
+| A page can't reach someone on one of their channels after every retry                                              | That person and the admins, at most once an hour per channel                                                         |
+| Your Telegram chat stops taking pages (bot blocked), or an admin unlinks your channel                              | You                                                                                                                  |
+| An AI assistant or script sends a notification through the API (`POST /api/v1/notifications` or MCP `notify_user`) | The recipient (`normal` uses in-app, push and email; `urgent` pages a team member on their personal paging channels) |
+| Issue made public                                                                                                  | Everyone with Tenzi open sees a message in the corner; the dashboards update by themselves                           |
 
 People never get a notification about something they did themselves, and one reply notifies each person once.
 

@@ -27,6 +27,8 @@ import taskLinks from '../api/tasks/[id]/links.get'
 import taskLinkCreate from '../api/tasks/[id]/links.post'
 import linkDelete from '../api/links/[id].delete'
 import labelList from '../api/labels/index.get'
+import notificationsCreate from './notifications'
+import { agentNotifyBody } from '../../shared/utils/agent-notify'
 
 /**
  * The public API, `/api/v1` (rfcs/0001-apps-platform.md, phase 1). Each endpoint is an existing handler (the same code
@@ -40,7 +42,7 @@ export interface Endpoint {
   /** OpenAPI style: `/tickets/{id}`. */
   path: string
   scope: ApiScope | null
-  tag: 'Account' | 'Tickets' | 'Support chats' | 'Projects' | 'Tasks' | 'People' | 'Agents' | 'Events'
+  tag: 'Account' | 'Tickets' | 'Support chats' | 'Projects' | 'Tasks' | 'People' | 'Agents' | 'Events' | 'Notifications'
   summary: string
   description?: string
   params?: Record<string, 'integer' | 'string'>
@@ -68,7 +70,10 @@ export const endpoints: Endpoint[] = [
     scope: null,
     tag: 'Account',
     summary: 'Who the token acts as, and its scopes',
-    handler: defineEventHandler((event) => ({ user: event.context.apiUser, scopes: [...(event.context.apiScopes as Set<string>)] })),
+    handler: defineEventHandler((event) => ({
+      user: event.context.apiUser,
+      scopes: [...(event.context.apiScopes as Set<string>)],
+    })),
   },
 
   // Tickets ------------------------------------------------------------------------------------------------------------
@@ -79,7 +84,8 @@ export const endpoints: Endpoint[] = [
     scope: 'tickets:read',
     tag: 'Tickets',
     summary: 'List tickets',
-    description: 'The team sees every ticket; people outside it see their own (`scope=mine`, the default) or public ones (`scope=public`). Latest activity first.',
+    description:
+      'The team sees every ticket; people outside it see their own (`scope=mine`, the default) or public ones (`scope=public`). Latest activity first.',
     query: ticketsQuery,
     handler: ticketsList,
     shape: 'list',
@@ -91,7 +97,8 @@ export const endpoints: Endpoint[] = [
     scope: 'tickets:write',
     tag: 'Tickets',
     summary: 'Open a ticket',
-    description: 'JSON, or `multipart/form-data` with `files` to attach up to 10 files of 32 MB. Only the team may set `visibility: "public"`.',
+    description:
+      'JSON, or `multipart/form-data` with `files` to attach up to 10 files of 32 MB. Only the team may set `visibility: "public"`.',
     body: ticketFields,
     handler: ticketsCreate,
   },
@@ -105,7 +112,10 @@ export const endpoints: Endpoint[] = [
     description: 'Internal notes are included only for the team, and only with the `notes:read` scope.',
     params: { id: 'integer' },
     handler: ticketGet,
-    transform: (ticket, event) => (notes(event) ? ticket : { ...ticket, comments: ticket.comments.filter((c: { internal: boolean }) => !c.internal) }),
+    transform: (ticket, event) =>
+      notes(event)
+        ? ticket
+        : { ...ticket, comments: ticket.comments.filter((c: { internal: boolean }) => !c.internal) },
   },
   {
     method: 'PATCH',
@@ -140,7 +150,11 @@ export const endpoints: Endpoint[] = [
     description:
       '`internal: true` needs the `notes:write` scope and a team role. `mentions` takes user IDs. Admins and members can also post it to the ticket’s support chat (`toConversation`, needs `conversations:write`) and to its tasks (`toTasks`, needs `tasks:write`). JSON, or multipart with `files`.',
     params: { id: 'integer' },
-    body: asJson(ticketCommentFields, { internal: z.boolean().default(false), toConversation: z.boolean().default(false), toTasks: z.boolean().default(false) }),
+    body: asJson(ticketCommentFields, {
+      internal: z.boolean().default(false),
+      toConversation: z.boolean().default(false),
+      toTasks: z.boolean().default(false),
+    }),
     handler: ticketCommentCreate,
   },
 
@@ -168,7 +182,10 @@ export const endpoints: Endpoint[] = [
     description: 'Internal notes are included only for the team, and only with the `notes:read` scope.',
     params: { id: 'integer' },
     handler: conversationGet,
-    transform: (chat, event) => (notes(event) ? chat : withoutNotePreview({ ...chat, messages: chat.messages.filter((m: { internal: boolean }) => !m.internal) })),
+    transform: (chat, event) =>
+      notes(event)
+        ? chat
+        : withoutNotePreview({ ...chat, messages: chat.messages.filter((m: { internal: boolean }) => !m.internal) }),
   },
   {
     method: 'PATCH',
@@ -188,7 +205,8 @@ export const endpoints: Endpoint[] = [
     scope: 'conversations:write',
     tag: 'Support chats',
     summary: 'Send a message in a support chat',
-    description: '`internal: true` (a note only the team sees) needs the `notes:write` scope. JSON, or multipart with `files`.',
+    description:
+      '`internal: true` (a note only the team sees) needs the `notes:write` scope. JSON, or multipart with `files`.',
     params: { id: 'integer' },
     body: asJson(conversationMessageFields, { internal: z.boolean().default(false) }),
     handler: conversationMessageCreate,
@@ -254,7 +272,8 @@ export const endpoints: Endpoint[] = [
     description: 'Internal comments (notes brought over from a ticket) are included only with the `notes:read` scope.',
     params: { id: 'integer' },
     handler: taskGet,
-    transform: (task, event) => (notes(event) ? task : { ...task, comments: task.comments.filter((c: { internal: boolean }) => !c.internal) }),
+    transform: (task, event) =>
+      notes(event) ? task : { ...task, comments: task.comments.filter((c: { internal: boolean }) => !c.internal) },
   },
   {
     method: 'PATCH',
@@ -407,6 +426,18 @@ export const endpoints: Endpoint[] = [
 
   // People and events --------------------------------------------------------------------------------------------------
   {
+    method: 'POST',
+    path: '/notifications',
+    tool: { name: 'notify_user', title: 'Notify a user' },
+    scope: 'notifications:write',
+    tag: 'Notifications',
+    summary: 'Send a notification to yourself or a teammate',
+    description:
+      'Normal notifications arrive in Tenzi and through browser push, phone push and email per the recipient’s preferences. Urgent notifications page a team member on their personal paging channels (Telegram, ntfy) and as urgent pushes with Acknowledge. Defaults to the token owner when `userId` is omitted.',
+    body: agentNotifyBody,
+    handler: notificationsCreate,
+  },
+  {
     method: 'GET',
     path: '/people',
     tool: { name: 'list_people', title: 'List the team', readOnly: true },
@@ -426,7 +457,11 @@ export const endpoints: Endpoint[] = [
       'Team only. Pass the last `id` you saw as `after` to get what came next; events are kept 30 days. Each event type needs the read scope of its area (`tickets:read` for `ticket.*`…); internal notes need `notes:read`.',
     query: z.object({
       after: z.string().max(40).optional().describe('An event id: return events after it'),
-      types: z.string().max(500).optional().describe('Comma-separated event types, e.g. `ticket.created,ticket.updated`'),
+      types: z
+        .string()
+        .max(500)
+        .optional()
+        .describe('Comma-separated event types, e.g. `ticket.created,ticket.updated`'),
       limit: z.coerce.number().int().min(1).max(100).default(50),
     }),
     handler: defineEventHandler((event) => listEvents(event)),

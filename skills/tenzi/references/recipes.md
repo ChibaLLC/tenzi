@@ -28,6 +28,7 @@ write them.
 - [Laravel](#laravel)
 - [Rails](#rails)
 - [Show the person's tickets](#show-the-persons-tickets)
+- [Notify a teammate from a script or agent](#notify-a-teammate-from-a-script-or-agent)
 
 ## Node.js helper
 
@@ -67,7 +68,9 @@ export async function tenziLoginLink(user, { target, ticketId, ticket, returnUrl
   const body = await response.json().catch(() => ({}))
   if (response.status === 409) throw new TenziTeamError(body.message)
   if (!response.ok) {
-    throw Object.assign(new Error(`Tenzi ${response.status}: ${body.message ?? response.statusText}`), { status: response.status })
+    throw Object.assign(new Error(`Tenzi ${response.status}: ${body.message ?? response.statusText}`), {
+      status: response.status,
+    })
   }
   return body // { url, expiresAt, userId, created, ticket? }
 }
@@ -103,7 +106,8 @@ app.get('/support', requireLogin, async (req, res, next) => {
     })
     res.redirect(303, url)
   } catch (error) {
-    if (error instanceof TenziTeamError) return res.status(409).send('You are on the support team: sign in to Tenzi directly.')
+    if (error instanceof TenziTeamError)
+      return res.status(409).send('You are on the support team: sign in to Tenzi directly.')
     if (error.status === 404) return res.status(404).send('That issue was not found.')
     if (error.status === 400) return res.status(400).send('That link is not valid.')
     next(error)
@@ -112,7 +116,10 @@ app.get('/support', requireLogin, async (req, res, next) => {
 
 app.post('/support/report', requireLogin, async (req, res, next) => {
   try {
-    const title = String(req.body.title ?? '').trim().slice(0, 140) || 'Problem report'
+    const title =
+      String(req.body.title ?? '')
+        .trim()
+        .slice(0, 140) || 'Problem report'
     const { url } = await tenziLoginLink(req.user, {
       ticket: {
         title,
@@ -123,7 +130,8 @@ app.post('/support/report', requireLogin, async (req, res, next) => {
     })
     res.redirect(303, url) // lands on the new ticket
   } catch (error) {
-    if (error instanceof TenziTeamError) return res.status(409).send('You are on the support team: sign in to Tenzi directly.')
+    if (error instanceof TenziTeamError)
+      return res.status(409).send('You are on the support team: sign in to Tenzi directly.')
     if (error instanceof TenziMaybeCreatedError) {
       return res.status(504).send('Your report may have been received. Check your open issues before sending it again.')
     }
@@ -182,7 +190,10 @@ export async function POST(request: NextRequest) {
   const user = await getCurrentUser()
   if (!user) return NextResponse.redirect(new URL('/login', request.url), 303)
   const form = await request.formData()
-  const title = String(form.get('title') ?? '').trim().slice(0, 140) || 'Problem report'
+  const title =
+    String(form.get('title') ?? '')
+      .trim()
+      .slice(0, 140) || 'Problem report'
   const description = String(form.get('description') ?? '').slice(0, 8000) || undefined
   const page = request.headers.get('referer') ?? ''
   const { url } = await tenziLoginLink(user, {
@@ -425,3 +436,28 @@ export async function tenziTickets(email, status = 'open') {
 
 Link each item as `/support?target=ticket&ticketId=<id>`; the Node.js helper and the Express route above pass both on.
 Render titles as text, escaped, never as HTML.
+
+## Notify a teammate from a script or agent
+
+With a personal access token that has the `notifications:write` scope (`TENZI_TOKEN`), call
+`POST /api/v1/notifications`. Omit `userId` to notify the token's owner. Use `urgency: "normal"` for FYI updates
+(in-app, browser push, phone push and email per user preferences) and `urgency: "urgent"` only when a teammate needs to
+act right away (pages their personal Telegram, ntfy and push channels).
+
+```js
+export async function tenziNotify({ message, title, link, userId, urgency = 'normal' }) {
+  const response = await fetch(`${process.env.TENZI_URL}/api/v1/notifications`, {
+    method: 'POST',
+    headers: {
+      authorization: `Bearer ${process.env.TENZI_TOKEN}`,
+      'content-type': 'application/json',
+      'idempotency-key': crypto.randomUUID(),
+    },
+    body: JSON.stringify({ message, title, link, userId, urgency }),
+    signal: AbortSignal.timeout(10_000),
+  })
+  const body = await response.json().catch(() => ({}))
+  if (!response.ok) throw new Error(`Tenzi ${response.status}: ${body.message ?? response.statusText}`)
+  return body // { ok: true, userId, urgency, channels, pageId? }
+}
+```

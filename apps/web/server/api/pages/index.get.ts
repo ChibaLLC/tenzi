@@ -8,7 +8,7 @@ const query = z.object({
    * critical page can't drop off the list while the badge counts it. `active`: held, open or acknowledged.
    */
   state: z.enum(['waiting', 'active', 'all', ...PAGE_STATES]).default('active'),
-  subjectType: z.enum(['ticket', 'monitor']).optional(),
+  subjectType: z.enum(['ticket', 'monitor', 'agent']).optional(),
   subjectId: z.string().max(20).optional(),
   before: z.string().max(40).optional(),
   /** Paging's Load more asks for a longer list (50 more at a time). */
@@ -27,10 +27,10 @@ export default defineEventHandler(async (event) => {
         q.state === 'waiting'
           ? inArray(schema.pages.state, ['held', 'open'])
           : q.state === 'active'
-          ? inArray(schema.pages.state, ['held', 'open', 'acknowledged'])
-          : q.state === 'all'
-            ? undefined
-            : eq(schema.pages.state, q.state),
+            ? inArray(schema.pages.state, ['held', 'open', 'acknowledged'])
+            : q.state === 'all'
+              ? undefined
+              : eq(schema.pages.state, q.state),
         q.subjectType ? eq(schema.pages.subjectType, q.subjectType) : undefined,
         q.subjectId ? eq(schema.pages.subjectId, q.subjectId) : undefined,
         q.before ? lt(schema.pages.id, q.before) : undefined,

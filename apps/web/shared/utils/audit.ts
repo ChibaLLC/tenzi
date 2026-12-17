@@ -28,7 +28,25 @@ interface AuditActionMeta {
 }
 
 const NO_FIELDS: readonly string[] = []
-const MONITOR_FIELDS = ['name', 'publicName', 'group', 'type', 'method', 'statusMin', 'statusMax', 'keywordAbsent', 'timeoutMs', 'intervalSec', 'confirmAfter', 'degradedMs', 'public', 'enabled', 'channelIds', 'remindMinutes', 'severity'] as const
+const MONITOR_FIELDS = [
+  'name',
+  'publicName',
+  'group',
+  'type',
+  'method',
+  'statusMin',
+  'statusMax',
+  'keywordAbsent',
+  'timeoutMs',
+  'intervalSec',
+  'confirmAfter',
+  'degradedMs',
+  'public',
+  'enabled',
+  'channelIds',
+  'remindMinutes',
+  'severity',
+] as const
 
 /** Every action that can be recorded. Adding one: pick its area, a label, and only the fields that are safe to keep. */
 export const AUDIT_ACTIONS = {
@@ -44,13 +62,25 @@ export const AUDIT_ACTIONS = {
   'invite.created': { area: 'people', label: 'Invited someone', fields: ['role'] },
   'invite.resent': { area: 'people', label: 'Resent an invitation', fields: ['role'] },
   'invite.revoked': { area: 'people', label: 'Revoked an invitation', fields: ['role'] },
-  'workspace.owner_set': { area: 'people', label: 'Hosting service set the workspace owner', fields: ['created', 'promoted'] },
+  'workspace.owner_set': {
+    area: 'people',
+    label: 'Hosting service set the workspace owner',
+    fields: ['created', 'promoted'],
+  },
 
   // Security ----------------------------------------------------------------------------------------------------------
   'auth.signed_in': { area: 'security', label: 'Signed in', fields: ['method', 'app', 'secondFactor'] },
-  'auth.sign_in_failed': { area: 'security', label: 'Failed to sign in', fields: ['method', 'reason', 'app', 'failuresLastHour'] },
+  'auth.sign_in_failed': {
+    area: 'security',
+    label: 'Failed to sign in',
+    fields: ['method', 'reason', 'app', 'failuresLastHour'],
+  },
   // Codes people typed are never stored, right or wrong.
-  'auth.two_factor_failed': { area: 'security', label: 'Failed the second sign-in step', fields: ['method', 'reason', 'failuresLastHour'] },
+  'auth.two_factor_failed': {
+    area: 'security',
+    label: 'Failed the second sign-in step',
+    fields: ['method', 'reason', 'failuresLastHour'],
+  },
   'account.two_factor_enabled': { area: 'security', label: 'Turned on two-factor sign-in', fields: ['method'] },
   'account.two_factor_disabled': { area: 'security', label: 'Turned off two-factor sign-in', fields: NO_FIELDS },
   'account.authenticator_added': { area: 'security', label: 'Set up an authenticator app', fields: NO_FIELDS },
@@ -58,8 +88,16 @@ export const AUDIT_ACTIONS = {
   'account.recovery_codes_regenerated': { area: 'security', label: 'Made new recovery codes', fields: NO_FIELDS },
   'account.passkey_added': { area: 'security', label: 'Added a passkey', fields: ['name', 'synced'] },
   'account.passkey_removed': { area: 'security', label: 'Removed a passkey', fields: ['name'] },
-  'user.two_factor_reset': { area: 'security', label: 'Reset someone’s two-factor sign-in', fields: ['authenticator', 'passkeys'] },
-  'settings.two_factor.updated': { area: 'security', label: 'Changed the two-factor requirement', fields: ['required'] },
+  'user.two_factor_reset': {
+    area: 'security',
+    label: 'Reset someone’s two-factor sign-in',
+    fields: ['authenticator', 'passkeys'],
+  },
+  'settings.two_factor.updated': {
+    area: 'security',
+    label: 'Changed the two-factor requirement',
+    fields: ['required'],
+  },
   'account.password_changed': { area: 'security', label: 'Changed their password', fields: NO_FIELDS },
   'account.password_reset': { area: 'security', label: 'Reset their password with an email link', fields: NO_FIELDS },
   // Email addresses and usernames are personal data the log keeps after an account is deleted, so only the fact.
@@ -67,8 +105,16 @@ export const AUDIT_ACTIONS = {
   'account.username_changed': { area: 'security', label: 'Changed their username', fields: NO_FIELDS },
   'account.devices_signed_out': { area: 'security', label: 'Signed out devices', fields: ['count', 'current'] },
   'user.password_reset_sent': { area: 'security', label: 'Sent someone a password reset link', fields: NO_FIELDS },
-  'token.created': { area: 'security', label: 'Created an access token', fields: ['name', 'prefix', 'scopes', 'expiresAt'] },
-  'token.revoked': { area: 'security', label: 'Revoked an access token', fields: ['name', 'prefix', 'scopes', 'owner'] },
+  'token.created': {
+    area: 'security',
+    label: 'Created an access token',
+    fields: ['name', 'prefix', 'scopes', 'expiresAt'],
+  },
+  'token.revoked': {
+    area: 'security',
+    label: 'Revoked an access token',
+    fields: ['name', 'prefix', 'scopes', 'owner'],
+  },
   'oauth.authorized': { area: 'security', label: 'Connected an app or assistant', fields: ['client', 'scopes'] },
   'settings.api.updated': { area: 'security', label: 'Changed access token settings', fields: ['enabled'] },
   'settings.signup.updated': { area: 'security', label: 'Changed who can sign up', fields: ['signup'] },
@@ -85,19 +131,53 @@ export const AUDIT_ACTIONS = {
   'settings.ai.updated': {
     area: 'settings',
     label: 'Changed AI settings',
-    fields: ['enabled', 'provider', 'model', 'baseUrl', 'cloudflareAccountId', 'classifier', 'features', 'triage', 'limits'],
+    fields: [
+      'enabled',
+      'provider',
+      'model',
+      'baseUrl',
+      'cloudflareAccountId',
+      'classifier',
+      'features',
+      'triage',
+      'limits',
+    ],
   },
-  'settings.mail.updated': { area: 'settings', label: 'Changed email settings', fields: ['from', 'host', 'port', 'security', 'user'] },
+  'settings.mail.updated': {
+    area: 'settings',
+    label: 'Changed email settings',
+    fields: ['from', 'host', 'port', 'security', 'user'],
+  },
   'settings.branding.updated': { area: 'settings', label: 'Changed branding', fields: ['name', 'accent', 'website'] },
   'settings.branding.logo_changed': { area: 'settings', label: 'Uploaded a logo', fields: NO_FIELDS },
   'settings.branding.logo_removed': { area: 'settings', label: 'Removed the logo', fields: NO_FIELDS },
-  'settings.reminders.updated': { area: 'settings', label: 'Changed due-date reminders', fields: ['enabled', 'hour', 'timeZone'] },
+  'settings.reminders.updated': {
+    area: 'settings',
+    label: 'Changed due-date reminders',
+    fields: ['enabled', 'hour', 'timeZone'],
+  },
   'settings.push.updated': { area: 'settings', label: 'Changed what phone pushes contain', fields: ['content'] },
-  'settings.reminders.sent': { area: 'settings', label: 'Sent due reminders now', fields: ['tasks', 'people', 'skipped'] },
-  'settings.github.updated': { area: 'settings', label: 'Changed the GitHub App', fields: ['appId', 'slug', 'owner', 'htmlUrl'] },
-  'settings.github.created': { area: 'settings', label: 'Created the GitHub App', fields: ['appId', 'slug', 'owner', 'htmlUrl'] },
+  'settings.reminders.sent': {
+    area: 'settings',
+    label: 'Sent due reminders now',
+    fields: ['tasks', 'people', 'skipped'],
+  },
+  'settings.github.updated': {
+    area: 'settings',
+    label: 'Changed the GitHub App',
+    fields: ['appId', 'slug', 'owner', 'htmlUrl'],
+  },
+  'settings.github.created': {
+    area: 'settings',
+    label: 'Created the GitHub App',
+    fields: ['appId', 'slug', 'owner', 'htmlUrl'],
+  },
   'settings.github.removed': { area: 'settings', label: 'Removed the GitHub App', fields: ['appId', 'slug'] },
-  'settings.github.installations_refreshed': { area: 'settings', label: 'Refreshed GitHub installations', fields: ['count'] },
+  'settings.github.installations_refreshed': {
+    area: 'settings',
+    label: 'Refreshed GitHub installations',
+    fields: ['count'],
+  },
   'automation.created': { area: 'settings', label: 'Created an automation', fields: ['name', 'enabled', 'trigger'] },
   'automation.updated': { area: 'settings', label: 'Changed an automation', fields: ['name', 'enabled', 'trigger'] },
   'automation.enabled': { area: 'settings', label: 'Turned an automation on', fields: NO_FIELDS },
@@ -113,15 +193,36 @@ export const AUDIT_ACTIONS = {
   'app.secret_rotated': { area: 'apps', label: 'Replaced an app’s signing secret', fields: NO_FIELDS },
   'app.token_rotated': { area: 'apps', label: 'Replaced an app’s token', fields: NO_FIELDS },
   'app.uninstalled': { area: 'apps', label: 'Uninstalled an app', fields: ['kind'] },
-  'integration.created': { area: 'apps', label: 'Added an integration', fields: ['name', 'allowedOrigins', 'landing', 'canProvision', 'canDelete', 'enabled'] },
-  'integration.updated': { area: 'apps', label: 'Changed an integration', fields: ['name', 'allowedOrigins', 'landing', 'canProvision', 'canDelete', 'enabled'] },
-  'integration.credentials_rotated': { area: 'apps', label: 'Replaced an integration’s key and secret', fields: NO_FIELDS },
+  'integration.created': {
+    area: 'apps',
+    label: 'Added an integration',
+    fields: ['name', 'allowedOrigins', 'landing', 'canProvision', 'canDelete', 'enabled'],
+  },
+  'integration.updated': {
+    area: 'apps',
+    label: 'Changed an integration',
+    fields: ['name', 'allowedOrigins', 'landing', 'canProvision', 'canDelete', 'enabled'],
+  },
+  'integration.credentials_rotated': {
+    area: 'apps',
+    label: 'Replaced an integration’s key and secret',
+    fields: NO_FIELDS,
+  },
   'integration.deleted': { area: 'apps', label: 'Deleted an integration', fields: NO_FIELDS },
   // Webhook addresses can carry tokens (many services put one in the path), so only their names are kept.
-  'webhook.created': { area: 'apps', label: 'Added a webhook', fields: ['name', 'events', 'includeNotes', 'includeEmails'] },
-  'webhook.updated': { area: 'apps', label: 'Changed a webhook', fields: ['name', 'events', 'includeNotes', 'includeEmails', 'enabled'] },
+  'webhook.created': {
+    area: 'apps',
+    label: 'Added a webhook',
+    fields: ['name', 'events', 'includeNotes', 'includeEmails'],
+  },
+  'webhook.updated': {
+    area: 'apps',
+    label: 'Changed a webhook',
+    fields: ['name', 'events', 'includeNotes', 'includeEmails', 'enabled'],
+  },
   'webhook.secret_rotated': { area: 'apps', label: 'Replaced a webhook’s signing secret', fields: NO_FIELDS },
   'webhook.deleted': { area: 'apps', label: 'Deleted a webhook', fields: NO_FIELDS },
+  'agent.notify': { area: 'apps', label: 'Sent a notification to someone', fields: ['urgency', 'channels', 'pageId'] },
 
   // Monitoring --------------------------------------------------------------------------------------------------------
   // Monitor addresses and headers, and alert channel settings, can carry credentials: changed field names only.
@@ -136,8 +237,16 @@ export const AUDIT_ACTIONS = {
     fields: MONITOR_FIELDS,
   },
   'monitor.deleted': { area: 'monitoring', label: 'Deleted a monitor', fields: NO_FIELDS },
-  'alert_channel.created': { area: 'monitoring', label: 'Added an alert channel', fields: ['name', 'type', 'enabled', 'tickets', 'contentLevel'] },
-  'alert_channel.updated': { area: 'monitoring', label: 'Changed an alert channel', fields: ['name', 'enabled', 'tickets', 'contentLevel'] },
+  'alert_channel.created': {
+    area: 'monitoring',
+    label: 'Added an alert channel',
+    fields: ['name', 'type', 'enabled', 'tickets', 'contentLevel'],
+  },
+  'alert_channel.updated': {
+    area: 'monitoring',
+    label: 'Changed an alert channel',
+    fields: ['name', 'enabled', 'tickets', 'contentLevel'],
+  },
   // The heartbeat address can carry a token: recorded as changed, never its value.
   'settings.paging.updated': {
     area: 'monitoring',
@@ -159,8 +268,16 @@ export const AUDIT_ACTIONS = {
     ],
   },
   // The bot token and webhook secret are never recorded: the bot's username only.
-  'settings.paging.telegram_connected': { area: 'monitoring', label: 'Connected the Telegram bot for paging', fields: ['username'] },
-  'settings.paging.telegram_removed': { area: 'monitoring', label: 'Removed the Telegram bot for paging', fields: ['username'] },
+  'settings.paging.telegram_connected': {
+    area: 'monitoring',
+    label: 'Connected the Telegram bot for paging',
+    fields: ['username'],
+  },
+  'settings.paging.telegram_removed': {
+    area: 'monitoring',
+    label: 'Removed the Telegram bot for paging',
+    fields: ['username'],
+  },
   'paging.link_removed': { area: 'monitoring', label: 'Unlinked someone’s paging channel', fields: ['provider'] },
   'alert_channel.deleted': { area: 'monitoring', label: 'Deleted an alert channel', fields: NO_FIELDS },
 } as const satisfies Record<string, AuditActionMeta>
@@ -198,7 +315,8 @@ function clip(value: unknown, depth = 0): unknown {
   if (value instanceof Date) return value.toISOString()
   if (depth >= MAX_DEPTH) return '…'
   if (Array.isArray(value)) return value.slice(0, MAX_ARRAY).map((item) => clip(item, depth + 1))
-  if (typeof value === 'object') return Object.fromEntries(Object.entries(value).map(([k, v]) => [k, clip(v, depth + 1)]))
+  if (typeof value === 'object')
+    return Object.fromEntries(Object.entries(value).map(([k, v]) => [k, clip(v, depth + 1)]))
   return null
 }
 
@@ -218,7 +336,9 @@ export function redactAuditData(action: string, data: AuditData | null | undefin
   if (!data) return {}
   const out: AuditData = {}
   if (Array.isArray(data.changed)) {
-    const names = data.changed.filter((name): name is string => typeof name === 'string').map((name) => name.slice(0, 100))
+    const names = data.changed
+      .filter((name): name is string => typeof name === 'string')
+      .map((name) => name.slice(0, 100))
     if (names.length) out.changed = [...new Set(names)].slice(0, 100)
   }
   const before = pick(data.before, fields)
@@ -250,7 +370,10 @@ function flatten(value: Record<string, unknown>, prefix = '', out: Record<string
  * The fields that differ between two versions of a setting or record, with their values before and after. Pass the
  * result to `audit()`: values outside the action's allowlist are dropped there, leaving only the field names.
  */
-export function auditChanges(before: Record<string, unknown> | null | undefined, after: Record<string, unknown> | null | undefined): AuditData {
+export function auditChanges(
+  before: Record<string, unknown> | null | undefined,
+  after: Record<string, unknown> | null | undefined,
+): AuditData {
   const a = flatten(before ?? {})
   const b = flatten(after ?? {})
   const changed: string[] = []

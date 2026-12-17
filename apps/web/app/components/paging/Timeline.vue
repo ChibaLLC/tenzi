@@ -107,9 +107,11 @@ const decision = computed(() => {
         ? 'A guest chose the urgency'
         : d.declaredBy === 'monitor'
           ? 'The monitor went down'
-          : d.manual
-            ? 'Someone on the team pressed Page the team'
-            : 'Someone on the team set the urgency'
+          : d.declaredBy === 'agent'
+            ? 'An assistant sent an urgent notification'
+            : d.manual
+              ? 'Someone on the team pressed Page the team'
+              : 'Someone on the team set the urgency'
   const ai =
     d.aiCheck === 'off' && (d.declaredBy === 'customer' || d.declaredBy === 'guest')
       ? ' (no AI check yet: the limits for customers apply)'
