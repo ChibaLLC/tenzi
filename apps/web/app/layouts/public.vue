@@ -3,10 +3,10 @@
 const { loggedIn, registered } = useAccess()
 const route = useRoute()
 const { site } = useSite()
-const { basePath } = useSitePaths()
+const { base } = useSitePaths()
 const colorMode = useColorMode()
 // When logged out on a hosted subpath workspace (e.g. tenzi.app/chiballc/), the brand link returns to the host root.
-const rootBrandHref = computed(() => ((!loggedIn.value || !registered.value) && basePath ? '/' : null))
+const rootBrandHref = computed(() => ((!loggedIn.value || !registered.value) && base ? '/' : null))
 const signInLink = computed(() => ({ path: '/auth/login', query: { redirect: route.fullPath } }))
 const nav = computed(() => [
   { label: 'Help', to: '/', active: route.path === '/' },
