@@ -17,12 +17,13 @@ every admin.
 
 ## What pages you
 
-| Source                                          | Severity                                                          |
-| ----------------------------------------------- | ----------------------------------------------------------------- |
-| A ticket opened as, or raised to, **Urgent**    | Urgent                                                            |
-| A ticket opened as, or raised to, **Emergency** | Critical                                                          |
-| A monitor going down                            | The monitor's **Severity**: Critical unless an admin chose Urgent |
-| Someone selects **Page the team**               | What they chose                                                   |
+| Source                                                                 | Severity                                                                     |
+| ---------------------------------------------------------------------- | ---------------------------------------------------------------------------- |
+| A ticket opened as, or raised to, **Urgent**                           | Urgent                                                                       |
+| A ticket opened as, or raised to, **Emergency**                        | Critical                                                                     |
+| A monitor going down                                                   | The monitor's **Severity**: Critical unless an admin chose Urgent            |
+| Someone selects **Page the team**                                      | What they chose                                                              |
+| An AI assistant or script calls `notify_user` with `urgency: "urgent"` | Urgent (sent only to the named team member; never escalates to other admins) |
 
 There's one page per ticket or monitor at a time. Raising a ticket from Urgent to Emergency turns its page Critical and
 tells everyone already paged "Now Critical", instead of paging twice.

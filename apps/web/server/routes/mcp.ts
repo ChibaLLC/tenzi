@@ -17,6 +17,7 @@ const INSTRUCTIONS = `Tenzi is a help desk with tickets, support chats and proje
 - reply_to_ticket and send_conversation_message are seen by the customer unless internal is true. Internal notes are seen only by the team. When in doubt, write an internal note and let a person send the reply.
 - Ticket statuses: Open, Pending, Resolved, Closed. Task statuses are per project: read them with get_project and pass statusId.
 - People and assignees are user IDs: get them from list_people or whoami.
+- Use notify_user when a person needs to hear from you: use urgency "normal" for FYI updates or finished work (in-app, push, email), and urgency "urgent" only when human action is needed right away (pages a team member on their personal paging channels). Omit userId to notify the token owner.
 - Errors explain what to change; a 403 means the token lacks a scope or the person's role doesn't allow it.`
 
 const idParam = { integer: z.coerce.number().int().positive(), string: z.string().min(1).max(40) }
@@ -24,7 +25,8 @@ const idParam = { integer: z.coerce.number().int().positive(), string: z.string(
 /** One input schema per tool: path parameters, then query or body fields, flat. */
 function inputSchema(endpoint: Endpoint) {
   const shape: Record<string, z.ZodType> = {}
-  for (const [name, type] of Object.entries(endpoint.params ?? {})) shape[name] = idParam[type].describe(`The ${name} in ${endpoint.path}`)
+  for (const [name, type] of Object.entries(endpoint.params ?? {}))
+    shape[name] = idParam[type].describe(`The ${name} in ${endpoint.path}`)
   for (const schema of [endpoint.query, endpoint.body]) {
     if (!(schema instanceof z.ZodObject)) continue
     for (const [name, field] of Object.entries(schema.shape as Record<string, z.ZodType>)) {
@@ -62,17 +64,26 @@ async function callEndpoint(event: H3Event, endpoint: Endpoint, args: Record<str
   })
   const withBody = endpoint.method === 'POST' || endpoint.method === 'PATCH'
   const query = new URLSearchParams()
-  if (!withBody) for (const [name, value] of Object.entries(rest)) if (value !== undefined && value !== null) query.set(name, String(value))
+  if (!withBody)
+    for (const [name, value] of Object.entries(rest))
+      if (value !== undefined && value !== null) query.set(name, String(value))
   const url = `/api/v1${path}${query.size ? `?${query}` : ''}`
 
-  const cf = event.context.cloudflare as { env?: unknown; context?: { waitUntil(p: Promise<unknown>): void } } | undefined
+  const cf = event.context.cloudflare as
+    { env?: unknown; context?: { waitUntil(p: Promise<unknown>): void } } | undefined
   // In-process, so the path carries the base the server is mounted at.
   const response = await useNitroApp().localFetch(sitePath(url), {
     method: endpoint.method,
-    headers: { authorization: getRequestHeader(event, 'authorization') ?? '', ...(withBody ? { 'content-type': 'application/json' } : {}) },
+    headers: {
+      authorization: getRequestHeader(event, 'authorization') ?? '',
+      ...(withBody ? { 'content-type': 'application/json' } : {}),
+    },
     body: withBody ? JSON.stringify(rest) : undefined,
     // Keep the Worker's bindings, so realtime updates and mail work for changes made through MCP.
-    context: { waitUntil: cf?.context ? (p: Promise<unknown>) => cf.context!.waitUntil(p) : undefined, _platform: { cloudflare: event.context.cloudflare } },
+    context: {
+      waitUntil: cf?.context ? (p: Promise<unknown>) => cf.context!.waitUntil(p) : undefined,
+      _platform: { cloudflare: event.context.cloudflare },
+    },
   } as RequestInit)
   const text = await response.text()
   let data: unknown = null
@@ -82,10 +93,12 @@ async function callEndpoint(event: H3Event, endpoint: Endpoint, args: Record<str
     data = text
   }
   if (!response.ok) {
-    const message = (data as { message?: string } | null)?.message ?? (typeof data === 'string' ? data : response.statusText)
+    const message =
+      (data as { message?: string } | null)?.message ?? (typeof data === 'string' ? data : response.statusText)
     return { isError: true, content: [{ type: 'text', text: `${response.status}: ${message}` }] }
   }
-  const structured = data && typeof data === 'object' && !Array.isArray(data) ? (data as Record<string, unknown>) : { data }
+  const structured =
+    data && typeof data === 'object' && !Array.isArray(data) ? (data as Record<string, unknown>) : { data }
   return { content: [{ type: 'text', text: JSON.stringify(structured) }], structuredContent: structured }
 }
 
@@ -116,7 +129,12 @@ function buildServer(event: H3Event, scopes: Set<string>) {
 
 export default defineEventHandler(async (event) => {
   if (event.method === 'GET' && !getRequestHeader(event, 'accept')?.includes('text/event-stream')) {
-    return { name: 'Tenzi MCP server', docs: 'https://chiballc.github.io/tenzi/integrate/mcp', transport: 'streamable-http', endpoint: requestSiteUrl(event, '/mcp') }
+    return {
+      name: 'Tenzi MCP server',
+      docs: 'https://chiballc.github.io/tenzi/integrate/mcp',
+      transport: 'streamable-http',
+      endpoint: requestSiteUrl(event, '/mcp'),
+    }
   }
   let auth: Awaited<ReturnType<typeof authenticateToken>>
   try {
@@ -125,10 +143,17 @@ export default defineEventHandler(async (event) => {
     const status = (error as { statusCode?: number }).statusCode ?? 401
     setResponseStatus(event, status)
     // Points OAuth-capable clients (Claude and ChatGPT connectors…) at the authorization server (RFC 9728).
-    if (status === 401) setHeader(event, 'WWW-Authenticate', `Bearer resource_metadata="${requestSiteUrl(event, '/.well-known/oauth-protected-resource/mcp')}"`)
+    if (status === 401)
+      setHeader(
+        event,
+        'WWW-Authenticate',
+        `Bearer resource_metadata="${requestSiteUrl(event, '/.well-known/oauth-protected-resource/mcp')}"`,
+      )
     return { error: (error as Error).message }
   }
   const scopes = event.context.apiScopes as Set<string>
   const handler = createMcpHandler(() => buildServer(event, scopes), { legacy: 'stateless' })
-  return handler.fetch(toWebRequest(event), { authInfo: { token: auth.tokenId, clientId: 'personal-access-token', scopes: [...scopes] } })
+  return handler.fetch(toWebRequest(event), {
+    authInfo: { token: auth.tokenId, clientId: 'personal-access-token', scopes: [...scopes] },
+  })
 })

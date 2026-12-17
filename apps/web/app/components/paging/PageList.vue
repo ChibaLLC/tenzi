@@ -155,6 +155,7 @@ async function act(p: PageDTO, action: 'ack' | 'resolve') {
           <template v-if="p.step >= 2"> · escalated</template>
           <template v-if="p.acknowledgedBy"> · acknowledged by {{ p.acknowledgedBy.name }}</template>
           <template v-if="p.source === 'manual' && p.openedBy"> · paged by {{ p.openedBy.name }}</template>
+          <template v-else-if="p.source === 'agent' && p.openedBy"> · from {{ p.openedBy.name }}</template>
         </p>
       </div>
       <!-- Phones: the actions get their own row, so the page's description keeps its width. -->

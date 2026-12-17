@@ -30,27 +30,50 @@ const icons: Record<string, string> = {
   automation: 'i-lucide-workflow',
   conversation: 'i-lucide-message-circle',
   monitor: 'i-lucide-activity',
+  agent: 'i-lucide-bot',
+  paging: 'i-lucide-bell-ring',
 }
 </script>
 
 <template>
   <div class="flex flex-col gap-3">
     <UAlert
-      v-if="push.checked.value && push.supported.value && !push.subscribed.value && (push.permission.value !== 'denied' || push.problem.value)"
+      v-if="
+        push.checked.value &&
+        push.supported.value &&
+        !push.subscribed.value &&
+        (push.permission.value !== 'denied' || push.problem.value)
+      "
       color="neutral"
       variant="subtle"
       icon="i-lucide-bell-ring"
       title="Get notified when Tenzi is closed"
       :description="push.problem.value || undefined"
-      :actions="push.permission.value === 'denied' ? [] : [{ label: 'Turn on', loading: push.busy.value, onClick: enablePush }]"
+      :actions="
+        push.permission.value === 'denied' ? [] : [{ label: 'Turn on', loading: push.busy.value, onClick: enablePush }]
+      "
     />
 
-    <p v-if="unread > items.length" class="text-xs text-muted">Showing the latest {{ items.length }} of {{ unread }} unread.</p>
+    <p v-if="unread > items.length" class="text-xs text-muted">
+      Showing the latest {{ items.length }} of {{ unread }} unread.
+    </p>
     <div v-if="items.length" class="flex justify-end">
-      <UButton size="xs" color="neutral" variant="link" icon="i-lucide-check-check" label="Mark all as read" @click="markAllRead" />
+      <UButton
+        size="xs"
+        color="neutral"
+        variant="link"
+        icon="i-lucide-check-check"
+        label="Mark all as read"
+        @click="markAllRead"
+      />
     </div>
 
-    <UEmpty v-if="!items.length" icon="i-lucide-bell-off" title="You're all caught up" description="New mentions and ticket updates show up here." />
+    <UEmpty
+      v-if="!items.length"
+      icon="i-lucide-bell-off"
+      title="You're all caught up"
+      description="New mentions and ticket updates show up here."
+    />
 
     <ul v-else class="divide-y divide-default">
       <li v-for="n in items" :key="n.id" class="group flex items-start gap-3 py-3">
@@ -59,9 +82,18 @@ const icons: Record<string, string> = {
         </span>
         <button class="min-w-0 flex-1 text-left" @click="open(n)">
           <p class="text-sm text-highlighted">{{ n.message }}</p>
-          <p class="text-xs text-muted"><NuxtTime v-if="n.createdAt" :datetime="n.createdAt" relative :title="formatDateTime(n.createdAt)" /></p>
+          <p class="text-xs text-muted">
+            <NuxtTime v-if="n.createdAt" :datetime="n.createdAt" relative :title="formatDateTime(n.createdAt)" />
+          </p>
         </button>
-        <UButton size="xs" color="neutral" variant="ghost" icon="i-lucide-x" aria-label="Dismiss" @click="markRead(n.id)" />
+        <UButton
+          size="xs"
+          color="neutral"
+          variant="ghost"
+          icon="i-lucide-x"
+          aria-label="Dismiss"
+          @click="markRead(n.id)"
+        />
       </li>
     </ul>
   </div>

@@ -198,7 +198,15 @@ export type PageSubjectInput =
   { type: 'ticket'; assigneeId: string | null } | { type: 'monitor'; followerIds: readonly string[] }
 
 export type RouteReason =
-  'assignee' | 'on_call' | 'preferences' | 'follows' | 'all_monitors' | 'page_the_team' | 'escalation' | 'nobody_else'
+  | 'assignee'
+  | 'on_call'
+  | 'preferences'
+  | 'follows'
+  | 'all_monitors'
+  | 'page_the_team'
+  | 'escalation'
+  | 'nobody_else'
+  | 'agent'
 
 export interface RoutedPerson {
   userId: string
@@ -270,6 +278,7 @@ export const routeReasonMeta: Record<RouteReason, { label: string }> = {
   page_the_team: { label: 'Page the team' },
   escalation: { label: 'Escalated to admins' },
   nobody_else: { label: 'Admin: nobody else takes it' },
+  agent: { label: 'Notified by an assistant' },
 }
 
 export type PageChannelKind = 'telegram' | 'ntfy' | 'webpush' | 'app'
@@ -376,10 +385,11 @@ export function pageDueAction(
 export interface PageView {
   id: string
   severity: PageSeverity
-  source: 'ticket' | 'monitor' | 'manual'
+  source: 'ticket' | 'monitor' | 'manual' | 'agent'
   subject:
     | { type: 'ticket'; ref: string; urgency: 'Default' | 'Urgent' | 'Emergency' }
     | { type: 'monitor'; name: string; error: string | null }
+    | { type: 'agent'; title: string | null }
   title: string | null
   reporter: string | null
   excerpt: string | null
@@ -402,6 +412,7 @@ export interface PageMessage {
 
 function about(v: PageView) {
   if (v.subject.type === 'monitor') return `${v.subject.name} is down${v.subject.error ? `: ${v.subject.error}` : ''}`
+  if (v.subject.type === 'agent') return v.subject.title ?? 'An assistant needs you'
   if (v.source === 'manual') return `Page the team about ticket ${v.subject.ref}`
   return v.subject.urgency === 'Default' ? `Ticket ${v.subject.ref}` : `${v.subject.urgency} ticket ${v.subject.ref}`
 }

@@ -22,7 +22,26 @@ export const FIELD_TYPES = ['text', 'number', 'date', 'select', 'multiselect', '
 export const RELATION_KINDS = ['blocks', 'blocked_by', 'relates'] as const
 
 /** Colour names map to Nuxt UI / Tailwind palettes. */
-export const PALETTE = ['neutral', 'red', 'orange', 'amber', 'yellow', 'lime', 'green', 'emerald', 'teal', 'cyan', 'sky', 'blue', 'indigo', 'violet', 'purple', 'fuchsia', 'pink', 'rose'] as const
+export const PALETTE = [
+  'neutral',
+  'red',
+  'orange',
+  'amber',
+  'yellow',
+  'lime',
+  'green',
+  'emerald',
+  'teal',
+  'cyan',
+  'sky',
+  'blue',
+  'indigo',
+  'violet',
+  'purple',
+  'fuchsia',
+  'pink',
+  'rose',
+] as const
 
 export const DEFAULT_WORKFLOW = [
   { name: 'To do', color: 'neutral', isDone: false },
@@ -54,7 +73,26 @@ export type CaptchaProvider = (typeof CAPTCHA_PROVIDERS)[number]
 export const CAPTCHA_HEADER = 'x-captcha-token'
 
 /** Accent colours offered in Settings → Branding (Nuxt UI / Tailwind palette names), with the 600 shade for emails. */
-export const ACCENT_COLOR_NAMES = ['cobalt', 'red', 'orange', 'amber', 'yellow', 'lime', 'green', 'emerald', 'teal', 'cyan', 'sky', 'blue', 'indigo', 'violet', 'purple', 'fuchsia', 'pink', 'rose'] as const
+export const ACCENT_COLOR_NAMES = [
+  'cobalt',
+  'red',
+  'orange',
+  'amber',
+  'yellow',
+  'lime',
+  'green',
+  'emerald',
+  'teal',
+  'cyan',
+  'sky',
+  'blue',
+  'indigo',
+  'violet',
+  'purple',
+  'fuchsia',
+  'pink',
+  'rose',
+] as const
 export type AccentColor = (typeof ACCENT_COLOR_NAMES)[number]
 export const ACCENT_COLORS: Record<AccentColor, string> = {
   cobalt: '#0061d8',
@@ -92,6 +130,7 @@ export const API_SCOPES = [
   'tasks:read',
   'tasks:write',
   'people:read',
+  'notifications:write',
 ] as const
 export type ApiScope = (typeof API_SCOPES)[number]
 
@@ -124,6 +163,30 @@ export const WEBHOOK_EVENTS = [
 export type WebhookEventType = (typeof WEBHOOK_EVENTS)[number]
 
 /** Automations (server/utils/automations.ts): the events that can start one, and what they can check and do. */
-export const AUTOMATION_TRIGGERS = ['ticket.created', 'ticket.updated', 'ticket.comment.created', 'task.created', 'task.updated', 'task.comment.created'] as const
-export const AUTOMATION_OPERATORS = ['equals', 'not_equals', 'contains', 'not_contains', 'is_set', 'is_not_set', 'changed'] as const
-export const AUTOMATION_ACTIONS = ['ticket.set_status', 'ticket.assign', 'ticket.comment', 'ticket.add_label', 'task.assign', 'task.set_priority', 'task.comment', 'notify'] as const
+export const AUTOMATION_TRIGGERS = [
+  'ticket.created',
+  'ticket.updated',
+  'ticket.comment.created',
+  'task.created',
+  'task.updated',
+  'task.comment.created',
+] as const
+export const AUTOMATION_OPERATORS = [
+  'equals',
+  'not_equals',
+  'contains',
+  'not_contains',
+  'is_set',
+  'is_not_set',
+  'changed',
+] as const
+export const AUTOMATION_ACTIONS = [
+  'ticket.set_status',
+  'ticket.assign',
+  'ticket.comment',
+  'ticket.add_label',
+  'task.assign',
+  'task.set_priority',
+  'task.comment',
+  'notify',
+] as const

@@ -235,6 +235,38 @@ export async function buildPageView(
       link: publicUrl(event, ticketLink(ticket)),
     }
   }
+  if (page.subjectType === 'agent') {
+    const title =
+      typeof page.decision.title === 'string' && page.decision.title.trim() ? page.decision.title.trim() : null
+    const linkPath =
+      typeof page.decision.link === 'string' && isSafeRelativeLink(page.decision.link)
+        ? page.decision.link
+        : `/paging?page=${page.id}`
+    const actor =
+      standard && page.openedById
+        ? await db.query.users.findFirst({
+            where: eq(schema.users.id, page.openedById),
+            columns: { id: true, name: true, displayName: true, isGuest: true },
+          })
+        : null
+    const flat = (page.reason ?? '').replace(/\s+/g, ' ').trim()
+    return {
+      id: page.id,
+      severity: page.severity,
+      source: page.source,
+      subject: { type: 'agent', title },
+      title: null,
+      reporter: standard && actor ? displayName(actor) : null,
+      excerpt:
+        standard && flat
+          ? flat.length > PAGE_EXCERPT_CHARS
+            ? `${flat.slice(0, PAGE_EXCERPT_CHARS - 1)}…`
+            : flat
+          : null,
+      reason: null,
+      link: publicUrl(event, linkPath),
+    }
+  }
   const monitor = await db.query.monitors.findFirst({ where: eq(schema.monitors.id, Number(page.subjectId)) })
   if (!monitor) return null
   return {
@@ -324,7 +356,11 @@ export async function postNtfy(
   })
   if (response.ok) return
   // Never the answer verbatim: it can echo the topic or a token.
-  const text = httpErrorText(response.status, response.statusText, (await response.text().catch(() => '')).slice(0, 500))
+  const text = httpErrorText(
+    response.status,
+    response.statusText,
+    (await response.text().catch(() => '')).slice(0, 500),
+  )
   if (response.status === 401 || response.status === 403 || response.status === 404) throw new GoneError(text)
   throw new Error(text)
 }

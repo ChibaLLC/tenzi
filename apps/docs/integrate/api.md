@@ -31,14 +31,15 @@ A call needs two things: the scope of the endpoint, and a role that allows the a
 `tickets:write` still can't change tickets, because viewers can't; see [Roles and permissions](/reference/roles).
 Role changes apply at once.
 
-| Scope | Allows |
-| --- | --- |
-| `tickets:read`, `tickets:write` | Tickets, their replies and files |
-| `notes:read`, `notes:write` | Internal notes on tickets and support chats, and internal comments on tasks. Without `notes:read`, notes are left out of every answer. |
-| `conversations:read`, `conversations:write` | Support chats |
-| `projects:read` | Projects and their boards |
-| `tasks:read`, `tasks:write` | Tasks and task comments |
-| `people:read` | The team list, and email addresses anywhere. Without it, `email` fields are removed from every answer. |
+| Scope                                       | Allows                                                                                                                                 |
+| ------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------- |
+| `tickets:read`, `tickets:write`             | Tickets, their replies and files                                                                                                       |
+| `notes:read`, `notes:write`                 | Internal notes on tickets and support chats, and internal comments on tasks. Without `notes:read`, notes are left out of every answer. |
+| `conversations:read`, `conversations:write` | Support chats                                                                                                                          |
+| `projects:read`                             | Projects and their boards                                                                                                              |
+| `tasks:read`, `tasks:write`                 | Tasks and task comments                                                                                                                |
+| `people:read`                               | The team list, and email addresses anywhere. Without it, `email` fields are removed from every answer.                                 |
+| `notifications:write`                       | Send notifications to yourself or an active teammate (normal in-app/push/email, or urgent paging on personal channels).                |
 
 ## Make a call
 
@@ -58,7 +59,11 @@ const headers = { authorization: `Bearer ${process.env.TENZI_TOKEN}`, 'content-t
 const ticket = await fetch(`${TENZI}/tickets`, {
   method: 'POST',
   headers: { ...headers, 'idempotency-key': crypto.randomUUID() },
-  body: JSON.stringify({ title: 'Disk almost full on db-2', info: 'Raised by the monitoring script.', urgency: 'Urgent' }),
+  body: JSON.stringify({
+    title: 'Disk almost full on db-2',
+    info: 'Raised by the monitoring script.',
+    urgency: 'Urgent',
+  }),
 }).then((r) => r.json())
 
 await fetch(`${TENZI}/tickets/${ticket.id}/comments`, {
@@ -91,53 +96,54 @@ Replace `https://tickets.example.com` with your Tenzi address.
 The full description, with every field and limit, is OpenAPI 3.1 at `/api/v1/openapi.json` on your Tenzi. Tools
 such as Postman, Insomnia, n8n and Zapier's API builder can import it.
 
-| Method | Path | Does | Scope |
-| --- | --- | --- | --- |
-| `GET` | `/me` | Who the token acts as, and its scopes | Any |
-| `GET` | `/tickets` | List tickets, latest activity first; `status=active` for open and pending only | `tickets:read` |
-| `POST` | `/tickets` | Open a ticket | `tickets:write` |
-| `GET` | `/tickets/{id}` | Get a ticket with its replies, files and linked tasks | `tickets:read` |
-| `PATCH` | `/tickets/{id}` | Change a ticket's status, assignee, title, visibility, urgency or labels (`labelIds`) | `tickets:write` |
-| `DELETE` | `/tickets/{id}` | Delete a ticket, its replies and files (admins) | `tickets:write` |
-| `POST` | `/tickets/{id}/comments` | Reply to a ticket, or add an internal note. `toConversation: true` also posts it in the ticket's support chat (needs `conversations:write`); `toTasks: true` also posts it on the ticket's tasks (needs `tasks:write`). Admins and members only. | `tickets:write` |
-| `GET` | `/conversations` | List support chats | `conversations:read` |
-| `GET` | `/conversations/{id}` | Get a support chat with its messages | `conversations:read` |
-| `PATCH` | `/conversations/{id}` | Assign, close or reopen a support chat | `conversations:write` |
-| `POST` | `/conversations/{id}/messages` | Send a message in a support chat | `conversations:write` |
-| `GET` | `/projects` | List projects | `projects:read` |
-| `GET` | `/projects/{key}` | Get a project's board: statuses, tasks, labels and members | `projects:read` |
-| `POST` | `/projects/{key}/tasks` | Create a task | `tasks:write` |
-| `GET` | `/tasks/search` | Search tasks by reference or title | `tasks:read` |
-| `GET` | `/tasks/mine` | Tasks assigned to you | `tasks:read` |
-| `GET` | `/tasks/{id}` | Get a task with its comments, subtasks and activity, and `support`: the ticket it was made from and that ticket's support chat | `tasks:read` |
-| `PATCH` | `/tasks/{id}` | Change a task | `tasks:write` |
-| `DELETE` | `/tasks/{id}` | Delete a task and its subtasks | `tasks:write` |
-| `POST` | `/tasks/{id}/comments` | Comment on a task. `toTicket: true` also posts it on the task's ticket, as an internal note (`ticketAs: "note"`, the default; needs `notes:write`) or a reply (`ticketAs: "reply"`); `toConversation: true` also posts a reply in the ticket's support chat (needs `conversations:write`). Needs `tickets:write` too. Not for replies inside a thread; an internal comment can only go as a note. | `tasks:write` |
-| `GET` | `/tickets/{id}/links` | Links on a ticket | `tickets:read` |
-| `POST` | `/tickets/{id}/links` | Add a link to a ticket, or update the one with the same URL | `tickets:write` |
-| `GET` | `/tasks/{id}/links` | Links on a task | `tasks:read` |
-| `POST` | `/tasks/{id}/links` | Add a link to a task, or update the one with the same URL | `tasks:write` |
-| `DELETE` | `/links/{id}` | Remove a link | `tickets:write` or `tasks:write` |
-| `GET` | `/agent-sessions/{id}` | An agent session and its activities (the app's own token only) | None |
-| `PATCH` | `/agent-sessions/{id}` | Mark a session active or complete, or set its `externalUrl` | None |
-| `POST` | `/agent-sessions/{id}/activities` | Report a thought, action, question, response or error ([Build an agent](/integrate/apps#build-an-agent)) | None; questions and responses need the comment's scope |
-| `GET` | `/people` | The team: admins, members and viewers | `people:read` |
-| `GET` | `/labels` | Labels for tickets and tasks, with their descriptions | None |
-| `GET` | `/events` | What happened, oldest first | The area's read scope |
+| Method   | Path                              | Does                                                                                                                                                                                                                                                                                                                                                                                              | Scope                                                  |
+| -------- | --------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------ |
+| `GET`    | `/me`                             | Who the token acts as, and its scopes                                                                                                                                                                                                                                                                                                                                                             | Any                                                    |
+| `GET`    | `/tickets`                        | List tickets, latest activity first; `status=active` for open and pending only                                                                                                                                                                                                                                                                                                                    | `tickets:read`                                         |
+| `POST`   | `/tickets`                        | Open a ticket                                                                                                                                                                                                                                                                                                                                                                                     | `tickets:write`                                        |
+| `GET`    | `/tickets/{id}`                   | Get a ticket with its replies, files and linked tasks                                                                                                                                                                                                                                                                                                                                             | `tickets:read`                                         |
+| `PATCH`  | `/tickets/{id}`                   | Change a ticket's status, assignee, title, visibility, urgency or labels (`labelIds`)                                                                                                                                                                                                                                                                                                             | `tickets:write`                                        |
+| `DELETE` | `/tickets/{id}`                   | Delete a ticket, its replies and files (admins)                                                                                                                                                                                                                                                                                                                                                   | `tickets:write`                                        |
+| `POST`   | `/tickets/{id}/comments`          | Reply to a ticket, or add an internal note. `toConversation: true` also posts it in the ticket's support chat (needs `conversations:write`); `toTasks: true` also posts it on the ticket's tasks (needs `tasks:write`). Admins and members only.                                                                                                                                                  | `tickets:write`                                        |
+| `GET`    | `/conversations`                  | List support chats                                                                                                                                                                                                                                                                                                                                                                                | `conversations:read`                                   |
+| `GET`    | `/conversations/{id}`             | Get a support chat with its messages                                                                                                                                                                                                                                                                                                                                                              | `conversations:read`                                   |
+| `PATCH`  | `/conversations/{id}`             | Assign, close or reopen a support chat                                                                                                                                                                                                                                                                                                                                                            | `conversations:write`                                  |
+| `POST`   | `/conversations/{id}/messages`    | Send a message in a support chat                                                                                                                                                                                                                                                                                                                                                                  | `conversations:write`                                  |
+| `GET`    | `/projects`                       | List projects                                                                                                                                                                                                                                                                                                                                                                                     | `projects:read`                                        |
+| `GET`    | `/projects/{key}`                 | Get a project's board: statuses, tasks, labels and members                                                                                                                                                                                                                                                                                                                                        | `projects:read`                                        |
+| `POST`   | `/projects/{key}/tasks`           | Create a task                                                                                                                                                                                                                                                                                                                                                                                     | `tasks:write`                                          |
+| `GET`    | `/tasks/search`                   | Search tasks by reference or title                                                                                                                                                                                                                                                                                                                                                                | `tasks:read`                                           |
+| `GET`    | `/tasks/mine`                     | Tasks assigned to you                                                                                                                                                                                                                                                                                                                                                                             | `tasks:read`                                           |
+| `GET`    | `/tasks/{id}`                     | Get a task with its comments, subtasks and activity, and `support`: the ticket it was made from and that ticket's support chat                                                                                                                                                                                                                                                                    | `tasks:read`                                           |
+| `PATCH`  | `/tasks/{id}`                     | Change a task                                                                                                                                                                                                                                                                                                                                                                                     | `tasks:write`                                          |
+| `DELETE` | `/tasks/{id}`                     | Delete a task and its subtasks                                                                                                                                                                                                                                                                                                                                                                    | `tasks:write`                                          |
+| `POST`   | `/tasks/{id}/comments`            | Comment on a task. `toTicket: true` also posts it on the task's ticket, as an internal note (`ticketAs: "note"`, the default; needs `notes:write`) or a reply (`ticketAs: "reply"`); `toConversation: true` also posts a reply in the ticket's support chat (needs `conversations:write`). Needs `tickets:write` too. Not for replies inside a thread; an internal comment can only go as a note. | `tasks:write`                                          |
+| `GET`    | `/tickets/{id}/links`             | Links on a ticket                                                                                                                                                                                                                                                                                                                                                                                 | `tickets:read`                                         |
+| `POST`   | `/tickets/{id}/links`             | Add a link to a ticket, or update the one with the same URL                                                                                                                                                                                                                                                                                                                                       | `tickets:write`                                        |
+| `GET`    | `/tasks/{id}/links`               | Links on a task                                                                                                                                                                                                                                                                                                                                                                                   | `tasks:read`                                           |
+| `POST`   | `/tasks/{id}/links`               | Add a link to a task, or update the one with the same URL                                                                                                                                                                                                                                                                                                                                         | `tasks:write`                                          |
+| `DELETE` | `/links/{id}`                     | Remove a link                                                                                                                                                                                                                                                                                                                                                                                     | `tickets:write` or `tasks:write`                       |
+| `GET`    | `/agent-sessions/{id}`            | An agent session and its activities (the app's own token only)                                                                                                                                                                                                                                                                                                                                    | None                                                   |
+| `PATCH`  | `/agent-sessions/{id}`            | Mark a session active or complete, or set its `externalUrl`                                                                                                                                                                                                                                                                                                                                       | None                                                   |
+| `POST`   | `/agent-sessions/{id}/activities` | Report a thought, action, question, response or error ([Build an agent](/integrate/apps#build-an-agent))                                                                                                                                                                                                                                                                                          | None; questions and responses need the comment's scope |
+| `POST`   | `/notifications`                  | Send a notification to yourself (default) or an active teammate: `message`, optional `title`, optional relative `link` (starting with `/`), optional `userId`, and `urgency` (`normal` or `urgent`). Urgent notifications page a team member on their personal paging channels.                                                                                                                   | `notifications:write`                                  |
+| `GET`    | `/people`                         | The team: admins, members and viewers                                                                                                                                                                                                                                                                                                                                                             | `people:read`                                          |
+| `GET`    | `/labels`                         | Labels for tickets and tasks, with their descriptions                                                                                                                                                                                                                                                                                                                                             | None                                                   |
+| `GET`    | `/events`                         | What happened, oldest first                                                                                                                                                                                                                                                                                                                                                                       | The area's read scope                                  |
 
 Answers have the same shape as what Tenzi's own pages show, so a ticket from the API looks like a ticket on screen.
 
 People (`GET /me`, `GET /people`, board `members`) look like this:
 
-| Field | Type | Description |
-| --- | --- | --- |
-| `id` | string | User ID, for `assigneeId` and `mentions`. |
-| `name` | string | The name to show: their display name, else their username. |
-| `username` | string or `null` | Their unique handle. Write `@username` in a comment to mention them, and send their `id` in `mentions`. |
-| `email` | string or `null` | Only with `people:read`. |
-| `role`, `isAdmin`, `isGuest`, `isInternal` | | Their role. |
-| `avatarUrl` | string or `null` | Path of their profile picture, such as `/avatars/3f…9a.png`, relative to your Tenzi address. `null`: show initials. |
-| `suspended` | boolean | An admin suspended them. `/people` still lists them, so names on old work resolve, but they can't be assigned or mentioned. |
+| Field                                      | Type             | Description                                                                                                                 |
+| ------------------------------------------ | ---------------- | --------------------------------------------------------------------------------------------------------------------------- |
+| `id`                                       | string           | User ID, for `assigneeId` and `mentions`.                                                                                   |
+| `name`                                     | string           | The name to show: their display name, else their username.                                                                  |
+| `username`                                 | string or `null` | Their unique handle. Write `@username` in a comment to mention them, and send their `id` in `mentions`.                     |
+| `email`                                    | string or `null` | Only with `people:read`.                                                                                                    |
+| `role`, `isAdmin`, `isGuest`, `isInternal` |                  | Their role.                                                                                                                 |
+| `avatarUrl`                                | string or `null` | Path of their profile picture, such as `/avatars/3f…9a.png`, relative to your Tenzi address. `null`: show initials.         |
+| `suspended`                                | boolean          | An admin suspended them. `/people` still lists them, so names on old work resolve, but they can't be assigned or mentioned. |
 
 Comments also carry `authorAvatarUrl`.
 
@@ -160,20 +166,20 @@ Comments also carry `authorAvatarUrl`.
 - **Versions.** `/api/v1` only grows: fields and endpoints are added, never removed or changed. A breaking change would
   come as `/api/v2`.
 
-| Status | `data.code` | Cause |
-| --- | --- | --- |
-| `401` | `unauthenticated` | No token, or not a `tkp_` token. Browser session cookies don't work here. |
-| `401` | `invalid_token` | The token is wrong, revoked, or its owner was deleted. |
-| `401` | `token_expired` | Create a new token. |
-| `403` | `tokens_disabled` | An admin turned access tokens off. |
-| `403` | `account_suspended` | An admin suspended the token's owner. The token works again if they're reactivated. |
-| `403` | `app_disabled` | An app's token: an admin turned the app off or uninstalled it. |
-| `403` | `app_only` | Agent sessions: use the app's own token. |
-| `403` | `insufficient_scope` | The token lacks the scope named in `message`. |
-| `403` | None | Your role doesn't allow it, for example a viewer changing a ticket. |
-| `404` | `not_found` | No such endpoint. Missing tickets and tasks answer `404` too, with a message. |
-| `422` | `idempotency_key_reused` | The `Idempotency-Key` was used for a different request. |
-| `429` | `rate_limited` | Over the per-token limit, or 30 calls with unknown tokens from your address in 15 minutes. Wait for `Retry-After` seconds. |
+| Status | `data.code`              | Cause                                                                                                                      |
+| ------ | ------------------------ | -------------------------------------------------------------------------------------------------------------------------- |
+| `401`  | `unauthenticated`        | No token, or not a `tkp_` token. Browser session cookies don't work here.                                                  |
+| `401`  | `invalid_token`          | The token is wrong, revoked, or its owner was deleted.                                                                     |
+| `401`  | `token_expired`          | Create a new token.                                                                                                        |
+| `403`  | `tokens_disabled`        | An admin turned access tokens off.                                                                                         |
+| `403`  | `account_suspended`      | An admin suspended the token's owner. The token works again if they're reactivated.                                        |
+| `403`  | `app_disabled`           | An app's token: an admin turned the app off or uninstalled it.                                                             |
+| `403`  | `app_only`               | Agent sessions: use the app's own token.                                                                                   |
+| `403`  | `insufficient_scope`     | The token lacks the scope named in `message`.                                                                              |
+| `403`  | None                     | Your role doesn't allow it, for example a viewer changing a ticket.                                                        |
+| `404`  | `not_found`              | No such endpoint. Missing tickets and tasks answer `404` too, with a message.                                              |
+| `422`  | `idempotency_key_reused` | The `Idempotency-Key` was used for a different request.                                                                    |
+| `429`  | `rate_limited`           | Over the per-token limit, or 30 calls with unknown tokens from your address in 15 minutes. Wait for `Retry-After` seconds. |
 
 ## Follow what happens
 
