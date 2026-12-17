@@ -95,6 +95,7 @@ export const EXPORT_POLICY: Record<string, TablePolicy> = {
   idempotency_keys: out('Stored API responses for retried requests.'),
   agent_sessions: all,
   agent_activities: all,
+  agent_prompts: all,
   automations: all,
 
   // AI
