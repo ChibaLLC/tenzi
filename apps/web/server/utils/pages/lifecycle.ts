@@ -981,6 +981,11 @@ export async function pageAgentUser(
     message: string
     title?: string
     link?: string
+    prompt?: {
+      id: string
+      options: { id: string; label: string; style?: 'primary' | 'neutral' | 'danger' }[]
+      expiresAt: Date
+    }
   },
 ) {
   const now = Date.now()
@@ -1001,6 +1006,13 @@ export async function pageAgentUser(
         targetUserId: input.targetUser.id,
         title: input.title ?? null,
         link: input.link ?? null,
+        ...(input.prompt
+          ? {
+              promptId: input.prompt.id,
+              promptOptions: input.prompt.options,
+              promptExpiresAt: input.prompt.expiresAt.toISOString(),
+            }
+          : {}),
       },
       reason: input.message,
       step: 1,
@@ -1023,7 +1035,27 @@ export async function pageAgentUser(
       ? '1 person routed, 1 with a channel that takes it'
       : '1 person routed, 0 with a channel that takes it',
   })
-  await notify(
+  const promptMeta: NotificationPromptDTO | null = input.prompt
+    ? {
+        id: input.prompt.id,
+        status: 'pending',
+        options: input.prompt.options,
+        selectedOptionId: null,
+        selectedLabel: null,
+        respondedVia: null,
+        respondedAt: null,
+        expiresAt: input.prompt.expiresAt.toISOString(),
+      }
+    : null
+  const emailActions = input.prompt
+    ? await Promise.all(
+        input.prompt.options.map(async (o) => ({
+          label: o.label,
+          url: await agentPromptActionUrl(event, input.prompt!.id, o.id, input.prompt!.expiresAt),
+        })),
+      )
+    : undefined
+  const notifRows = await notify(
     event,
     input.targetUser.id,
     {
@@ -1031,6 +1063,8 @@ export async function pageAgentUser(
       message: input.message,
       summary: input.title ?? input.message,
       link: input.link ?? `/paging?page=${page.id}`,
+      prompt: promptMeta,
+      emailActions,
     },
     { push: false },
   )
@@ -1041,5 +1075,5 @@ export async function pageAgentUser(
     target: input.targetUser.id,
     deliveries: deliveries.length,
   })
-  return { page, deliveries }
+  return { page, notificationId: notifRows[0]?.id ?? null, deliveries }
 }

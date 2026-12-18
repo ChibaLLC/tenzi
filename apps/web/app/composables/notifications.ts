@@ -14,7 +14,9 @@ export function useNotifications() {
       unread.value = 0
       return
     }
-    unread.value = (await request<{ count: number }>('/api/notifications/unread-count').catch(() => ({ count: unread.value }))).count
+    unread.value = (
+      await request<{ count: number }>('/api/notifications/unread-count').catch(() => ({ count: unread.value }))
+    ).count
   }
 
   async function refresh() {
@@ -23,7 +25,10 @@ export function useNotifications() {
       unread.value = 0
       return
     }
-    const [list] = await Promise.all([request<NotificationDTO[]>('/api/notifications').catch(() => items.value), refreshCount()])
+    const [list] = await Promise.all([
+      request<NotificationDTO[]>('/api/notifications').catch(() => items.value),
+      refreshCount(),
+    ])
     items.value = list
   }
 
@@ -37,7 +42,9 @@ export function useNotifications() {
     if (items.value.some((n) => n.id === id)) unread.value = Math.max(0, unread.value - 1)
     items.value = items.value.filter((n) => n.id !== id)
     await $fetch(`/api/notifications/${id}/read`, { method: 'POST' })
-      .then(() => { readVersion.value++ })
+      .then(() => {
+        readVersion.value++
+      })
       .catch(() => {})
   }
 
@@ -45,16 +52,31 @@ export function useNotifications() {
     items.value = []
     unread.value = 0
     await $fetch('/api/notifications/read-all', { method: 'POST' })
-      .then(() => { readVersion.value++ })
+      .then(() => {
+        readVersion.value++
+      })
       .catch(() => {})
   }
 
-  return { items, unread, refresh, refreshCount, clear, markRead, markAllRead }
+  function applyPromptUpdate(promptId: string, patch: Partial<NotificationPromptDTO>) {
+    items.value = items.value.map((n) => (n.prompt?.id === promptId ? { ...n, prompt: { ...n.prompt, ...patch } } : n))
+  }
+
+  async function respondToPrompt(promptId: string, optionId: string) {
+    const updated = await $fetch<NotificationPromptDTO>(`/api/notifications/prompts/${promptId}/respond`, {
+      method: 'POST',
+      body: { optionId },
+    })
+    applyPromptUpdate(promptId, updated)
+    return updated
+  }
+
+  return { items, unread, refresh, refreshCount, clear, markRead, markAllRead, respondToPrompt, applyPromptUpdate }
 }
 
 /** Installed once from the default layout: live notifications, toasts, sound and OS notifications when hidden. */
 export function useNotificationFeed() {
-  const { items, unread, refresh } = useNotifications()
+  const { items, unread, refresh, applyPromptUpdate } = useNotifications()
   const toast = useToast()
   const { site } = useSite()
 
@@ -71,10 +93,24 @@ export function useNotificationFeed() {
       new Audio('/notification.mp3').play().catch(() => {})
       // With push on, the service worker shows it (also when the tab is closed); otherwise show it from the page.
       // The desktop and mobile apps show their own (app/native/plugin.client.ts).
-      if (!__NATIVE__ && !usePush().subscribed.value && 'Notification' in window && Notification.permission === 'granted') {
+      if (
+        !__NATIVE__ &&
+        !usePush().subscribed.value &&
+        'Notification' in window &&
+        Notification.permission === 'granted'
+      ) {
         new Notification(site.value.name, { body: notification.message })
       }
     }
+  })
+  onRealtime('agent_prompt.responded', (evt) => {
+    applyPromptUpdate(evt.promptId, {
+      status: 'answered',
+      selectedOptionId: evt.selectedOptionId,
+      selectedLabel: evt.label,
+      respondedVia: evt.respondedVia,
+      respondedAt: evt.respondedAt,
+    })
   })
   onRealtimeResync(refresh)
   // The count shows on every page, so load it with the shell, not when the list first opens.

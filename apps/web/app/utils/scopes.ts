@@ -13,7 +13,7 @@ export const SCOPE_GROUPS: readonly ScopeGroup[] = [
   { label: 'Projects', read: 'projects:read', write: null },
   { label: 'Tasks', read: 'tasks:read', write: 'tasks:write' },
   { label: 'People (names and email addresses)', read: 'people:read', write: null },
-  { label: 'Notifications', read: null, write: 'notifications:write', writeLabel: 'Send' },
+  { label: 'Notifications', read: 'notifications:read', write: 'notifications:write', writeLabel: 'Send' },
 ]
 
 /** "Read tickets", "Change tasks", "Send notifications"… */

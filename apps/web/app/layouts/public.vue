@@ -3,7 +3,10 @@
 const { loggedIn, registered } = useAccess()
 const route = useRoute()
 const { site } = useSite()
+const { base } = useSitePaths()
 const colorMode = useColorMode()
+// When logged out on a hosted subpath workspace (e.g. tenzi.app/chiballc/), the brand link returns to the host root.
+const rootBrandHref = computed(() => ((!loggedIn.value || !registered.value) && base ? '/' : null))
 const signInLink = computed(() => ({ path: '/auth/login', query: { redirect: route.fullPath } }))
 const nav = computed(() => [
   { label: 'Help', to: '/', active: route.path === '/' },
@@ -18,7 +21,10 @@ useNewPublicIssueToasts()
   <div class="flex min-h-dvh flex-col bg-default">
     <header class="sticky top-0 z-30 border-b border-default/70 bg-default/80 backdrop-blur-md">
       <div class="mx-auto flex h-14 w-full max-w-5xl items-center gap-2 px-4 sm:px-6">
-        <NuxtLink to="/" class="mr-2 flex min-w-0 items-center">
+        <a v-if="rootBrandHref" :href="rootBrandHref" class="mr-2 flex min-w-0 items-center">
+          <BrandMark />
+        </a>
+        <NuxtLink v-else to="/" class="mr-2 flex min-w-0 items-center">
           <BrandMark />
         </NuxtLink>
         <nav class="hidden items-center gap-0.5 md:flex" aria-label="Help pages">
@@ -45,9 +51,31 @@ useNewPublicIssueToasts()
               @click="colorMode.preference = colorMode.value === 'dark' ? 'light' : 'dark'"
             />
           </ClientOnly>
-          <UButton to="/tickets/new" color="neutral" variant="ghost" size="sm" class="hidden sm:inline-flex" label="Report an issue" />
-          <UButton to="/tickets/new" icon="i-lucide-square-pen" color="neutral" variant="ghost" size="sm" class="sm:hidden" aria-label="Report an issue" />
-          <UButton v-if="loggedIn && registered" to="/" size="sm" color="neutral" label="Open app" trailing-icon="i-lucide-arrow-right" />
+          <UButton
+            to="/tickets/new"
+            color="neutral"
+            variant="ghost"
+            size="sm"
+            class="hidden sm:inline-flex"
+            label="Report an issue"
+          />
+          <UButton
+            to="/tickets/new"
+            icon="i-lucide-square-pen"
+            color="neutral"
+            variant="ghost"
+            size="sm"
+            class="sm:hidden"
+            aria-label="Report an issue"
+          />
+          <UButton
+            v-if="loggedIn && registered"
+            to="/"
+            size="sm"
+            color="neutral"
+            label="Open app"
+            trailing-icon="i-lucide-arrow-right"
+          />
           <UButton v-else :to="signInLink" size="sm" color="neutral" label="Sign in" />
         </div>
       </div>
@@ -58,11 +86,18 @@ useNewPublicIssueToasts()
     </main>
 
     <footer class="border-t border-default">
-      <div class="mx-auto flex w-full max-w-5xl flex-wrap items-center justify-between gap-3 px-4 py-8 text-[13px] text-muted sm:px-6">
+      <div
+        class="mx-auto flex w-full max-w-5xl flex-wrap items-center justify-between gap-3 px-4 py-8 text-[13px] text-muted sm:px-6"
+      >
         <span class="flex items-center gap-3">
           <BrandMark hide-name />
           <span>{{ site.name }}</span>
-          <a v-if="site.website" :href="site.website" class="inline-flex items-center gap-1 hover:text-highlighted" rel="noopener">
+          <a
+            v-if="site.website"
+            :href="site.website"
+            class="inline-flex items-center gap-1 hover:text-highlighted"
+            rel="noopener"
+          >
             {{ site.website.replace(/^https?:\/\//, '').replace(/\/$/, '') }}
             <UIcon name="i-lucide-arrow-up-right" class="size-3" />
           </a>

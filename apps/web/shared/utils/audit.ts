@@ -222,7 +222,16 @@ export const AUDIT_ACTIONS = {
   },
   'webhook.secret_rotated': { area: 'apps', label: 'Replaced a webhook’s signing secret', fields: NO_FIELDS },
   'webhook.deleted': { area: 'apps', label: 'Deleted a webhook', fields: NO_FIELDS },
-  'agent.notify': { area: 'apps', label: 'Sent a notification to someone', fields: ['urgency', 'channels', 'pageId'] },
+  'agent.notify': {
+    area: 'apps',
+    label: 'Sent a notification to someone',
+    fields: ['urgency', 'channels', 'pageId', 'promptId'],
+  },
+  'agent.prompt_responded': {
+    area: 'apps',
+    label: 'Responded to an agent prompt',
+    fields: ['selectedOptionId', 'label', 'via'],
+  },
 
   // Monitoring --------------------------------------------------------------------------------------------------------
   // Monitor addresses and headers, and alert channel settings, can carry credentials: changed field names only.
