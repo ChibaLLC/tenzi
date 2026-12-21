@@ -354,12 +354,13 @@ onMounted(() => push.refresh().catch(() => {}))
 async function signOut() {
   // Stop push to this browser first, so the next person using it doesn't get this account's notifications.
   if (push.subscribed.value) await push.disable().catch(() => {})
-  await $fetch('/api/auth/logout', { method: 'POST' })
+  const { url } = await $fetch<{ url?: string | null }>('/api/auth/logout', { method: 'POST' })
   await clear()
   clearPersonalState()
   personal.release()
   managed.value = false
-  await navigateTo('/auth/login')
+  // Signed in through the hosting service: sign out there too, or it signs this browser straight back in.
+  await navigateTo(url ?? '/auth/login', { external: !!url })
 }
 
 // A toast whenever an issue is made public.

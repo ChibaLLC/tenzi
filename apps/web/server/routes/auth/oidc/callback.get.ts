@@ -17,7 +17,7 @@ export default defineEventHandler(async (event) => {
     const result = await completeOidcLogin(event, input)
     redirect = result.redirect
     const user = await signInWithOidc(event, result.profile, result.config)
-    await startSession(event, user)
+    await startSession(event, user, { viaService: !!result.config.managedBy })
     log.info('signed in with single sign-on', { userId: user.id, role: user.role })
     await audit(event, 'auth.signed_in', { type: 'user', id: user.id, name: user.email ?? displayName(user) }, { method: 'oidc' }, { actor: personActor(user) })
     return sendRedirect(event, sitePath(safeRedirect(redirect)), 302)
