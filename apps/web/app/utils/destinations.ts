@@ -379,6 +379,14 @@ export function settingsSections(a: DestinationAccess): SettingsSection[] {
       'issues sync repositories',
     ),
     s(
+      'import',
+      'Data',
+      'Import data',
+      'i-lucide-upload',
+      'Bring people and tickets from another help desk',
+      'zendesk csv migrate move restore upload',
+    ),
+    s(
       'export',
       'Data',
       'Export data',

@@ -60,6 +60,8 @@ export const users = sqliteTable('users', {
    * added. Null: off. Kept here so the session check and the Members page need no extra query.
    */
   twoFactorAt: integer('two_factor_at', { mode: 'timestamp_ms' }),
+  /** Set for imported rows (rfcs/0010-importer.md): the import's name and the row's ID there. */
+  importKey: text('import_key').unique(),
   createdAt: createdAt(),
 })
 
@@ -229,6 +231,8 @@ export const tickets = sqliteTable(
       .notNull()
       .default('private'),
     publishedAt: integer('published_at', { mode: 'timestamp_ms' }),
+    /** Set for imported rows (rfcs/0010-importer.md): the import's name and the row's ID there. */
+    importKey: text('import_key').unique(),
     createdAt: createdAt(),
     updatedAt: integer('updated_at', { mode: 'timestamp_ms' }),
     resolvedAt: integer('resolved_at', { mode: 'timestamp_ms' }),
@@ -268,6 +272,8 @@ export const comments = sqliteTable(
     body: text('body').notNull().default(''),
     /** Internal notes are only ever shown to internal people. */
     internal: integer('internal', { mode: 'boolean' }).notNull().default(false),
+    /** Set for imported rows (rfcs/0010-importer.md): the import's name and the row's ID there. */
+    importKey: text('import_key').unique(),
     createdAt: createdAt(),
     /** Last time the author changed the text; null when never edited. */
     editedAt: integer('edited_at', { mode: 'timestamp_ms' }),
@@ -400,6 +406,8 @@ export const attachments = sqliteTable(
       { onDelete: 'cascade' },
     ),
     articleId: integer('article_id').references((): AnySQLiteColumn => articles.id, { onDelete: 'cascade' }),
+    /** Set for imported rows (rfcs/0010-importer.md): the import's name and the row's ID there. */
+    importKey: text('import_key').unique(),
     createdAt: createdAt(),
   },
   (t) => [

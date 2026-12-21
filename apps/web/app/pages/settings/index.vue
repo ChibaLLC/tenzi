@@ -213,6 +213,7 @@ const statuses = computed<Record<string, Status>>(() => ({
         ? { state: 'attention', text: g.problem }
         : { state: 'ok', text: `${g.slug} · installed on ${g.installations.length} ${g.installations.length === 1 ? 'account' : 'accounts'}` },
   ),
+  import: { state: 'ok', text: 'CSV, Zendesk or another Tenzi' },
   export: { state: 'ok', text: 'Download everything in the workspace as a ZIP file' },
 }))
 

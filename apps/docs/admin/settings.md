@@ -20,7 +20,7 @@ admins see **Settings**.
 | **Projects**            | **Due-date reminders**                                                                       |
 | **Monitoring & paging** | **Alert channels**, **Paging settings**                                                      |
 | **Integrations**        | **Apps**, **Launch links**, **Webhooks**, **API access**, **GitHub**                         |
-| **Data**                | **Export data**                                                                              |
+| **Data**                | **Import data**, **Export data**                                                             |
 
 On a phone or tablet, choose the section from the menu at the top instead of the list on the side.
 
