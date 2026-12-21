@@ -16,6 +16,6 @@
     "test": "node --test scripts/*.test.mjs"
   },
   "devDependencies": {
-    "@tauri-apps/cli": "^2.13.0"
+    "@tauri-apps/cli": "^2.13.1"
   }
 }
