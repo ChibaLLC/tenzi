@@ -28,7 +28,7 @@ test.beforeAll(async ({ browser, baseURL }) => {
       `default-src 'none'; script-src ${baseURL}; connect-src ${baseURL}; frame-src ${baseURL}`,
     )
     response.end(
-      `<!doctype html><html lang="en"><title>Shop</title><body><h1>Shop</h1><a href="#">Prices</a><script async src="${baseURL}/chat-widget.js"></script></body></html>`,
+      `<!doctype html><html lang="en"><meta name="viewport" content="width=device-width"><title>Shop</title><body><main><h1>Shop</h1><a href="#">Prices</a></main><script async src="${baseURL}/chat-widget.js"></script></body></html>`,
     )
   })
   await new Promise<void>((resolve) => website.listen(0, '127.0.0.1', resolve))
