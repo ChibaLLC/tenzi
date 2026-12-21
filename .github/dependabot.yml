@@ -38,6 +38,10 @@ updates:
       # Move with Nitro 3.
       - dependency-name: crossws
         versions: [">=0.4.0"]
+      # `nuxt db generate` fails with UNRESOLVED_ENTRY: its CLI looks for the build directory in node_modules/.cache while
+      # `nuxt prepare` writes .nuxt. CI does not run it, so check `pnpm db:generate` when a later release is proposed.
+      - dependency-name: "@nuxthub/core"
+        versions: ["0.10.17"]
     commit-message:
       prefix: deps
       prefix-development: deps-dev

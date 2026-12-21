@@ -20,3 +20,11 @@ overrides:
   minimatch@<11.0.10: ^11.0.10
   # GHSA: AbortSignal bypass and absolute `ignore` bypass. Used only by js-beautify's CLI file reading.
   glob@<14.0.6: ^14.0.6
+  # GHSA: path traversal, link and parser fixes, only in tar 8. Nitro's build loads node-pre-gyp through @vercel/nft to
+  # trace native modules; it never packs or unpacks an archive there.
+  '@mapbox/node-pre-gyp>tar': ^8.0.2
+  # GHSA: dev server file disclosure and more, not fixed in Vite 5. VitePress 1 (the docs) asks for Vite 5; its Vue
+  # plugin supports 6. Scoped to VitePress so nothing else moves off Vite 8.
+  vitepress>vite: ^6.4.6
+  # GHSA-67mh-4wv8-2f99: any website could read the dev server. drizzle-kit's deprecated loader pins esbuild 0.18.
+  '@esbuild-kit/core-utils>esbuild': ^0.25.0
