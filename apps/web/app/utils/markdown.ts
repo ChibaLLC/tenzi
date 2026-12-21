@@ -1,10 +1,25 @@
 import remarkBreaks from 'remark-breaks'
 
+interface Node {
+  tagName?: string
+  properties?: Record<string, unknown>
+  children?: Node[]
+}
+/** Names the box of a task for screen readers, which would only say "checkbox". */
+const namedTasks = () => (tree: Node) => {
+  const visit = (node: Node) => {
+    if (node.tagName === 'input' && node.properties) node.properties.ariaLabel = node.properties.checked ? 'Done' : 'Not done'
+    node.children?.forEach(visit)
+  }
+  visit(tree)
+}
+
 /**
  * `parserOptions` for `<MDC>` on text people write: descriptions, comments, public issues. People outside the team and
  * GitHub write some of it, so MDC's features for trusted content are off:
  *  - no raw HTML (`<style>`, `<iframe>`, `<form>`… are dropped), and no MDC component syntax (`::card`, `:badge`);
  *  - links open in a new tab, without a referrer.
+ *  - the boxes of tasks have a name for screen readers.
  * MDC itself still drops `on*` attributes and `javascript:` links. Single line breaks are kept, as on GitHub.
  */
 export const userMarkdown = {
@@ -19,6 +34,7 @@ export const userMarkdown = {
     plugins: {
       'rehype-raw': false,
       'rehype-external-links': { options: { target: '_blank', rel: ['noopener', 'noreferrer', 'nofollow', 'ugc'] } },
+      'named-tasks': { instance: namedTasks },
     },
   },
   toc: false,

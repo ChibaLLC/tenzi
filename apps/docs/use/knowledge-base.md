@@ -15,16 +15,31 @@ them for people outside the team.
 
 Tenzi saves a second after you stop typing. The top of the article says **Saved**.
 
-| To…                                         | Do this                                                                                                      |
-| ------------------------------------------- | ------------------------------------------------------------------------------------------------------------ |
-| Add a heading, list, quote, code or divider | Type `/` at the start of a line and choose one                                                               |
-| Add an image or a file                      | Paste it, drop it on the text, or type `/` and choose **Image or file**. Up to 32 MB each                    |
-| Format text                                 | Select it, then choose bold, italic, strikethrough, code or link. Markdown works too: `**bold**`, `# `, `- ` |
-| Mention a teammate                          | Type `@` and choose them. They get a notification                                                            |
-| Move a block                                | Drag the handle beside it                                                                                    |
+| To…                                                           | Do this                                                                                                      |
+| ------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------ |
+| Add a heading, list, task list, table, quote, code or divider | Type `/` at the start of a line and choose one                                                               |
+| Add an image or a file                                        | Paste it, drop it on the text, or type `/` and choose **Image or file**. Up to 32 MB each                    |
+| Format text                                                   | Select it, then choose bold, italic, strikethrough, code or link. Markdown works too: `**bold**`, `# `, `- ` |
+| Mention a teammate                                            | Type `@` and choose them. They get a notification                                                            |
+| Move a block                                                  | Drag the handle beside it                                                                                    |
 
-The editor can't show tables, task lists or HTML. An article that has one opens as plain Markdown, and you edit it as
-text.
+### Tables
+
+A new table has two columns and a header row. Press `Tab` to go to the next cell; in the last one, it adds a row.
+
+To add or remove rows and columns, type `/` in a cell and choose what you need. The bar above the table does the same.
+A cell holds one line of text, and cells can't be merged.
+
+### Task lists
+
+Tick a task by selecting its box, or press `Ctrl` + `Enter` (`⌘` + `Enter` on a Mac) while you write it. Press `Tab` to
+put a task under the one above, and `Shift` + `Tab` to bring it back. In the help centre, readers see the ticks but can't
+change them.
+
+### Text the editor can't show
+
+The editor can't show HTML, or numbered lists with tasks. An article that has them opens as plain Markdown, and you edit
+it as text. HTML isn't shown in the help centre either.
 
 ## Arrange articles
 

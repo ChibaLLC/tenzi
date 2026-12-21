@@ -113,23 +113,6 @@ export function mentionedNames(text: string) {
   )
 }
 
-/**
- * Whether `after`, what the editor made of `before`, still says the same. The editor drops what it doesn't know, such
- * as tables and task lists.
- */
-export function keepsText(before: string, after: string) {
-  const isTable = /^[ \t>]*\|?[ \t]*:?-{3,}:?[ \t]*\|/m
-  if (isTable.test(before) && !isTable.test(after)) return false
-  const words = (text: string) =>
-    text
-      // An address by itself comes back as a link to itself, and numbered lists are counted again.
-      .replace(/\[([^\]\n]{1,2000})\]\(\1\)/g, '$1')
-      .replace(/^[ \t>]*\d+[.)][ \t]/gm, ' ')
-      .replace(/&(?:[a-z]+|#\d+);/gi, ' ')
-      .replace(/[^\p{L}\p{N}]+/gu, '')
-  return words(before) === words(after)
-}
-
 /** Where an article is dropped, seen from the row it is dropped on. */
 export type ArticleDropPlace = 'before' | 'inside' | 'after'
 

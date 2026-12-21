@@ -1,0 +1,88 @@
+import { Extension, type JSONContent } from '@tiptap/core'
+import { TaskItem, TaskList } from '@tiptap/extension-list'
+import { renderTableToMarkdown, Table, TableCell, TableHeader, TableRow } from '@tiptap/extension-table'
+import { Plugin } from '@tiptap/pm/state'
+
+/**
+ * Tables and task lists for the article editor. A Markdown table is simpler than an HTML one: its first row is the
+ * header, a cell is one line of text, a column has one alignment, and no cells are merged. The editor only allows such
+ * tables, so what is written is what is saved.
+ */
+const singleCell = { default: 1, parseHTML: () => 1, renderHTML: () => ({}) }
+const cell = {
+  content: 'paragraph',
+  addAttributes(this: { parent?: (() => object) | null }) {
+    return { ...this.parent?.(), colspan: singleCell, rowspan: singleCell }
+  },
+}
+
+/** A line break in a cell can't be written in Markdown: it becomes a space. */
+function onOneLine(node: JSONContent): JSONContent {
+  if (node.type === 'hardBreak') return { type: 'text', text: ' ' }
+  return node.content ? { ...node, content: node.content.map(onOneLine) } : node
+}
+
+const ArticleTable = Table.extend({
+  renderMarkdown: (node, helpers) => renderTableToMarkdown(onOneLine(node), helpers),
+  addKeyboardShortcuts() {
+    const inTable = () => this.editor.isActive('table')
+    return {
+      ...this.parent?.(),
+      // A cell is one line, so these can't start another.
+      Enter: () => inTable() && this.editor.commands.goToNextCell(),
+      'Shift-Enter': inTable,
+      'Mod-Enter': inTable,
+    }
+  },
+  addProseMirrorPlugins() {
+    return [...(this.parent?.() ?? []), new Plugin({ appendTransaction: markdownTables })]
+  },
+})
+
+/** After any change: the first row is the header, the others aren't, and a column is aligned as its header. */
+const markdownTables: NonNullable<Plugin['spec']['appendTransaction']> = (transactions, _before, state) => {
+  if (!transactions.some((tr) => tr.docChanged)) return null
+  const { tableHeader, tableCell } = state.schema.nodes
+  const tr = state.tr
+  state.doc.descendants((table, start) => {
+    if (table.type.name !== 'table') return true
+    table.forEach((row, rowStart, rowIndex) => {
+      row.forEach((node, cellStart, column) => {
+        const type = rowIndex ? tableCell! : tableHeader!
+        const align = table.firstChild!.maybeChild(column)?.attrs.align ?? null
+        if (node.type === type && node.attrs.align === align) return
+        tr.setNodeMarkup(start + rowStart + cellStart + 2, type, { ...node.attrs, align })
+      })
+    })
+    return false
+  })
+  return tr.docChanged ? tr : null
+}
+
+const ArticleTask = TaskItem.extend({
+  addKeyboardShortcuts() {
+    return {
+      ...this.parent?.(),
+      'Mod-Enter': () =>
+        this.editor.isActive('taskItem') &&
+        this.editor.commands.updateAttributes('taskItem', {
+          checked: !this.editor.getAttributes('taskItem').checked,
+        }),
+    }
+  },
+}).configure({ nested: true, a11y: { checkboxLabel: (node) => node.firstChild?.textContent || 'Task' } })
+
+const isEmpty = (item: JSONContent) => item.content?.length === 1 && !item.content[0]!.content?.length
+const ArticleTasks = TaskList.extend({
+  // Markdown has no empty tasks: one would come back as the text "[ ]".
+  renderMarkdown: (node, helpers) => helpers.renderChildren(node.content?.filter((item) => !isEmpty(item)) ?? [], '\n'),
+})
+
+export const articleExtensions = [
+  ArticleTable,
+  TableRow,
+  TableHeader.extend(cell),
+  TableCell.extend(cell),
+  ArticleTasks,
+  ArticleTask,
+] as Extension[]

@@ -1,6 +1,5 @@
 import { describe, expect, it } from 'vitest'
 import {
-  keepsText,
   articleDepth,
   articleFamily,
   articleIdFromSlug,
@@ -72,18 +71,5 @@ describe('mentions', () => {
   it('finds names outside code and email addresses', () => {
     const text = 'Ask @Jane, (@sam.b) or @li-wei.\n`@code` jane@example.com\n```\n@fence\n```'
     expect([...mentionedNames(text)]).toEqual(['jane', 'sam.b', 'li-wei'])
-  })
-})
-
-describe('what the editor keeps', () => {
-  it('knows its own way of writing from a loss', () => {
-    expect(keepsText('# A\n* b\n* c\n\n1. d\n1. e', '# A\n\n- b\n- c\n\n1. d\n2. e')).toBe(true)
-    expect(
-      keepsText('See https://x.example/a & <b', 'See [https://x.example/a](https://x.example/a) &amp; &lt;b'),
-    ).toBe(true)
-    expect(keepsText('A\n\n| Plan | Price |\n| --- | --- |\n| S | 5 |', 'A')).toBe(false)
-    expect(keepsText('| Plan | Price |\n| --- | --- |\n| S | 5 |', 'Plan Price S 5')).toBe(false)
-    expect(keepsText('- [x] Done', '- Done')).toBe(false)
-    expect(keepsText('Text <kbd>Ctrl</kbd>', 'Text Ctrl')).toBe(false)
   })
 })

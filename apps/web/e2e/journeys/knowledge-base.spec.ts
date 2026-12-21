@@ -195,16 +195,104 @@ test('opening an article changes nothing, whatever is in it', async ({ browser, 
   expect(saves).toEqual([])
   expect(await read(first)).toBe(lists)
 
-  // A table, which the editor can't show: the text is edited as it is.
-  const table = 'Prices\n\n| Plan | Price |\n| --- | --- |\n| Small | 5 |'
+  // A table and tasks open in the editor, unchanged.
+  const table = '| Plan | Price |\n| :-- | --: |\n| Small | `5 \\| 6` |\n\n- [x] done\n  - [ ] not yet'
   const second = await make(`Table ${stamp}`, table)
   await visit(page, `/articles/${second}`)
+  await expect(editor(page).getByRole('cell', { name: '5 | 6' })).toBeVisible()
+  await expect(editor(page).getByRole('checkbox', { name: 'done' })).toBeChecked()
+  await page.waitForTimeout(2500)
+  expect(saves).toEqual([])
+  expect(await read(second)).toBe(table)
+
+  // HTML, which the editor can't show: the text is edited as it is.
+  const html = 'Press <kbd>Ctrl</kbd>'
+  const third = await make(`HTML ${stamp}`, html)
+  await visit(page, `/articles/${third}`)
   const text = page.locator('textarea[aria-label=Text]')
-  await expect(text).toHaveValue(table)
+  await expect(text).toHaveValue(html)
   await page.waitForTimeout(1500)
   expect(saves).toEqual([])
-  await text.fill(table.replace('5', '6'))
-  await expect.poll(() => read(second)).toBe(table.replace('5', '6'))
+  await text.fill(`${html}+C`)
+  await expect.poll(() => read(third)).toBe(`${html}+C`)
+  await context.close()
+})
+
+test('a table and a task list, written with the keyboard and shown to visitors', async ({ browser, baseURL }) => {
+  const context = await browser.newContext({ storageState: authFile('member') })
+  const page = await context.newPage()
+  const name = `Lists and tables ${stamp}`
+  const made = await (await call(context.request, baseURL!, 'POST', '/api/articles', { title: name })).json()
+  const body = async () =>
+    (await (await call(context.request, baseURL!, 'GET', `/api/articles/${made.id}`)).json()).body as string
+  /** Chooses from the menu that `/` opens. */
+  const slash = async (words: string, option: string) => {
+    await page.keyboard.type(`/${words}`)
+    await expect(page.getByRole('option', { name: option, exact: true })).toBeVisible()
+    await page.keyboard.press('Enter')
+    await expect(page.getByRole('option')).toHaveCount(0)
+  }
+  await visit(page, `/articles/${made.id}`)
+  await editor(page).click()
+  await slash('task', 'Task list')
+  await page.keyboard.type('Pack')
+  await page.keyboard.press('Control+Enter')
+  await page.keyboard.press('Enter')
+  await page.keyboard.type('Tape')
+  await page.keyboard.press('Tab')
+  await page.keyboard.press('Enter')
+  await page.keyboard.press('Enter')
+  await page.keyboard.press('Enter')
+
+  await slash('table', 'Table')
+  await page.keyboard.type('Size')
+  await page.keyboard.press('Tab')
+  await page.keyboard.type('Price')
+  await page.keyboard.press('Enter')
+  await page.keyboard.type('Small')
+  await page.keyboard.press('Tab')
+  await page.keyboard.type('a|b')
+  // In a cell, the same key is for the table.
+  await page.keyboard.type(' ')
+  await slash('right', 'Column on the right')
+  await page.keyboard.press('Tab')
+  await page.keyboard.type('Extra')
+  await page.keyboard.press('Tab')
+  await slash('delete', 'Delete row')
+  await expect(editor(page).getByRole('row')).toHaveCount(2)
+  // The bar above the table does it too.
+  const bar = page.getByRole('group', { name: 'Table' })
+  await bar.getByRole('button', { name: 'Add a row' }).click()
+  await expect(editor(page).getByRole('row')).toHaveCount(3)
+  // A name for the new column.
+  await editor(page).getByRole('columnheader').last().click()
+  await page.keyboard.type('Note')
+  await saved(page)
+  await expect.poll(body).toMatch(/- \[x\] Pack\n {2}- \[ \] Tape/)
+  await expect
+    .poll(body)
+    .toMatch(/\| Size +\| Price +\| Note +\|\n\| -+ \| -+ \| -+ \|\n\| Small +\| a\\\|b +\| Extra +\|/)
+
+  // It opens again as it was, and visitors see the same.
+  await visit(page, `/articles/${made.id}`)
+  await expect(editor(page).getByRole('checkbox', { name: 'Pack' })).toBeChecked()
+  await expect(editor(page).getByRole('cell', { name: 'a|b' })).toBeVisible()
+  await page.getByRole('button', { name: 'Publish', exact: true }).click()
+  await page.getByRole('dialog').getByRole('button', { name: 'Publish' }).click()
+  await expect(page.getByText('Published', { exact: true })).toBeVisible()
+  const { publicPath: path } = await (await call(context.request, baseURL!, 'GET', `/api/articles/${made.id}`)).json()
+  const visitor = await browser.newContext({ ...devices['Pixel 7'] })
+  const reader = await visitor.newPage()
+  await visit(reader, path)
+  await expect(reader.getByRole('columnheader', { name: 'Price' })).toBeVisible()
+  await expect(reader.getByRole('cell', { name: 'a|b' })).toBeVisible()
+  const boxes = reader.locator('article').getByRole('checkbox')
+  await expect(boxes).toHaveCount(2)
+  await expect(boxes.first()).toBeChecked()
+  for (const box of await boxes.all()) await expect(box).toBeDisabled()
+  const results = await new AxeBuilder({ page: reader }).include('article').analyze()
+  expect(results.violations).toEqual([])
+  await visitor.close()
   await context.close()
 })
 

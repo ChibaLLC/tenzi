@@ -1,4 +1,6 @@
 <script setup lang="ts">
+import type { Editor as CoreEditor } from '@tiptap/core'
+import { selectedRect } from '@tiptap/pm/tables'
 import type { EditorCustomHandlers, EditorSuggestionMenuItem, EditorToolbarItem } from '@nuxt/ui'
 
 // The editor's own type, without depending on the package it comes from.
@@ -68,7 +70,31 @@ function chosen(event: Event) {
   input.value = ''
 }
 
+// What can be done to a table, from the bar above it or by typing `/` in a cell.
+const command = (run: (chain: ReturnType<Editor['chain']>) => ReturnType<Editor['chain']>, allowed = inTable) => ({
+  canExecute: allowed,
+  execute: (editor: Editor) => run(editor.chain().focus()),
+  isActive: () => false,
+})
+function inTable(editor: Editor) {
+  return editor.isActive('table')
+}
+/** A table keeps its header and at least one column. */
+const hasMore = (side: 'height' | 'width') => (editor: Editor) =>
+  inTable(editor) && selectedRect(editor.state).map[side] > 1
+
 const handlers = {
+  table: command(
+    (chain) => chain.insertTable({ rows: 3, cols: 2 }),
+    (editor) => !inTable(editor),
+  ),
+  rowAbove: command((chain) => chain.addRowBefore()),
+  rowBelow: command((chain) => chain.addRowAfter()),
+  columnLeft: command((chain) => chain.addColumnBefore()),
+  columnRight: command((chain) => chain.addColumnAfter()),
+  deleteRow: command((chain) => chain.deleteRow(), hasMore('height')),
+  deleteColumn: command((chain) => chain.deleteColumn(), hasMore('width')),
+  deleteTable: command((chain) => chain.deleteTable()),
   file: {
     canExecute: () => true,
     execute: (editor: Editor) => {
@@ -96,12 +122,52 @@ const blocks = [
     { type: 'label', label: 'Blocks' },
     { kind: 'bulletList', label: 'Bulleted list', icon: 'i-lucide-list' },
     { kind: 'orderedList', label: 'Numbered list', icon: 'i-lucide-list-ordered' },
+    { kind: 'taskList', label: 'Task list', icon: 'i-lucide-list-checks' },
+    { kind: 'table', label: 'Table', icon: 'i-lucide-table' },
     { kind: 'blockquote', label: 'Quote', icon: 'i-lucide-text-quote' },
     { kind: 'codeBlock', label: 'Code', icon: 'i-lucide-square-code' },
     { kind: 'horizontalRule', label: 'Divider', icon: 'i-lucide-separator-horizontal' },
     { kind: 'file', label: 'Image or file', icon: 'i-lucide-image' },
   ],
 ] as EditorSuggestionMenuItem<typeof handlers>[][]
+
+const tableBlocks = [
+  [
+    { type: 'label', label: 'Table' },
+    { kind: 'rowAbove', label: 'Row above', icon: 'i-lucide-between-horizontal-end' },
+    { kind: 'rowBelow', label: 'Row below', icon: 'i-lucide-between-horizontal-start' },
+    { kind: 'columnLeft', label: 'Column on the left', icon: 'i-lucide-between-vertical-end' },
+    { kind: 'columnRight', label: 'Column on the right', icon: 'i-lucide-between-vertical-start' },
+  ],
+  [
+    { kind: 'deleteRow', label: 'Delete row', icon: 'i-lucide-rows-3' },
+    { kind: 'deleteColumn', label: 'Delete column', icon: 'i-lucide-columns-3' },
+    { kind: 'deleteTable', label: 'Delete table', icon: 'i-lucide-trash-2' },
+  ],
+] as EditorSuggestionMenuItem<typeof handlers>[][]
+const button = (kind: string, icon: string, text: string) => ({ kind, icon, tooltip: { text } })
+const tableBar = [
+  [
+    button('rowBelow', 'i-lucide-between-horizontal-start', 'Add a row'),
+    button('columnRight', 'i-lucide-between-vertical-start', 'Add a column'),
+  ],
+  [
+    {
+      icon: 'i-lucide-ellipsis',
+      'aria-label': 'More for this table',
+      content: { align: 'end' },
+      items: tableBlocks.map((group) => group.filter((item) => item.type !== 'label')),
+    },
+  ],
+] as EditorToolbarItem<typeof handlers>[][]
+const writingInTable = ref(false)
+const showTableBar = ({ editor }: { editor: CoreEditor }) => editor.isFocused && editor.isActive('table')
+/** The bar stays at the table, rather than following the words. */
+function tablePlace(editor: Editor) {
+  const at = editor.view.domAtPos(editor.state.selection.from).node
+  const table = (at instanceof Element ? at : at.parentElement)?.closest('.tableWrapper')
+  return table ? { getBoundingClientRect: () => table.getBoundingClientRect() } : null
+}
 
 const people = computed(
   () =>
@@ -129,7 +195,9 @@ const editorOf = useTemplateRef<{ editor: Editor | undefined }>('field')
 watch(
   () => editorOf.value?.editor,
   (editor) => {
-    if (!editor || untouched !== null) return
+    if (!editor) return
+    editor.on('transaction', () => (writingInTable.value = inTable(editor)))
+    if (untouched !== null) return
     if (editor.isInitialized) settle()
     else editor.on('create', settle)
   },
@@ -151,6 +219,17 @@ function onDrop(event: DragEvent) {
   event.stopPropagation()
   insertFiles(editorOf.value.editor, dropped)
 }
+/** Headings, tables and tasks as the help centre shows them. */
+const LOOK = [
+  'px-0 sm:px-0 min-h-64 [&_h1]:text-xl [&_h2]:text-lg [&_h3]:text-base',
+  '[&_.tableWrapper]:my-3 [&_.tableWrapper]:overflow-x-auto [&_table]:w-full',
+  '[&_:is(td,th)]:relative [&_:is(td,th)]:min-w-28 [&_:is(td,th)]:border [&_:is(td,th)]:border-muted [&_:is(td,th)]:px-4 [&_:is(td,th)]:py-3 [&_:is(td,th)]:text-start [&_:is(td,th)]:align-top [&_:is(td,th)]:text-sm',
+  '[&_th]:bg-muted/50 [&_th]:font-semibold [&_:is(td,th)_p]:my-0 [&_:is(td,th)_p]:leading-6 [&_.selectedCell]:bg-primary/10',
+  '[&_ul[data-type=taskList]]:list-none [&_ul[data-type=taskList]]:ps-0 [&_[data-type=taskList]>li]:flex [&_[data-type=taskList]>li]:items-start [&_[data-type=taskList]>li]:gap-2 [&_[data-type=taskList]>li]:ps-0',
+  '[&_[data-type=taskList]>li>label]:flex [&_[data-type=taskList]>li>label]:h-7 [&_[data-type=taskList]>li>label]:min-w-6 [&_[data-type=taskList]>li>label]:items-center [&_[data-type=taskList]>li_input]:size-4 [&_[data-type=taskList]>li_input]:accent-(--ui-primary)',
+  '[&_[data-type=taskList]>li>div]:min-w-0 [&_[data-type=taskList]>li>div]:flex-1 [&_[data-type=taskList]>li_p]:my-0',
+].join(' ')
+
 defineExpose({
   focus: () => (plain.value ? area.value?.textareaRef?.focus() : editorOf.value?.editor?.commands.focus('start')),
 })
@@ -170,7 +249,7 @@ defineExpose({
       :ui="{ base: 'p-0 font-mono text-sm leading-6 resize-none' }"
     />
     <p id="plain-text" class="mt-4 text-sm text-muted">
-      Shown as Markdown, because it has something the editor can’t show, such as a table.
+      Shown as Markdown, because it has something the editor can’t show, such as HTML.
     </p>
   </div>
   <div v-else @paste.capture="onPaste" @drop.capture="onDrop">
@@ -183,16 +262,29 @@ defineExpose({
       placeholder="Write, or press / for headings, lists and images"
       :starter-kit="{ underline: false, heading: { levels: [1, 2, 3, 4] } }"
       :mention="false"
+      :extensions="articleExtensions"
       :handlers="handlers"
       aria-label="Text"
       aria-multiline="true"
       role="textbox"
       class="article-text min-h-64 w-full"
-      :ui="{ base: 'px-0 sm:px-0 min-h-64 [&_h1]:text-xl [&_h2]:text-lg [&_h3]:text-base' }"
+      :ui="{ base: LOOK }"
       @update:model-value="(value) => written(String(value))"
     >
       <UEditorToolbar :editor="editor" :items="marks" layout="bubble" aria-label="Format" />
-      <UEditorSuggestionMenu :editor="editor" :items="blocks" />
+      <UEditorToolbar
+        :editor="editor"
+        :items="tableBar"
+        layout="bubble"
+        plugin-key="table"
+        :should-show="showTableBar"
+        :get-referenced-virtual-element="() => tablePlace(editor)"
+        :options="{ placement: 'top-end' }"
+        role="group"
+        aria-label="Table"
+        :ui="{ base: 'max-lg:[&_button]:size-11 max-lg:[&_button]:justify-center' }"
+      />
+      <UEditorSuggestionMenu :editor="editor" :items="writingInTable ? tableBlocks : blocks" />
       <UEditorSuggestionMenu
         :editor="editor"
         :items="people"
