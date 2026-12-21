@@ -111,7 +111,6 @@ async function installUpdate() {
 
 <template>
   <div class="relative isolate flex min-h-dvh items-center justify-center overflow-hidden bg-muted px-4 py-12">
-    <div class="hero-glow pointer-events-none absolute inset-x-0 top-0 -z-10 h-[28rem]" aria-hidden="true" />
     <div class="w-full max-w-[24rem] space-y-6">
       <div class="text-center">
         <span class="mx-auto grid size-12 place-items-center rounded-[10px] bg-inverted text-inverted"
@@ -206,7 +205,7 @@ async function installUpdate() {
                 autocorrect="off"
                 spellcheck="false"
                 :placeholder="
-                  mode === 'hosted' ? 'https://tenzi-app.chiba.llc/your-team' : 'https://tickets.example.com'
+                  mode === 'hosted' ? 'https://tenzi.app/your-team' : 'https://tickets.example.com'
                 "
                 required
                 class="w-full"

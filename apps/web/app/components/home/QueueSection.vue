@@ -120,11 +120,6 @@ const hiddenOnPhones = computed(() => Math.max(0, props.items.length - 3))
           data-queue-row
           :data-key="item.key"
         >
-          <span
-            v-if="item.urgency || item.overdue"
-            class="absolute inset-y-1.5 left-0 w-0.5 rounded-r bg-error"
-            aria-hidden="true"
-          />
           <component
             :is="item.to ? link : 'div'"
             :to="item.to ?? undefined"

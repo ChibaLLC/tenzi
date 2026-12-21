@@ -8,8 +8,6 @@
 @theme {
   --font-sans: "Geist", ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif;
   --font-mono: "Geist Mono", ui-monospace, SFMono-Regular, Menlo, monospace;
-  /* Only for one accent word on the public pages. */
-  --font-display: "Instrument Serif", ui-serif, Georgia, serif;
 }
 
 /*
@@ -107,13 +105,6 @@
   .status-pill::before {
     content: "";
     @apply size-1.5 rounded-full bg-current;
-  }
-  /* The public hero: a faint accent glow over a dot grid, fading out. */
-  .hero-glow {
-    background:
-      radial-gradient(60% 55% at 50% 0%, color-mix(in oklab, var(--ui-color-primary-500) 14%, transparent), transparent 70%),
-      radial-gradient(circle at 1px 1px, color-mix(in oklab, var(--ui-text-dimmed) 22%, transparent) 1px, transparent 0) 0 0 / 22px 22px;
-    mask-image: linear-gradient(to bottom, black 55%, transparent);
   }
   .shadow-float {
     box-shadow: var(--shadow-float);

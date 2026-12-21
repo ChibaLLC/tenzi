@@ -7,7 +7,7 @@ assignment and status.
 
 Anyone can open a ticket, with or without an account.
 
-1. Select **New ticket** on **Home** or **Tickets**, **New** > **Ticket** at the top of the sidebar, or **New ticket** in
+1. Select **New ticket** on **Home** or **Tickets**, **New** (the **+** button) > **Ticket** at the top of the sidebar, or **New ticket** in
    the command palette (`Ctrl+K` or `Cmd+K`), or open `/tickets/new`. People outside the team select **Report an issue**. Visitors who aren't signed in can select **Report an
    issue** on the public help page at `/`. The whole card is a link; you can also focus it with Tab and press Enter.
 2. Enter a **Title** (up to 140 characters) and a **Description** (up to 10,000 characters).
@@ -237,8 +237,8 @@ Admins and members can create a task from a ticket:
 
    Both start ticked. Copied comments are never sent to GitHub, even when the project shares comments with GitHub.
 
-Once a ticket has a task, its button turns green: **Create another task in…** on the ticket, and a green folder with
-links to the ticket's tasks in the ticket list. Creating another task from it asks you to confirm first, in the same
+Once a ticket has a task, the ticket lists it under **Tasks** and the button reads **Create another task in…**. In the
+ticket list, the folder button turns green and links to the ticket's tasks. Creating another task from it asks you to confirm first, in the same
 window, so the same work doesn't land on a board twice by accident.
 
 The task gets the ticket's title and description, followed by a line `— From support ticket #` and the ticket's short

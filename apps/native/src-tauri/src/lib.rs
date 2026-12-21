@@ -22,7 +22,7 @@ use tauri_plugin_deep_link::DeepLinkExt;
 /// The hosted service offered first on the Connect screen; set at build time with TENZI_HOSTED_URL.
 const HOSTED_URL: &str = match option_env!("TENZI_HOSTED_URL") {
     Some(url) => url,
-    None => "https://tenzi-app.chiba.llc",
+    None => "https://tenzi.app",
 };
 
 pub struct AppState {

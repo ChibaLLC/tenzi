@@ -26,23 +26,10 @@ useSeoMeta({
 
 <template>
   <div>
-    <!-- Hero -->
-    <section class="relative isolate overflow-hidden">
-      <div class="hero-glow pointer-events-none absolute inset-0 -z-10" aria-hidden="true" />
-      <div class="mx-auto max-w-3xl px-4 pt-16 pb-12 text-center sm:px-6 sm:pt-24">
-        <p class="mx-auto inline-flex items-center gap-2 rounded-full border border-default bg-default/80 px-3 py-1 text-[13px] text-muted backdrop-blur">
-          <span class="relative flex size-2">
-            <span class="absolute inline-flex size-full animate-ping rounded-full bg-success opacity-50" />
-            <span class="relative inline-flex size-2 rounded-full bg-success" />
-          </span>
-          {{ overview.reply.text ?? 'The team replies here as soon as they can' }}
-        </p>
-        <h1 class="mt-6 text-[2.75rem] leading-[1.05] font-semibold tracking-[-0.035em] text-highlighted sm:text-[3.5rem]">
-          How can we <span class="font-display font-normal italic tracking-normal">help</span>?
-        </h1>
-        <p class="mx-auto mt-4 max-w-xl text-[17px] text-pretty text-muted">Report a problem, ask the team a question, or check what we already know about.</p>
-      </div>
-    </section>
+    <header class="mx-auto w-full max-w-5xl px-4 pt-12 pb-8 sm:px-6 sm:pt-16">
+      <h1 class="text-4xl font-semibold tracking-[-0.03em] text-highlighted sm:text-5xl">How can we help?</h1>
+      <p class="mt-3 text-[17px] text-muted">{{ overview.reply.text ?? 'The team replies here as soon as they can' }}.</p>
+    </header>
 
     <div class="mx-auto w-full max-w-5xl px-4 pb-16 sm:px-6">
       <HomeGuestTickets v-if="user?.isGuest" :key="user.id" />
@@ -55,17 +42,14 @@ useSeoMeta({
           :to="way.to"
           :type="way.to ? undefined : 'button'"
           draggable="false"
-          class="group relative grid grid-cols-[auto_1fr] gap-x-4 rounded-[10px] border border-default bg-default p-4 text-left sm:flex sm:flex-col sm:p-5 transition hover:border-accented hover:bg-muted focus-visible:outline-2 focus-visible:outline-primary"
+          class="rounded-[10px] border border-default bg-default p-4 text-left transition-colors hover:border-accented hover:bg-muted focus-visible:outline-2 focus-visible:outline-primary sm:p-5"
           @click="way.action === 'chat' && openSupportChat()"
         >
-          <span class="row-span-2 grid size-9 place-items-center rounded-lg border border-default bg-muted text-highlighted transition group-hover:bg-default">
-            <UIcon :name="way.icon" class="size-[18px]" />
-          </span>
-          <span class="flex items-center gap-1.5 font-semibold sm:mt-5 tracking-[-0.01em] text-highlighted">
+          <span class="flex items-center gap-2 font-semibold tracking-[-0.01em] text-highlighted">
+            <UIcon :name="way.icon" class="size-[18px] shrink-0 text-muted" />
             {{ way.title }}
-            <UIcon name="i-lucide-arrow-right" class="size-4 -translate-x-1 text-dimmed opacity-0 transition group-hover:translate-x-0 group-hover:opacity-100" />
           </span>
-          <span class="mt-1 text-sm text-muted">{{ way.text }}</span>
+          <span class="mt-1.5 block text-sm text-muted">{{ way.text }}</span>
         </component>
       </section>
 

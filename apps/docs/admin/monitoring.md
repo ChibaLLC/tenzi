@@ -17,7 +17,7 @@ their own Telegram, ntfy, browser and phone, with **Acknowledge** and escalation
 
 ## Add a monitor
 
-1. Select **Monitoring** under **Operations** in the sidebar, then **Add monitor**. Or select **New** > **Monitor**
+1. Select **Monitoring** under **Operations** in the sidebar, then **Add monitor**. Or select **New** (the **+** button) > **Monitor**
    at the top of the sidebar.
 2. Enter a **Name** and the **URL** to check, and choose the **Method** (`GET`, `HEAD` or `POST`).
 3. Set how it's checked:

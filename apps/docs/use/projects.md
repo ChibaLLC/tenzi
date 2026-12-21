@@ -8,7 +8,7 @@ don't see projects.
 
 ## Create a project
 
-1. Select **New** > **Project** at the top of the sidebar, **New project** on the **Projects** page or next to
+1. Select **New** (the **+** button) > **Project** at the top of the sidebar, **New project** on the **Projects** page or next to
    **Projects** in the sidebar, or **New project** in the command palette (`Ctrl+K` or `Cmd+K`).
 2. Enter a **Name**. Tenzi suggests a **Key** from it; you can change it. The key is 2 to 10 letters or digits,
    starting with a letter, and prefixes task numbers, such as `WEB-12`.
@@ -24,7 +24,7 @@ with how many there are. Select **Projects** to collapse the list; Tenzi remembe
 
 Admins and members create tasks from anywhere:
 
-- **New** > **Task** at the top of the sidebar, then the project;
+- **New** (the **+** button) > **Task** at the top of the sidebar, then the project;
 - **New task** in the command palette (`Ctrl+K` or `Cmd+K`), then the project;
 - in a project, **New task** or `C`.
 

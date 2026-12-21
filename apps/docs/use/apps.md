@@ -8,7 +8,7 @@ and sign out. Once you're signed in, the app shows the same pages as the browser
 - The app is installed. See [Install the desktop and mobile apps](/guide/apps).
 - You have an account on the workspace, and you can sign in to it in your browser. Guests can't use the app.
 - The address of your workspace, for example `https://tickets.example.com` for your own server, or
-  `https://tenzi-app.chiba.llc/your-team` on the hosted service.
+  `https://tenzi.app/your-team` on the hosted service.
 
 ## Connect and sign in
 
@@ -16,7 +16,7 @@ The first time you open the app, it shows **Welcome to Tenzi**.
 
 1. Choose where your workspace is:
    - **Sign in to Tenzi** for a workspace on the hosted service. Complete the **Workspace address** with your
-     workspace's name, for example `https://tenzi-app.chiba.llc/your-team`.
+     workspace's name, for example `https://tenzi.app/your-team`.
    - **Connect to a server** for your own Tenzi. Enter the **Server address**, for example
      `https://tickets.example.com`.
 2. Select **Continue** or **Connect**. The app checks the address and saves the server.

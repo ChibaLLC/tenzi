@@ -302,7 +302,7 @@ const emptyText = computed(() => {
     <template #body>
       <div ref="listRoot" :data-ticket-list-ready="mounted && status === 'success' ? '' : undefined" class="space-y-4">
         <div class="flex flex-wrap items-end gap-3">
-          <UInput v-model="searchText" icon="i-lucide-search" :maxlength="200" :placeholder="internal ? 'Search title, text, reference, reporter…' : 'Search tickets…'" class="w-full sm:w-64" :ui="{ base: 'max-sm:min-h-11' }" aria-label="Search tickets" />
+          <UInput v-model="searchText" icon="i-lucide-search" :maxlength="200" :placeholder="internal ? 'Search tickets or people…' : 'Search tickets…'" class="w-full sm:w-64" :ui="{ base: 'max-sm:min-h-11' }" aria-label="Search tickets" />
           <template v-if="internal">
             <USelect v-model="assigneeFilter" :items="assigneeFilterItems" icon="i-lucide-user" class="w-[calc(50%-0.375rem)] max-sm:min-h-11 sm:w-44" aria-label="Filter by assignee" />
             <USelect v-model="visibilityFilter" :items="visibilityItems" class="w-[calc(50%-0.375rem)] max-sm:min-h-11 sm:w-44" aria-label="Filter by visibility" />
