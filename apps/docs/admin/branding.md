@@ -22,7 +22,7 @@ The new branding applies to everyone the next time they load a page. A new logo 
 | Name          | Next to the logo in the sidebar and on the public and sign-in pages, at the end of every page title, as the title of push notifications, and in email subjects and headers. Until you set one, it's **Tenzi**. |
 | Logo          | Same places as the name, and as the browser tab icon. Emails show it instead of the name.                                                                                                                      |
 | Accent colour | The main button on each page, links, focus outlines, selection and the email buttons. The rest of Tenzi stays neutral grey, with colour only for status.                                                       |
-| Website       | A link in the footer of the public pages, and the header brand link when signed out.                                                                                                                           |
+| Website       | A link in the footer of the public pages, and where the logo on the public and sign-in pages leads when signed out.                                                                                            |
 
 ## Logo requirements
 
