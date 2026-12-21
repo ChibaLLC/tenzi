@@ -200,6 +200,9 @@ the system it runs on). **This device** marks the browser or app you're using. T
   an app also stops push notifications to that phone.
 - To sign out every other device, select **Sign out everywhere else**.
 
+On a hosted workspace, choosing **Sign out** in the user menu also signs this browser out of the hosting service, if
+that's how you signed in.
+
 A signed-out device goes to the sign-in page on its next request. Devices not used for 90 days are removed and signed
 out.
 

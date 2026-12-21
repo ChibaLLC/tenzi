@@ -54,6 +54,20 @@ Also set the usual variables for each workspace, such as `NUXT_APP_SECRET`, `NUX
 [Environment variables](/reference/environment-variables). Register `https://<workspace address>/auth/oidc/callback` as
 the redirect URI of each workspace's client.
 
+### Signing out
+
+People who came in through your service, with the sign-in button or the owner's link, are signed out of it too when
+they sign out of the workspace. For that, publish an `end_session_endpoint` in your provider's discovery document. The
+workspace sends the browser there with two parameters:
+
+| Parameter                  | Value                                                                        |
+| -------------------------- | ---------------------------------------------------------------------------- |
+| `client_id`                | The workspace's client ID.                                                   |
+| `post_logout_redirect_uri` | The workspace's sign-in page: `https://<workspace address>/auth/login`.      |
+
+End the person's session, then redirect to that address if it belongs to the client. Without the endpoint, signing out
+ends only the workspace's own session.
+
 ## The plan document
 
 `NUXT_ENTITLEMENTS` is a compact JWS (`header.payload.signature`, each part base64url) signed with Ed25519.

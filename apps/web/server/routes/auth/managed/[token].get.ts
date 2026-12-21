@@ -27,7 +27,7 @@ export default defineEventHandler(async (event) => {
   // No second factor, like integration login links: the hosting service's control plane authenticated the owner, and
   // the link is single-use and expires in 10 minutes (docs/admin/two-factor.md). Not a recent verification either:
   // two-factor and passkey changes still ask for the password.
-  await startSession(event, result.user)
+  await startSession(event, result.user, { viaService: true })
   await audit(
     event,
     'auth.signed_in',
