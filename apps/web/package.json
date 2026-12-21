@@ -30,7 +30,7 @@
     "@iconify-json/lucide": "^1.2.167",
     "@modelcontextprotocol/server": "2.6.0",
     "@nuxt/ui": "^4.13.3",
-    "@nuxthub/core": "^0.10.17",
+    "@nuxthub/core": "0.10.16",
     "@nuxtjs/mdc": "^0.23.6",
     "@simplewebauthn/browser": "^14.2.0",
     "@simplewebauthn/server": "^14.2.1",
