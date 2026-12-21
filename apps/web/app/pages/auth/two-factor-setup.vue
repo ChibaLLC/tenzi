@@ -30,7 +30,6 @@ async function signOut() {
 
 <template>
   <div class="relative isolate flex min-h-dvh justify-center overflow-hidden bg-muted px-4 py-12">
-    <div class="hero-glow pointer-events-none absolute inset-x-0 top-0 -z-10 h-[28rem]" aria-hidden="true" />
     <div class="w-full max-w-2xl space-y-6">
       <div class="flex justify-center">
         <BrandMark size="lg" />

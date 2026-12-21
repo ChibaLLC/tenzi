@@ -111,12 +111,9 @@ async function installUpdate() {
 
 <template>
   <div class="relative isolate flex min-h-dvh items-center justify-center overflow-hidden bg-muted px-4 py-12">
-    <div class="hero-glow pointer-events-none absolute inset-x-0 top-0 -z-10 h-[28rem]" aria-hidden="true" />
     <div class="w-full max-w-[24rem] space-y-6">
       <div class="text-center">
-        <span class="mx-auto grid size-12 place-items-center rounded-[10px] bg-inverted text-inverted"
-          ><UIcon name="i-lucide-ticket-check" class="size-7"
-        /></span>
+        <TenziMark class="mx-auto size-12" />
         <h1 class="mt-3 text-xl font-semibold text-highlighted">Welcome to Tenzi</h1>
         <p class="mt-1 text-sm text-muted">Choose where your team works.</p>
       </div>
@@ -206,7 +203,7 @@ async function installUpdate() {
                 autocorrect="off"
                 spellcheck="false"
                 :placeholder="
-                  mode === 'hosted' ? 'https://tenzi-app.chiba.llc/your-team' : 'https://tickets.example.com'
+                  mode === 'hosted' ? 'https://tenzi.app/your-team' : 'https://tickets.example.com'
                 "
                 required
                 class="w-full"

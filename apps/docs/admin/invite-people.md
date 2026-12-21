@@ -9,7 +9,7 @@ This page shows admins how to invite people by email, manage pending invitations
 
 ## Invite someone
 
-1. At the bottom of the sidebar, select **People**. Or select **New** > **Invite people** at the top of the sidebar
+1. At the bottom of the sidebar, select **People**. Or select **New** (the **+** button) > **Invite people** at the top of the sidebar
    and skip the next step.
 2. Select **Invite**.
 3. Enter the person's **Email**.

@@ -4,7 +4,7 @@
 // a made-up workspace and service). Nothing in the app is bypassed.
 import { spawn } from 'node:child_process'
 import { existsSync, rmSync } from 'node:fs'
-import { fileURLToPath } from 'node:url'
+import { fileURLToPath, pathToFileURL } from 'node:url'
 
 const server = fileURLToPath(new URL('../.output/server/index.mjs', import.meta.url))
 if (!existsSync(server)) {
@@ -55,4 +55,4 @@ Object.assign(process.env, {
   NUXT_MANAGED_NAME: 'Example Hosting',
   NUXT_MANAGED_CONSOLE_URL: 'https://console.example.com',
 })
-await import(server)
+await import(pathToFileURL(server).href)

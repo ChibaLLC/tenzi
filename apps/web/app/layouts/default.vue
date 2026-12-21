@@ -391,11 +391,11 @@ const navUi = { linkTrailingBadge: 'tabular-nums', link: 'max-lg:min-h-11' }
       <template #default="{ collapsed }">
         <div class="@container flex items-center gap-1.5" :class="collapsed && 'flex-col'">
           <UTooltip text="Search or jump to" :kbds="['meta', 'k']" :disabled="collapsed">
-            <UDashboardSearchButton :collapsed="collapsed" class="min-w-0 bg-transparent ring-default max-lg:min-h-11" :class="!collapsed && 'flex-1'" :ui="{ trailing: 'hidden @min-[13rem]:inline-flex', label: '@min-[13rem]:@max-[16rem]:sr-only' }" />
+            <UDashboardSearchButton :collapsed="collapsed" class="min-w-0 bg-transparent ring-default max-lg:min-h-11" :class="!collapsed && 'flex-1'" :ui="{ trailing: 'lg:hidden lg:@min-[12.5rem]:flex' }" />
           </UTooltip>
           <UDropdownMenu v-if="internal" :items="createItems" :content="{ align: 'end' }">
             <!-- Neutral: each page's own main action is the one accent in view. -->
-            <UButton icon="i-lucide-plus" :label="collapsed ? undefined : 'New'" :square="collapsed" color="neutral" variant="outline" aria-label="New" class="max-lg:min-h-11" />
+            <UButton icon="i-lucide-plus" square color="neutral" variant="outline" aria-label="New" title="New" class="max-lg:size-11 max-lg:justify-center" />
           </UDropdownMenu>
         </div>
         <UButton

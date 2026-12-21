@@ -197,9 +197,7 @@ const tabs = computed<{ label: string; icon: string; to: string; on?: boolean; a
       <template #header="{ collapsed }">
         <div class="flex w-full items-center justify-between gap-2">
           <span class="flex min-w-0 items-center gap-2 px-1 font-semibold text-highlighted">
-            <span class="grid size-7 shrink-0 place-items-center rounded-[7px] bg-inverted text-inverted"
-              ><UIcon name="i-lucide-ticket-check" class="size-4"
-            /></span>
+            <TenziMark class="size-7 shrink-0" />
             <span v-if="!collapsed" class="truncate text-[15px]">Acme Support</span>
           </span>
         </div>

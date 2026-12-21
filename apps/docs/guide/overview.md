@@ -1,7 +1,7 @@
 # Overview
 
-Tenzi is a help desk, a public issue tracker and a project tracker in one web app. This page describes what it does
-and helps you choose where to host it.
+Tenzi is a help desk, a bug board and a pager in one web app, so the person who reported the bug hears when it's
+fixed. This page describes what it does and helps you choose where to host it.
 
 Tenzi was called Ticketer until December 2026. A few technical names keep the old name so existing installations
 keep working, such as the Docker Compose service and volume (see [Run with Docker](/guide/docker#upgrade-from-ticketer))
@@ -58,7 +58,7 @@ creates everything for you.
 Choose **Docker** if you want to keep your data on your own machine or network, or if you want to send mail through an
 SMTP server you already use. Everything Tenzi writes lives on one volume.
 
-People can also use Tenzi from Tenzi, the desktop and mobile app, signed in to any Tenzi server. See
+There's also a Tenzi app for desktop and mobile, which signs in to any Tenzi server. See
 [Install the desktop and mobile apps](/guide/apps).
 
 ## What's next

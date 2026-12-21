@@ -239,7 +239,7 @@ const noChannels = computed(() => !draft.value.channelIds.some((id) => channels.
     <template #body>
       <div class="mx-auto w-full max-w-5xl space-y-4">
         <p v-if="data.monitors.length" class="text-sm text-muted">
-            <span :class="counts.down ? 'font-medium text-error' : ''">{{ counts.down }} down</span> · {{ counts.up }} up · checked every minute or as set
+            <span :class="counts.down ? 'font-medium text-error' : ''">{{ counts.down }} down</span> · {{ counts.up }} up
           </p>
           <UEmpty
             v-else
@@ -258,7 +258,7 @@ const noChannels = computed(() => !draft.value.channelIds.some((id) => channels.
                   <UBadge v-if="m.severity === 'urgent'" label="Urgent" size="sm" color="warning" variant="subtle" />
                   <UBadge v-if="m.following" label="Following" size="sm" color="neutral" variant="subtle" icon="i-lucide-bell" />
                   <span class="text-sm" :class="STATE[stateOf(m)].text">{{ STATE[stateOf(m)].label }}</span>
-                  <span v-if="m.stateSince && m.enabled && m.state !== 'pending'" class="text-xs text-dimmed">since <NuxtTime :datetime="m.stateSince" relative /></span>
+                  <span v-if="m.stateSince && m.enabled && m.state !== 'pending'" class="text-xs text-dimmed">since <NuxtTime :datetime="m.stateSince" day="numeric" month="short" hour="2-digit" minute="2-digit" /></span>
                 </span>
                 <span class="block truncate text-xs text-muted">{{ m.method }} {{ m.url }}</span>
                 <span v-if="m.state === 'down' && m.lastError" class="block text-sm text-error">{{ m.lastError }}</span>

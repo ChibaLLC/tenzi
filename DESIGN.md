@@ -23,7 +23,6 @@ shadow:
 font:
   sans: Geist # self-hosted by @nuxt/fonts; features ss01, cv11
   mono: Geist Mono # references (#ABC123, WEB-12), keys, code
-  display: Instrument Serif # one accent word on public pages only
 type-scale: [text-xs 12, text-sm 14 (body), text-base 16, text-lg 18 (.title-section), text-2xl 24 (.title-page)]
 density: compact # rows py-2 to py-2.5, navigation text-[13.5px], 16px icons
 motion: none on frequent actions; under 200ms ease-out for overlays; honour prefers-reduced-motion
@@ -42,14 +41,18 @@ change them there, then here.
   `color="neutral"` (`outline`, `ghost` or `soft`). Headings are neutral (`text-highlighted`).
 - **Colour means status** (success, warning, error, info), and never alone: a status always has a label or an icon too.
   Kinds of thing (ticket, chat, task) get icons, not colours. Project colours are the one exception, for identity.
+- **No decoration.** No glows, dot grids, pills above headings, second typeface for one word, or coloured strips down
+  the side of cards and rows. Say it with a label and an icon. The strip on internal notes stays: it marks what
+  customers can’t see.
 - **Branding.** Admins can change the workspace name, logo and accent (**Settings** > **Branding**). Never hard-code
   the name "Tenzi" or the cobalt values in the UI: use `useSite()` and `primary`.
+  `BrandMark` shows the workspace logo and falls back to `TenziMark`, the T on a ticket.
 
 ## Type and hierarchy
 
 Show hierarchy with weight and colour before size: `font-semibold text-highlighted` for titles, `text-default` for
 body, `text-muted` for secondary text, `text-dimmed` for metadata and time. Use the type scale above, no other
-sizes. Numbers in tables, counters and badges use `tabular-nums`. References use `.ref-chip` or `font-mono`.
+sizes. The one exception is the public help page’s title (`text-4xl sm:text-5xl`). Numbers in tables, counters and badges use `tabular-nums`. References use `.ref-chip` or `font-mono`.
 
 ## Layout and density
 

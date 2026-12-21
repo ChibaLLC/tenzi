@@ -41,7 +41,7 @@ const trouble = computed(() => {
       <UTooltip text="Notifications" :kbds="['g', 'n']">
         <UButton color="neutral" variant="ghost" square :aria-label="count ? `Notifications, ${count} unread` : 'Notifications'" class="max-sm:size-11 max-sm:justify-center" @click="open = true">
           <!-- Neutral: red is kept for urgent operational states (a service down, a page). -->
-          <UChip :show="count > 0" :text="count > 99 ? '99+' : count" color="neutral" size="3xl" inset class="tabular-nums">
+          <UChip :show="count > 0" :text="count > 99 ? '99+' : count" color="neutral" :ui="{ base: 'h-4 min-w-4 px-1 text-[10px] leading-none font-semibold' }" class="tabular-nums">
             <UIcon name="i-lucide-bell" class="size-5 shrink-0" />
           </UChip>
         </UButton>

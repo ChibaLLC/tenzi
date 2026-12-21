@@ -7,7 +7,7 @@ import { convertFileSrc, invoke } from '@tauri-apps/api/core'
 
 export interface SavedServer {
   id: string
-  /** The server's address with a trailing slash, including any path: `https://tenzi-app.chiba.llc/acme/`. */
+  /** The server's address with a trailing slash, including any path: `https://tenzi.app/acme/`. */
   base: string
   name: string
   kind: 'hosted' | 'self-hosted'
