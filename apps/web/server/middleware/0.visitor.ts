@@ -1,7 +1,8 @@
 /**
  * Requests from the chat bubble on another website (rfcs/0006-website-chat.md): the `/embed/chat` page, and the calls
  * it makes, which carry `x-tenzi-visitor`. The visitor is whoever the token says, never the browser's session: cookies
- * are dropped here, and none are set in the answer (server/plugins/website-chat.ts).
+ * are dropped here, and none are set in the answer: on a website under the same domain they would replace the session of
+ * whoever is signed in to Tenzi in that browser.
  */
 export default defineEventHandler(async (event) => {
   const path = event.path.split('?')[0]!.replace(/(.)\/+$/, '$1')
@@ -14,6 +15,10 @@ export default defineEventHandler(async (event) => {
   event.context.websiteVisitor = true
   delete event.node.req.headers.cookie
   ;(event as { headers?: Headers }).headers?.delete?.('cookie')
+  // At the response itself, because the page for a refused request sets its cookies after every hook.
+  const response = event.node.res
+  const setHeader = response.setHeader.bind(response)
+  response.setHeader = (name, value) => (name.toLowerCase() === 'set-cookie' ? response : setHeader(name, value))
   if (isConfig) return
 
   // The page asks for its data (branding) through this server while it renders; those calls are public.

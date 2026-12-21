@@ -55,9 +55,11 @@ test('a website that isn’t listed gets no button and can’t frame the chat', 
   expect((await refused).text()).toContain(site)
   await expect(bubble(page)).toHaveCount(0)
   expect((await page.request.get(`${baseURL}/embed/chat`)).status()).toBe(404)
+  // A refusal leaves nothing behind either.
+  expect(await visitor.cookies()).toEqual([])
 })
 
-test('an admin turns it on and copies the snippet', async ({ baseURL }) => {
+test('an admin turns it on and copies the snippet', async ({ baseURL, request }) => {
   const settings = await admin.newPage()
   await settings.goto('/settings/website-chat')
   const toggle = settings.getByRole('switch', { name: 'Show the chat on your website' })
@@ -73,13 +75,14 @@ test('an admin turns it on and copies the snippet', async ({ baseURL }) => {
   await expect(settings.getByText(`<script async src="${baseURL}/chat-widget.js"></script>`)).toBeVisible()
   await settings.close()
 
-  const framed = await page.request.get(`${baseURL}/embed/chat`)
+  // Not `page.request`: its answers would leave cookies in the visitor's browser.
+  const framed = await request.get(`${baseURL}/embed/chat`)
   expect(framed.headers()['content-security-policy']).toContain(`frame-ancestors 'self' ${site}`)
-  const config = await page.request.get(`${baseURL}/embed/config`, { headers: { origin: site } })
+  const config = await request.get(`${baseURL}/embed/config`, { headers: { origin: site } })
   expect(config.headers()['access-control-allow-origin']).toBe(site)
   expect(config.headers()['set-cookie']).toBeUndefined()
   // Every other page still refuses to be framed.
-  const home = await page.request.get(`${baseURL}/auth/login`)
+  const home = await request.get(`${baseURL}/auth/login`)
   expect(home.headers()['content-security-policy']).toMatch(/frame-ancestors 'self'(;|$)/)
 })
 
