@@ -153,6 +153,16 @@ export const AUDIT_ACTIONS = {
     label: 'Changed the website chat',
     fields: ['enabled', 'sites', 'position', 'theme'],
   },
+  'settings.email_tickets.updated': {
+    area: 'settings',
+    label: 'Changed email tickets',
+    fields: ['enabled', 'address'],
+  },
+  'settings.email_tickets.secret_created': {
+    area: 'settings',
+    label: 'Made a new secret for incoming email',
+    fields: NO_FIELDS,
+  },
   'settings.branding.updated': { area: 'settings', label: 'Changed branding', fields: ['name', 'accent', 'website'] },
   'settings.branding.logo_changed': { area: 'settings', label: 'Uploaded a logo', fields: NO_FIELDS },
   'settings.branding.logo_removed': { area: 'settings', label: 'Removed the logo', fields: NO_FIELDS },

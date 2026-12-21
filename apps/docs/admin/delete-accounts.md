@@ -58,6 +58,7 @@ data. An admin must turn on **Can delete people** for the app first. See
   identities.
 - Pending invitations for their email, login links, password reset links, pending email changes, notifications, push notification
   subscriptions and ticket follows.
+- The address they wrote from by [email](/admin/email-tickets). Tickets that stay can no longer be answered by email.
 - Support conversations they started, with every message in them (the team's replies and internal notes too) and their
   files.
 - Direct message threads they were part of, for both people, with their files.

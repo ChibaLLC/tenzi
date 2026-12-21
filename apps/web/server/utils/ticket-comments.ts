@@ -60,6 +60,9 @@ export async function announceTicketComment(
     [...new Set(input.mentions)].filter((uid) => readers.has(uid) && !skip.has(uid)),
   )
 
+  // The team's public reply on a ticket that came by email goes out as an email, not as a notification about one.
+  const emailed = !internal && !outside && (await emailTicketReply(event, { ticket, comment, author }))
+
   const link = ticketLink(ticket, comment.id)
   const title = quotedTitle(ticket)
   // Everyone told below can read this comment (internal notes reach the team only), so phones may show its first line.
@@ -77,12 +80,12 @@ export async function announceTicketComment(
   )
   const verb = internal ? 'added an internal note on' : 'replied on'
   const yours = audience.filter((uid) => uid === ticket.creatorId)
-  await notify(event, yours, {
-    type: 'comment',
-    message: `${author.name} ${verb} your ticket ${title}`,
-    link,
-    firstLine,
-  })
+  await notify(
+    event,
+    yours,
+    { type: 'comment', message: `${author.name} ${verb} your ticket ${title}`, link, firstLine },
+    { email: !emailed },
+  )
   await notify(
     event,
     audience.filter((uid) => uid !== ticket.creatorId),

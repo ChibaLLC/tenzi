@@ -116,6 +116,7 @@ export async function deleteAccount(event: H3Event, userId: string, options: Del
   // --- Everything else keyed to the account ------------------------------------------------------------------------
   if (user.email) await db.delete(schema.invites).where(eq(schema.invites.email, user.email))
   await db.delete(schema.userIdentities).where(eq(schema.userIdentities.userId, userId))
+  await forgetEmailAddresses(user)
   await db.delete(schema.loginLinks).where(eq(schema.loginLinks.userId, userId))
   await db.delete(schema.passwordResets).where(eq(schema.passwordResets.userId, userId))
   await db.delete(schema.pushSubscriptions).where(eq(schema.pushSubscriptions.userId, userId))

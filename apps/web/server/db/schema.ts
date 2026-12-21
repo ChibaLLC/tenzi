@@ -1851,3 +1851,54 @@ export const agentPrompts = sqliteTable(
     index('agent_prompts_page_idx').on(t.pageId),
   ],
 )
+
+// ---------------------------------------------------------------------------------------------------------------------
+// Email that turns into tickets (rfcs/0007-email-tickets.md)
+// ---------------------------------------------------------------------------------------------------------------------
+
+/** The address of a guest who wrote by email. For the team only; never in `users.email`, which is for signing in. */
+export const emailContacts = sqliteTable(
+  'email_contacts',
+  {
+    /** Lower case. */
+    address: text('address').primaryKey(),
+    userId: text('user_id')
+      .notNull()
+      .references(() => users.id, { onDelete: 'cascade' }),
+    createdAt: createdAt(),
+  },
+  (t) => [index('email_contacts_user_idx').on(t.userId)],
+)
+
+/** Every message received or sent for tickets: finds duplicates and threads, and shows admins what happened. */
+export const emailMessages = sqliteTable(
+  'email_messages',
+  {
+    id: integer('id').primaryKey({ autoIncrement: true }),
+    /** Unique per message, so one delivered twice is handled once. */
+    key: text('key').notNull().unique(),
+    direction: text('direction', { enum: ['in', 'out'] }).notNull(),
+    /** The Message-ID header, with its angle brackets. */
+    messageId: text('message_id'),
+    /** The person outside the team: the sender of a message received, the recipient of one sent. */
+    address: text('address').notNull(),
+    subject: text('subject').notNull().default(''),
+    /**
+     * in: receiving, ticket, reply, confirmation, automatic, loop, spam, blocked, limited, unreadable. out: sent,
+     * failed.
+     */
+    outcome: text('outcome').notNull(),
+    ticketId: integer('ticket_id').references(() => tickets.id, { onDelete: 'cascade' }),
+    commentId: integer('comment_id').references(() => comments.id, { onDelete: 'set null' }),
+    /** The sender's address is in doubt; shown to the team. */
+    unverified: integer('unverified', { mode: 'boolean' }).notNull().default(false),
+    /** Only for a forwarding confirmation: its text, which an admin needs to finish the setup. */
+    text: text('text'),
+    createdAt: createdAt(),
+  },
+  (t) => [
+    index('email_messages_ticket_idx').on(t.ticketId),
+    index('email_messages_message_idx').on(t.messageId),
+    index('email_messages_created_idx').on(t.createdAt),
+  ],
+)

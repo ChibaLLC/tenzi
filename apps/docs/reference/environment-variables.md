@@ -39,6 +39,8 @@ See [Set up email](/admin/email).
 | --- | --- | --- | --- |
 | `NUXT_MAIL_FROM` | None | Sender address, such as `Tenzi <support@example.com>`. Overrides **From address** in Settings. | Both |
 | `NUXT_MAIL_SMTP_URL` | None | SMTP connection URL, such as `smtps://user:password@smtp.example.com:465`. Overrides the **SMTP server** settings. | Node |
+| `NUXT_INBOUND_EMAIL_ADDRESS` | None | Where messages that [become tickets](/admin/email-tickets) arrive, such as `support@in.example.com`. Overrides **Inbound address** in Settings. | Both |
+| `NUXT_INBOUND_EMAIL_SECRET` | None | The secret the service that delivers those messages sends along. Overrides the one made in Settings. | Both |
 
 On Cloudflare, mail uses the `EMAIL` binding instead of SMTP; see [Cloudflare build](#cloudflare-build).
 

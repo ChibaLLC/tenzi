@@ -151,11 +151,12 @@ export async function ticketDTO(row: TicketRow, viewer?: TicketViewer | null) {
 export async function toCommentDTOs(rows: CommentRow[], viewer?: TicketViewer | null): Promise<CommentDTO[]> {
   const outside = !!viewer && !isInternal(viewer)
   const visible = outside ? visibleComments(rows) : rows
-  const [people, files, origins] = await Promise.all([
+  const [people, files, origins, emails] = await Promise.all([
     peopleFor(visible.map((r) => r.authorId)),
     attachmentsFor('commentId', visible.map((r) => r.id)),
     // Which task a comment came from is for the team only.
     outside ? new Map<number, NonNullable<CommentDTO['origin']>>() : taskCommentOrigins(visible.map((r) => r.sourceTaskCommentId)),
+    outside ? new Map<number, TicketEmailDTO>() : commentEmails(visible.map((r) => r.id)),
   ])
   return visible.map((c) => {
     const author = c.authorId ? people.get(c.authorId) : undefined
@@ -173,6 +174,7 @@ export async function toCommentDTOs(rows: CommentRow[], viewer?: TicketViewer | 
       editedAt: c.editedAt,
       attachments: files.get(c.id) ?? [],
       origin: (c.sourceTaskCommentId && origins.get(c.sourceTaskCommentId)) || null,
+      email: emails.get(c.id) ?? null,
     }
   })
 }
@@ -228,6 +230,7 @@ export async function ticketDetail(ticket: TicketRow, viewer?: TicketViewer | nu
     ...watchers,
     // The team, and the customer of that conversation, can jump back to the chat.
     conversationId: conversation && (internal || conversation.customerId === viewer?.id) ? conversation.id : null,
+    email: internal ? await ticketEmail(ticket) : null,
     tasks: linked.map((t) => ({ id: t.id, ref: `${t.key}-${t.number}`, title: t.title, projectKey: t.key, number: t.number, status: t.status, isDone: t.isDone })),
   }
 }

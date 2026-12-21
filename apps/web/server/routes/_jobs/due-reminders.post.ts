@@ -16,5 +16,6 @@ export default defineEventHandler(async (event) => {
   await prunePages()
   await prunePagingCodes()
   await pruneWorkspaceExports()
+  await pruneEmailMessages()
   return sendDueReminders(event)
 })
