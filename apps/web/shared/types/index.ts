@@ -166,6 +166,8 @@ export interface TicketDTO {
   resolvedAt: string | number | Date | null
   /** Tasks created from this ticket. Only the ticket list for the team fills this in. */
   tasks?: { ref: string; projectKey: string; number: number }[]
+  /** SLA timers. Only the ticket list and the ticket page for the team fill this in. */
+  sla?: SlaTimerDTO[]
   /** Labels: the team only; always empty for people outside it. */
   labelIds: number[]
 }
@@ -358,6 +360,8 @@ export type RealtimeEvent =
   | { type: 'ticket.created'; body: TicketDTO }
   | { type: 'ticket.updated'; body: TicketDTO }
   | { type: 'ticket.deleted'; body: { id: number } }
+  /** A ticket's SLA timers changed (team only). */
+  | { type: 'ticket.sla'; body: { ticketId: number; sla: SlaTimerDTO[] } }
   | { type: 'comment.created'; body: CommentDTO }
   | { type: 'comment.updated'; body: CommentDTO }
   | { type: 'comment.deleted'; body: CommentRemoval & { ticketId: number } }

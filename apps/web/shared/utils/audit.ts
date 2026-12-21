@@ -171,6 +171,11 @@ export const AUDIT_ACTIONS = {
     label: 'Changed due-date reminders',
     fields: ['enabled', 'hour', 'timeZone'],
   },
+  'settings.sla.updated': {
+    area: 'settings',
+    label: 'Changed SLA timers',
+    fields: ['enabled', 'timeZone', 'hours', 'targets'],
+  },
   'settings.push.updated': { area: 'settings', label: 'Changed what phone pushes contain', fields: ['content'] },
   'settings.reminders.sent': {
     area: 'settings',

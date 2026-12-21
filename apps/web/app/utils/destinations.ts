@@ -291,6 +291,14 @@ export function settingsSections(a: DestinationAccess): SettingsSection[] {
       'inbound incoming mail email support address forward reply',
     ),
     s(
+      'sla',
+      'Support',
+      'SLA timers',
+      'i-lucide-timer',
+      'How soon customers get an answer, and who is warned',
+      'sla targets response time first reply resolution business hours working hours deadline',
+    ),
+    s(
       'ai',
       'Support',
       'AI',

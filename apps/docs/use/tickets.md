@@ -224,6 +224,12 @@ Tenzi also changes the status for you when someone replies (internal notes don't
 the ticket, a reply from the person who opened it also notifies every admin and member, so it isn't missed. On a public
 issue, replies from other people outside the team notify only its followers.
 
+## See what is due
+
+When an admin turns on [SLA timers](/admin/sla-timers), the team's ticket list shows the target that comes next on each
+ticket, such as **First reply due in 2h**, and the ones that are late. The ticket's **SLA** field shows both the first
+reply and the resolution. People outside the team don't see them.
+
 ## Hand a ticket to a project
 
 Admins and members can create a task from a ticket:
