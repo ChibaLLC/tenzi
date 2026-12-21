@@ -47,8 +47,15 @@ function onKeydown(event: KeyboardEvent) {
 }
 
 onMounted(() => {
-  const theme = route.query.theme
-  if (theme === 'light' || theme === 'dark' || theme === 'system') colorMode.preference = theme
+  // Once the colour-mode module has restored its own choice, which it does after the page is mounted.
+  watch(
+    () => colorMode.unknown,
+    (unknown) => {
+      const theme = route.query.theme
+      if (!unknown && (theme === 'light' || theme === 'dark' || theme === 'system')) colorMode.preference = theme
+    },
+    { immediate: true },
+  )
   window.addEventListener('message', onMessage)
   window.addEventListener('keydown', onKeydown)
   watch(chat.unread, (count) => tell('unread', count), { immediate: true })

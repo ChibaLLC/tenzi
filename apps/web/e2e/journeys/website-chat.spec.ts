@@ -188,6 +188,20 @@ test('it fills a phone’s screen and has no accessibility problems', async ({ b
   await phone.close()
 })
 
+test('it keeps to the appearance an admin chose, whatever the visitor’s device uses', async ({ browser, baseURL }) => {
+  for (const [theme, colorScheme, dark] of [
+    ['dark', 'light', true],
+    ['light', 'dark', false],
+    ['system', 'dark', true],
+  ] as const) {
+    const context = await browser.newContext({ colorScheme })
+    const embed = await context.newPage()
+    await embed.goto(`${baseURL}/embed/chat?theme=${theme}`)
+    await expect(embed.locator('html')).toHaveClass(dark ? /\bdark\b/ : /\blight\b/)
+    await context.close()
+  }
+})
+
 test('turned off, it disappears', async ({ baseURL }) => {
   const off = await admin.request.put('/api/settings/website-chat', {
     headers: { origin: new URL(baseURL!).origin },
