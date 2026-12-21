@@ -1937,3 +1937,19 @@ export const articles = sqliteTable(
   },
   (t) => [index('articles_parent_idx').on(t.parentId, t.position)],
 )
+
+/** An article as it is edited together (rfcs/0011-article-coediting.md). `articles` keeps the Markdown everyone reads. */
+export const articleLive = sqliteTable('article_live', {
+  articleId: integer('article_id')
+    .primaryKey()
+    .references(() => articles.id, { onDelete: 'cascade' }),
+  /** Names this history. Copies of another history can't be merged with it. */
+  epoch: text('epoch').notNull(),
+  /** `rich`, or `plain` for a text the editor can't hold. */
+  kind: text('kind', { enum: ['rich', 'plain'] }).notNull(),
+  /** The Yjs document, in base64. */
+  state: text('state').notNull(),
+  /** The revision of the article that `state` says the same as. */
+  revision: integer('revision').notNull(),
+  updatedAt: integer('updated_at', { mode: 'timestamp_ms' }).notNull(),
+})

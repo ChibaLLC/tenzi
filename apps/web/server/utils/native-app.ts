@@ -99,7 +99,7 @@ export function currentAppGrant(event: H3Event): string | null {
 }
 
 // ---------------------------------------------------------------------------------------------------------------------
-// Realtime tickets: `<userId>.<expiry>.<nonce>.<signature>`, HMAC-SHA256 under a key derived from the app secret.
+// Realtime tickets: `<userId>.<expiry>.<nonce>[.<grant>].<signature>`, HMAC-SHA256 under a key derived from the app secret.
 // Stateless, so a ticket made by a Worker can be checked in the Durable Object that holds the sockets.
 // ---------------------------------------------------------------------------------------------------------------------
 
@@ -128,8 +128,9 @@ const base64url = (bytes: Uint8Array) =>
 const fromBase64url = (text: string) =>
   Uint8Array.from(atob(text.replace(/-/g, '+').replace(/_/g, '/')), (c) => c.charCodeAt(0))
 
-export async function newRealtimeTicket(userId: string) {
-  const payload = `${userId}.${Date.now() + TICKET_TTL_MS}.${randomToken(12)}`
+/** `grant`: the app's sign-in that asks, so a socket that can write ends with it. */
+export async function newRealtimeTicket(userId: string, grant?: string | null) {
+  const payload = `${userId}.${Date.now() + TICKET_TTL_MS}.${randomToken(12)}${grant ? `.${grant}` : ''}`
   const signature = new Uint8Array(await crypto.subtle.sign('HMAC', await key(), new TextEncoder().encode(payload)))
   return { ticket: `${payload}.${base64url(signature)}`, expiresIn: TICKET_TTL_MS / 1000 }
 }
@@ -139,9 +140,9 @@ export async function newRealtimeTicket(userId: string) {
  * deleted since. `consume` marks it used (when the socket opens); the upgrade check only looks.
  */
 export async function realtimeTicketUser(ticket: string, options: { consume: boolean }) {
-  const match = ticket.match(/^([0-9A-Za-z]{1,40})\.(\d{13})\.([0-9a-f]{24})\.([A-Za-z0-9_-]{43})$/)
+  const match = ticket.match(/^([0-9A-Za-z]{1,40})\.(\d{13})\.([0-9a-f]{24})(?:\.([0-9A-Za-z_-]{1,64}))?\.([A-Za-z0-9_-]{43})$/)
   if (!match) return null
-  const [, userId, expiry, , signature] = match
+  const [, userId, expiry, , , signature] = match
   let valid = false
   try {
     valid = await crypto.subtle.verify(
@@ -166,6 +167,12 @@ export async function realtimeTicketUser(ticket: string, options: { consume: boo
     return null
   }
   return toPublicUser(user)
+}
+
+/** The app sign-in a ticket was made with. Only means something once `realtimeTicketUser` accepts the ticket. */
+export function realtimeTicketGrant(ticket: string) {
+  const parts = ticket.split('.')
+  return parts.length === 5 ? parts[3]! : null
 }
 
 /** The realtime ticket in a WebSocket upgrade's query string, if any (upgrades have no H3 event to validate with). */

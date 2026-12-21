@@ -1,8 +1,8 @@
 import { MarkdownManager } from '@tiptap/markdown'
 import StarterKit from '@tiptap/starter-kit'
 import { describe, expect, it } from 'vitest'
-import { articleExtensions } from '../app/utils/articleEditor'
-import { keepsText } from '../shared/utils/article-text'
+import { articleExtensions } from '../shared/utils/article/editor'
+import { keepsText } from '../shared/utils/article/text'
 
 const manager = new MarkdownManager({
   markedOptions: { gfm: true },

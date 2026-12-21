@@ -7,6 +7,8 @@
 interface CloudflareJobContext {
   env: Record<string, unknown> & { $DurableObject?: { idFromName(name: string): unknown; get(id: unknown): { fetch(req: Request): Promise<Response> } } }
   context: { waitUntil(promise: Promise<unknown>): void }
+  /** When the job starts inside the Durable Object. */
+  durable?: unknown
 }
 
 /** `input` reaches the route as `event.context.jobInput`. */
@@ -27,6 +29,7 @@ export async function runJobRoute(taskContext: unknown, path: string, origin: st
         cloudflare: cf && {
           env: cf.env,
           context: cf.context,
+          durable: cf.durable,
           durableFetch: durable ? (req: Request) => durable.get(durable.idFromName('server')).fetch(req) : undefined,
         },
       },

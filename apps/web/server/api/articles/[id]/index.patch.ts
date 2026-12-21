@@ -38,6 +38,7 @@ export default defineEventHandler(async (event) => {
     })
   }
   announceArticle(event, user, id, saved.revision)
+  articleChangedElsewhere(event, id)
   await notifyArticleMentions(event, user, current.body, saved)
   return articleDTO(saved)
 })

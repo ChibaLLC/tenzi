@@ -2,6 +2,7 @@ import { Extension, type JSONContent } from '@tiptap/core'
 import { TaskItem, TaskList } from '@tiptap/extension-list'
 import { renderTableToMarkdown, Table, TableCell, TableHeader, TableRow } from '@tiptap/extension-table'
 import { Plugin } from '@tiptap/pm/state'
+import { ySyncPluginKey } from '@tiptap/y-tiptap'
 
 /**
  * Tables and task lists for the article editor. A Markdown table is simpler than an HTML one: its first row is the
@@ -35,9 +36,26 @@ const ArticleTable = Table.extend({
     }
   },
   addProseMirrorPlugins() {
-    return [...(this.parent?.() ?? []), new Plugin({ appendTransaction: markdownTables })]
+    return [...(this.parent?.() ?? []), new Plugin({ appendTransaction: markdownTables })].map(repairsOwnChanges)
   },
 })
+
+/**
+ * Tables are put right after every change. When two people changed one table while apart, each browser would do so, and
+ * add the missing cells twice. So browsers only look after their own changes, and the server after merged ones
+ * (server/utils/article-live/document.ts).
+ */
+function repairsOwnChanges(plugin: Plugin) {
+  const repair = plugin.spec.appendTransaction
+  if (!repair) return plugin
+  return new Plugin({
+    ...plugin.spec,
+    appendTransaction: (transactions, before, state) =>
+      transactions.every((tr) => tr.getMeta(ySyncPluginKey)?.isChangeOrigin || !tr.docChanged)
+        ? null
+        : repair.call(plugin, transactions, before, state),
+  })
+}
 
 /** After any change: the first row is the header, the others aren't, and a column is aligned as its header. */
 const markdownTables: NonNullable<Plugin['spec']['appendTransaction']> = (transactions, _before, state) => {
@@ -86,3 +104,6 @@ export const articleExtensions = [
   ArticleTasks,
   ArticleTask,
 ] as Extension[]
+
+/** What `UEditor` turns off or on, also for the server, whose rules must be the same (server/utils/article-live). */
+export const ARTICLE_STARTER_KIT = { underline: false as const, heading: { levels: [1, 2, 3, 4] as (1 | 2 | 3 | 4)[] } }

@@ -296,10 +296,12 @@ test('a table and a task list, written with the keyboard and shown to visitors',
   await context.close()
 })
 
-test('two people never write over each other', async ({ browser, baseURL }) => {
+test('without a live connection, two people never write over each other', async ({ browser, baseURL }) => {
   const mine = await browser.newContext({ storageState: authFile('member') })
   const theirs = await browser.newContext({ storageState: authFile('admin') })
   const page = await mine.newPage()
+  // As behind a proxy that lets no WebSocket through.
+  await page.routeWebSocket(/_realtime/, (socket) => socket.close())
   await visit(page, `/articles/${id}`)
   await expect(editor(page)).toBeVisible()
   // The teammate's save reaches this page only as an answer to its own.

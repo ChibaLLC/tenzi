@@ -61,6 +61,7 @@ export const EXPORT_POLICY: Record<string, TablePolicy> = {
   email_contacts: all,
   email_messages: all,
   articles: all,
+  article_live: out('Editing state: `articles` has the text.'),
   conversation_reads: all,
   chats: all,
   messages: all,

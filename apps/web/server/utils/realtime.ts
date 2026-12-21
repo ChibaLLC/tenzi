@@ -35,8 +35,10 @@ interface PollQueue {
 }
 
 /** Minimal view of the Durable Object the Nitro runtime hands us. */
-interface DurableLike {
+export interface DurableLike {
+  env: Record<string, unknown>
   ctx: {
+    waitUntil(promise: Promise<unknown>): void
     getWebSockets(): Array<{
       send(data: string): void
       deserializeAttachment(): { t?: Set<string> } | null
