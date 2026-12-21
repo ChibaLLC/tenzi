@@ -46,6 +46,7 @@ change them there, then here.
   customers can’t see.
 - **Branding.** Admins can change the workspace name, logo and accent (**Settings** > **Branding**). Never hard-code
   the name "Tenzi" or the cobalt values in the UI: use `useSite()` and `primary`.
+  `BrandMark` shows the workspace logo and falls back to `TenziMark`, the T on a ticket.
 
 ## Type and hierarchy
 
