@@ -165,9 +165,9 @@ watch(filters, (list) => {
 const headline = computed(() =>
   totals.value
     ? [
-        { n: totals.value.openTickets, label: 'open tickets', to: '/tickets?status=Open' },
-        { n: totals.value.unassignedChats, label: 'unassigned chats', to: '/conversations?view=unassigned' },
-        { n: totals.value.unassignedTickets, label: 'unassigned tickets', to: '/tickets?assignee=none&status=Open' },
+        { n: totals.value.openTickets, label: totals.value.openTickets === 1 ? 'open ticket' : 'open tickets', to: '/tickets?status=Open' },
+        { n: totals.value.unassignedChats, label: totals.value.unassignedChats === 1 ? 'unassigned chat' : 'unassigned chats', to: '/conversations?view=unassigned' },
+        { n: totals.value.unassignedTickets, label: totals.value.unassignedTickets === 1 ? 'unassigned ticket' : 'unassigned tickets', to: '/tickets?assignee=none&status=Open' },
       ]
     : [],
 )

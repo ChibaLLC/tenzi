@@ -52,8 +52,8 @@ Under **Delivery**, the page shows how Android and iOS pushes leave your server,
 
 Choose one:
 
-- **A free relay key from Tenzi**: for the Tenzi app as published. When the Tenzi service is available, you can get
-  one at [tenzi-app.chiba.llc/relay](https://tenzi-app.chiba.llc/relay):
+- **A free relay key from Tenzi**: for the Tenzi app as published. Get
+  one at [tenzi.app/relay](https://tenzi.app/relay):
 
   1. Sign in to Tenzi with a verified email address.
   2. Go to **Account** > **Push relay keys**.

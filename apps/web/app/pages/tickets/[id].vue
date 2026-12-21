@@ -497,10 +497,10 @@ const overflow = computed(() => [
               </ul>
               <UDropdownMenu v-if="staff && projects.length" :items="handOffItems" :content="{ align: 'start' }">
                 <UButton
-                  :icon="ticket.tasks.length ? 'i-lucide-folder-check' : 'i-lucide-folder-input'"
+                  icon="i-lucide-folder-input"
                   :label="ticket.tasks.length ? 'Create another task in…' : 'Create task in…'"
-                  :color="ticket.tasks.length ? 'success' : 'neutral'"
-                  :variant="ticket.tasks.length ? 'soft' : 'outline'"
+                  color="neutral"
+                  variant="outline"
                   size="sm"
                   block
                   :loading="handingOff"

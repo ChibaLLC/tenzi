@@ -1,6 +1,6 @@
 // Playwright's web server (see playwright.config.ts): the built Node server on a fresh database.
 import { existsSync, rmSync } from 'node:fs'
-import { fileURLToPath } from 'node:url'
+import { fileURLToPath, pathToFileURL } from 'node:url'
 
 const server = fileURLToPath(new URL('../.output/server/index.mjs', import.meta.url))
 if (!existsSync(server)) {
@@ -16,4 +16,4 @@ if (!url.startsWith('file:')) {
 const file = url.startsWith('file://') ? fileURLToPath(url) : url.slice('file:'.length)
 for (const suffix of ['', '-wal', '-shm', '-journal']) rmSync(file + suffix, { force: true })
 
-await import(server)
+await import(pathToFileURL(server).href)
