@@ -23,19 +23,20 @@ export default defineNuxtPlugin(async () => {
     } catch {}
   }
 
-  const withToken = globalThis.$fetch.create({
-    credentials: 'omit',
-    onRequest({ options }) {
-      const headers = new Headers(options.headers as HeadersInit | undefined)
-      headers.set(VISITOR_HEADER, token)
-      options.headers = headers
-    },
-    onResponse({ response }) {
-      const next = response.headers.get(VISITOR_HEADER)
-      if (next) keep(next)
-    },
-  })
-  globalThis.$fetch = withToken as typeof globalThis.$fetch
+  // On the browser's `fetch`, not Nuxt's `$fetch`: Nuxt's composables keep the `$fetch` made when the app loaded, so
+  // replacing that one later would leave their calls without the token.
+  const plainFetch = globalThis.fetch.bind(globalThis)
+  globalThis.fetch = async (input, init) => {
+    const url = new URL(input instanceof Request ? input.url : String(input), location.href)
+    const path = stripBasePath(base, url.pathname)
+    if (url.origin !== location.origin || !/^\/(api|_realtime)\//.test(path)) return plainFetch(input, init)
+    const headers = new Headers(init?.headers ?? (input instanceof Request ? input.headers : undefined))
+    headers.set(VISITOR_HEADER, token)
+    const response = await plainFetch(input, { ...init, headers, credentials: 'omit' })
+    const next = response.headers.get(VISITOR_HEADER)
+    if (next) keep(next)
+    return response
+  }
   setRealtimeEndpoint({
     url: (path) => new URL(joinBasePath(base, path), location.href).toString(),
     ticket: async () => (await $fetch<{ ticket: string }>('/api/realtime/ticket', { method: 'POST' })).ticket,

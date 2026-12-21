@@ -48,6 +48,7 @@ const VISITOR_PATHS = [
   /^\/api\/files\/\d+\/link$/,
   /^\/api\/public\//,
   /^\/api\/_auth\/session$/,
+  /^\/api\/_nuxt_icon\//,
   /^\/api\/realtime\/ticket$/,
   /^\/_realtime\/poll$/,
 ]
