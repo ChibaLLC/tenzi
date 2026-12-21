@@ -224,6 +224,8 @@ const discoveryShape = z.object({
   token_endpoint: z.string().refine(isAllowedUrl, 'token_endpoint must be https'),
   jwks_uri: z.string().refine(isAllowedUrl, 'jwks_uri must be https'),
   userinfo_endpoint: z.string().refine(isAllowedUrl, 'userinfo_endpoint must be https').optional(),
+  // Only used to sign out: an odd one must not break signing in.
+  end_session_endpoint: z.string().refine(isAllowedUrl).optional().catch(undefined),
   code_challenge_methods_supported: z.array(z.string()).optional(),
   id_token_signing_alg_values_supported: z.array(z.string()).optional(),
   token_endpoint_auth_methods_supported: z.array(z.string()).optional(),
@@ -519,6 +521,31 @@ export async function beginOidcLogin(event: H3Event, redirect: string) {
   url.searchParams.set('code_challenge', await pkceChallenge(attempt.verifier))
   url.searchParams.set('code_challenge_method', 'S256')
   return url.toString()
+}
+
+/** Where the browser goes to end its sign-in at the provider, coming back to this site's sign-in page. */
+export function providerSignOutUrl(endpoint: string, clientId: string, callbackUrl: string) {
+  const url = new URL(endpoint)
+  url.searchParams.set('client_id', clientId)
+  url.searchParams.set('post_logout_redirect_uri', callbackUrl.replace(/\/auth\/oidc\/callback$/, '/auth/login'))
+  return url.toString()
+}
+
+/**
+ * Managed mode: the address that signs the browser out of the hosting service. Null when the service has none or can't
+ * be reached, so signing out here always works. Other providers are left alone: signing out of a help desk shouldn't
+ * sign people out of their company's Google or Okta.
+ */
+export async function serviceSignOutUrl(event: H3Event) {
+  try {
+    const config = await oidcConfig(event)
+    if (!config.active || !config.managedBy) return null
+    const { end_session_endpoint: endpoint } = await discover(config.issuer)
+    return endpoint ? providerSignOutUrl(endpoint, config.clientId, oidcCallbackUrl(event, config)) : null
+  } catch (error) {
+    log.warn('could not sign out of the hosting service', error instanceof Error ? error.message : error)
+    return null
+  }
 }
 
 const tokenShape = z.object({ id_token: z.string(), access_token: z.string().optional(), token_type: z.string().optional() })

@@ -68,7 +68,7 @@ export default defineEventHandler(async (event) => {
       user: fresh,
       loggedInAt: session.loggedInAt,
       ...(twoFactorSetup && { twoFactorSetup }),
-      ...(currentSid && { secure: { sid: currentSid } }),
+      ...(currentSid && { secure: { ...session.secure, sid: currentSid } }),
     })
   }
 })

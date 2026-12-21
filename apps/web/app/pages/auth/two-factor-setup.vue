@@ -22,9 +22,9 @@ async function onChanged(security: SecurityDTO) {
 }
 
 async function signOut() {
-  await $fetch('/api/auth/logout', { method: 'POST' })
+  const { url } = await $fetch<{ url?: string | null }>('/api/auth/logout', { method: 'POST' })
   await clear()
-  await navigateTo('/auth/login')
+  await navigateTo(url ?? '/auth/login', { external: !!url })
 }
 </script>
 

@@ -58,15 +58,16 @@ export function suspendedError() {
  * Refused for suspended accounts, whichever way they signed in. A session the cookie already held is ended.
  * `verified`: the person just proved who they are (password or passkey), so security changes don't ask again for a
  * while (server/utils/two-factor/accounts.ts). Accounts with two-factor sign-in must have passed it before this is called.
+ * `viaService`: the hosting service signed them in (managed mode), so signing out here signs out there too.
  */
-export async function startSession(event: H3Event, user: UserRow, options: { verified?: boolean } = {}) {
+export async function startSession(event: H3Event, user: UserRow, options: { verified?: boolean; viaService?: boolean } = {}) {
   if (user.suspendedAt) throw suspendedError()
   const previous = await getUserSession(event)
   const sid = user.isGuest ? undefined : await createSessionRecord(event, user.id, undefined, options)
   const previousSid = deviceIdOf(previous)
   if (previousSid && previousSid !== sid) await endSession(previousSid)
   const twoFactorSetup = await mustSetUpTwoFactor(user)
-  await replaceUserSession(event, { user: toPublicUser(user), loggedInAt: Date.now(), ...(twoFactorSetup && { twoFactorSetup }), ...(sid && { secure: { sid } }) })
+  await replaceUserSession(event, { user: toPublicUser(user), loggedInAt: Date.now(), ...(twoFactorSetup && { twoFactorSetup }), ...(sid && { secure: { sid, ...(options.viaService && { viaService: true }) } }) })
 }
 
 /** Rewrites the session's copy of the user (after a role or profile change) without starting a new session. */

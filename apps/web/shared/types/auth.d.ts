@@ -26,6 +26,8 @@ declare module '#auth-utils' {
   interface SecureSessionData {
     /** The `sessions` row of this signed-in browser (server/utils/sessions.ts). Missing on older cookies. */
     sid?: string
+    /** Managed mode: the hosting service signed them in, so signing out here signs out there too. */
+    viaService?: boolean
   }
 }
 
