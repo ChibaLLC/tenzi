@@ -10,7 +10,8 @@ People outside the team, including visitors without an account, can start a chat
 
 - **Start a chat** on the public help page at `/`, or under **Need help without signing in?** on the sign-in page;
 - the chat button in the corner of the public and sign-in pages, labelled **Chat with support**;
-- the chat button in the top bar of the app.
+- the chat button in the top bar of the app;
+- the chat button on your own website, if an admin [added it](/admin/website-chat).
 
 They can add a **Subject** and send their first message. A visitor gets a guest session with the first message and
 keeps the chat if they register later.

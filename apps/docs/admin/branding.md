@@ -42,5 +42,6 @@ shows a lock. The logo, colour and website stay editable in **Settings**.
 
 ## What's next
 
+- [Add chat to your website](/admin/website-chat)
 - [Protect forms from bots](/admin/bot-protection)
 - [Set up email](/admin/email)

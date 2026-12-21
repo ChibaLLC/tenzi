@@ -57,9 +57,11 @@ export interface CspOptions {
   scriptHashes: string[]
   /** The bot-protection provider in use, if any. */
   captcha?: keyof typeof CAPTCHA_SOURCES | null
+  /** Other sites that may show this page in a frame (the chat bubble, rfcs/0006-website-chat.md). None by default. */
+  frameAncestors?: readonly string[]
 }
 
-export function contentSecurityPolicy({ scriptHashes, captcha }: CspOptions): string {
+export function contentSecurityPolicy({ scriptHashes, captcha, frameAncestors = [] }: CspOptions): string {
   const captchaSources = captcha ? [...CAPTCHA_SOURCES[captcha]] : []
   const directives: Record<string, string[]> = {
     'default-src': ["'self'"],
@@ -75,7 +77,7 @@ export function contentSecurityPolicy({ scriptHashes, captcha }: CspOptions): st
     'manifest-src': ["'self'"],
     'object-src': ["'none'"],
     'base-uri': ["'self'"],
-    'frame-ancestors': ["'self'"],
+    'frame-ancestors': ["'self'", ...frameAncestors],
   }
   return Object.entries(directives)
     .map(([name, sources]) => `${name} ${[...new Set(sources)].join(' ')}`)

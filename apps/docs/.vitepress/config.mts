@@ -45,6 +45,7 @@ export default defineConfig({
           { text: "Manage people's accounts", link: '/admin/members' },
           { text: 'Control who can sign up', link: '/admin/sign-up' },
           { text: 'Brand your site', link: '/admin/branding' },
+          { text: 'Add chat to your website', link: '/admin/website-chat' },
           { text: 'Set up email', link: '/admin/email' },
           { text: 'Require two-factor sign-in', link: '/admin/two-factor' },
           { text: 'Set up single sign-on', link: '/admin/single-sign-on' },

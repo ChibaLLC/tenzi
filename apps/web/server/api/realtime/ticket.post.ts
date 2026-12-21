@@ -18,7 +18,8 @@ export default defineEventHandler(async (event) => {
     }
     userId = user.id
   } else {
-    const user = await requireMember(event)
+    // Visitors in the chat bubble on another website are guests, and have no cookie to open the socket with.
+    const user = isVisitorRequest(event) ? await requireUser(event) : await requireMember(event)
     userId = user.id
   }
   setHeader(event, 'cache-control', 'no-store')

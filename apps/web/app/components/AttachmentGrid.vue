@@ -2,10 +2,16 @@
 /** Image thumbnails open in a lightbox; every other file is a download chip. */
 const props = defineProps<{ attachments: AttachmentDTO[]; compact?: boolean }>()
 
+const { linkOf } = useFileLinks(() => props.attachments)
 const images = computed(() => props.attachments.filter((a) => isImage(a.contentType)))
 const files = computed(() => props.attachments.filter((a) => !isImage(a.contentType)))
 const viewing = ref<number | null>(null)
 const current = computed(() => (viewing.value === null ? null : images.value[viewing.value]))
+
+function downloadLink(file: AttachmentDTO) {
+  const link = linkOf(file)
+  return link && `${link}${link.includes('?') ? '&' : '?'}download=1`
+}
 
 function step(delta: number) {
   if (viewing.value === null) return
@@ -25,7 +31,7 @@ function step(delta: number) {
         :aria-label="`View ${image.name}`"
         @click="viewing = index"
       >
-        <img :src="image.url" :alt="image.name" loading="lazy" class="size-full object-cover transition group-hover:scale-105" />
+        <img :src="linkOf(image)" :alt="image.name" loading="lazy" class="size-full object-cover transition group-hover:scale-105" />
       </button>
     </div>
 
@@ -33,7 +39,7 @@ function step(delta: number) {
       <a
         v-for="file in files"
         :key="file.id"
-        :href="file.url"
+        :href="linkOf(file)"
         target="_blank"
         rel="noopener"
         class="flex max-w-64 items-center gap-2 rounded-lg bg-elevated/50 px-3 py-2 text-sm ring ring-default transition hover:bg-elevated hover:ring-primary"
@@ -49,7 +55,7 @@ function step(delta: number) {
     <UModal :open="current !== null" :title="current?.name" fullscreen @update:open="(v) => !v && (viewing = null)">
       <template #body>
         <div v-if="current" class="relative flex h-full items-center justify-center">
-          <img :src="current.url" :alt="current.name" class="max-h-full max-w-full rounded-lg object-contain" />
+          <img :src="linkOf(current)" :alt="current.name" class="max-h-full max-w-full rounded-lg object-contain" />
           <template v-if="images.length > 1">
             <UButton class="absolute left-2" icon="i-lucide-chevron-left" color="neutral" variant="subtle" aria-label="Previous" @click="step(-1)" />
             <UButton class="absolute right-2" icon="i-lucide-chevron-right" color="neutral" variant="subtle" aria-label="Next" @click="step(1)" />
@@ -59,7 +65,7 @@ function step(delta: number) {
       <template #footer>
         <div class="flex w-full items-center justify-between text-sm text-muted">
           <span>{{ current ? fileSize(current.size) : '' }}</span>
-          <UButton v-if="current" :to="`${current.url}?download=1`" external icon="i-lucide-download" label="Download" variant="subtle" />
+          <UButton v-if="current" :to="downloadLink(current)" external icon="i-lucide-download" label="Download" variant="subtle" />
         </div>
       </template>
     </UModal>
