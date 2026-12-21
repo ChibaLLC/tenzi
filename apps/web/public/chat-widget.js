@@ -32,7 +32,8 @@
     '*{box-sizing:border-box}' +
     '.b{position:fixed;bottom:20px;width:52px;height:52px;padding:0;border:0;border-radius:50%;color:#fff;cursor:pointer;display:grid;place-items:center;z-index:2147483646;box-shadow:0 8px 24px -8px rgb(0 0 0/.3),0 2px 6px -2px rgb(0 0 0/.12)}' +
     '.b:focus-visible{outline:2px solid currentColor;outline-offset:-6px}' +
-    '.b svg{width:24px;height:24px;display:block}' +
+    '.b svg{width:28px;height:28px;display:block;fill:currentColor;fill-rule:evenodd}' +
+    '.b[aria-expanded=true] svg{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}' +
     '.n{position:absolute;top:-2px;right:-2px;min-width:20px;height:20px;padding:0 5px;border-radius:10px;background:#dc2626;color:#fff;font:600 12px/20px system-ui,sans-serif;text-align:center}' +
     '.n[hidden]{display:none}' +
     '.f{position:fixed;bottom:84px;width:384px;height:min(600px,calc(100dvh - 104px));border:0;border-radius:12px;z-index:2147483647;color-scheme:normal;background:transparent;visibility:hidden;box-shadow:0 8px 24px -8px rgb(0 0 0/.3),0 0 0 1px rgb(127 127 127/.25)}' +
@@ -40,7 +41,9 @@
     '.r{right:20px}.l{left:20px}' +
     '@media (max-width:480px),(max-height:480px){.f{inset:0;width:100%;height:100%;height:100dvh;border-radius:0;box-shadow:none}}' +
     '@media print{.b,.f{display:none}}'
-  var ICON_OPEN = 'M7.9 20A9 9 0 1 0 4 16.1L2 22Z'
+  // The same drawing as app/components/ChatMark.vue.
+  var ICON_OPEN =
+    'M6 3h12a4 4 0 0 1 4 4v7a4 4 0 0 1-4 4h-5.5l-4.3 3.7A.75.75 0 0 1 7 21.1V18H6a4 4 0 0 1-4-4V7a4 4 0 0 1 4-4ZM7.9 7.6h8.2a.9.9 0 0 1 0 1.8H7.9a.9.9 0 0 1 0-1.8ZM7.9 11.6h4.7a.9.9 0 0 1 0 1.8H7.9a.9.9 0 0 1 0-1.8Z'
   var ICON_CLOSE = 'M18 6 6 18M6 6l12 12'
 
   function start(config) {
@@ -65,16 +68,8 @@
     button.style.background = config.color
     var svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg')
     var icon = document.createElementNS('http://www.w3.org/2000/svg', 'path')
-    var attributes = {
-      viewBox: '0 0 24 24',
-      fill: 'none',
-      stroke: 'currentColor',
-      'stroke-width': '2',
-      'stroke-linecap': 'round',
-      'stroke-linejoin': 'round',
-      'aria-hidden': 'true',
-    }
-    for (var name in attributes) svg.setAttribute(name, attributes[name])
+    svg.setAttribute('viewBox', '0 0 24 24')
+    svg.setAttribute('aria-hidden', 'true')
     svg.appendChild(icon)
     var count = document.createElement('span')
     count.className = 'n'
