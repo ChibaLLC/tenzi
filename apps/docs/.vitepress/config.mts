@@ -3,20 +3,25 @@ import llmstxt from 'vitepress-plugin-llms'
 
 export default defineConfig({
   title: 'Tenzi',
-  description: 'Help desk, public issue tracker and project tracker. Runs on Cloudflare Workers or Docker.',
+  description: 'How to run, set up and use Tenzi, the open-source help desk, bug board and pager.',
   base: '/tenzi/',
   cleanUrls: true,
   lastUpdated: true,
-  head: [['link', { rel: 'icon', href: '/tenzi/favicon.ico' }]],
+  head: [
+    ['link', { rel: 'icon', href: '/tenzi/mark.svg', type: 'image/svg+xml' }],
+    ['link', { rel: 'alternate icon', href: '/tenzi/favicon.ico' }],
+  ],
   // llms.txt and llms-full.txt, plus a .md copy of every page, for AI assistants.
   vite: { plugins: [llmstxt()] },
   themeConfig: {
+    logo: { src: '/mark.svg', alt: '' },
     nav: [
       { text: 'Get started', link: '/guide/overview' },
       { text: 'Administer', link: '/admin/first-admin' },
       { text: 'Use', link: '/use/tickets' },
       { text: 'Integrate', link: '/integrate/' },
       { text: 'Reference', link: '/reference/environment-variables' },
+      { text: 'tenzi.app', link: 'https://tenzi.app' },
     ],
     sidebar: [
       {
@@ -58,7 +63,7 @@ export default defineConfig({
           { text: 'Send events to other tools', link: '/admin/webhooks' },
           { text: 'Control API access', link: '/admin/api' },
           { text: 'Review the audit log', link: '/admin/audit-log' },
-          { text: 'Export your workspace\'s data', link: '/admin/export-data' },
+          { text: "Export your workspace's data", link: '/admin/export-data' },
         ],
       },
       {
