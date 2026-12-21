@@ -68,7 +68,7 @@ onBeforeUnmount(() => {
 </script>
 
 <template>
-  <main class="flex h-dvh flex-col overflow-hidden bg-default">
+  <main aria-label="Chat with support" class="flex h-dvh flex-col overflow-hidden bg-default">
     <ChatSupportWindow v-model:view="view" :chat="chat">
       <template v-if="fullscreen" #trailing>
         <UButton
