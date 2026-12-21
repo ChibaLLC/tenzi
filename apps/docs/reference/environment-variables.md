@@ -94,7 +94,7 @@ With `NUXT_APP_BASE_URL` set to a path such as `/support/`:
 
 | Variable | Default | Description | Applies to |
 | --- | --- | --- | --- |
-| `NUXT_CONTENT_SECURITY_POLICY` | Enforced | Every page carries a Content-Security-Policy: scripts only from this host (and the bot-protection provider), no plugins, and no framing by other sites. `report-only` only reports violations in the browser's console; `off` sends no policy. Use them if something you add in front of Tenzi, such as an analytics script injected by a proxy, stops working. | Both |
+| `NUXT_CONTENT_SECURITY_POLICY` | Enforced | Every page carries a Content-Security-Policy: scripts only from this host (and the bot-protection provider), no plugins, and no framing by other sites (except the chat, by the [websites you list](/admin/website-chat)). `report-only` only reports violations in the browser's console; `off` sends no policy, except who may frame the chat. Use them if something you add in front of Tenzi, such as an analytics script injected by a proxy, stops working. | Both |
 
 ## Bot protection
 

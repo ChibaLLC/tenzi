@@ -160,7 +160,9 @@ export async function ensureUser(event: H3Event) {
   await requireCaptcha(event)
   await limitAttempts(event, [authLimit('guest', clientAddressKey(event))])
   const [guest] = await db.insert(schema.users).values({ id: ulid(), isGuest: true, role: 'external' }).returning()
-  await startSession(event, guest!)
+  // In the chat bubble on another website the guest is known by a token, not a cookie.
+  if (isVisitorRequest(event)) await sendVisitorToken(event, guest!.id)
+  else await startSession(event, guest!)
   const user = toPublicUser(guest!)
   setEventActor(event, { type: 'user', id: user.id, name: user.name })
   return user

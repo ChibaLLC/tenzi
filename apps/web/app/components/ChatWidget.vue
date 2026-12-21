@@ -78,17 +78,6 @@ watch(
 )
 // Opened again from elsewhere while already open (e.g. a different conversation).
 watch(target, (id) => id && open.value && prepare())
-
-// Leaving the thread view clears the thread so the next open picks again.
-function showList() {
-  supportView.value = 'list'
-}
-function startNew() {
-  chat.close()
-  supportView.value = 'new'
-}
-// Typical reply time, measured from recent conversations (null until there's enough data).
-const { data: overview } = usePublicOverview({ server: false })
 </script>
 
 <template>
@@ -129,33 +118,7 @@ const { data: overview } = usePublicOverview({ server: false })
           </template>
 
           <!-- Everyone else -->
-          <template v-else>
-            <div class="flex items-center gap-2 border-b border-default px-3 py-2.5">
-              <UButton
-                v-if="supportView !== 'thread' && chat.active.value"
-                icon="i-lucide-arrow-left"
-                color="neutral"
-                variant="ghost"
-                size="sm"
-                aria-label="Back to the chat"
-                @click="supportView = 'thread'"
-              />
-              <span v-else class="grid size-8 shrink-0 place-items-center rounded-full bg-primary/10 text-primary">
-                <UIcon name="i-lucide-life-buoy" class="size-4" />
-              </span>
-              <div class="min-w-0 flex-1">
-                <p class="text-sm font-semibold text-highlighted">Chat with support</p>
-                <p class="truncate text-xs text-muted">{{ supportView === 'list' ? 'Your chats' : (overview.reply.text ?? 'The team replies as soon as they can') }}</p>
-              </div>
-              <UTooltip v-if="chat.sorted.value.length && supportView !== 'list'" text="Your chats">
-                <UButton icon="i-lucide-history" color="neutral" variant="ghost" size="sm" square aria-label="Your chats" @click="showList" />
-              </UTooltip>
-              <UTooltip v-if="supportView !== 'new'" text="New chat">
-                <UButton icon="i-lucide-square-pen" color="neutral" variant="ghost" size="sm" square aria-label="New chat" @click="startNew" />
-              </UTooltip>
-            </div>
-            <ChatSupportPanel v-model:view="supportView" :chat="chat" />
-          </template>
+          <ChatSupportWindow v-else v-model:view="supportView" :chat="chat" />
         </div>
       </template>
     </UPopover>

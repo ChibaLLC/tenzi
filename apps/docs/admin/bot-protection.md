@@ -11,7 +11,7 @@ With bot protection on, the check appears on these forms:
 | **Create account** | People signing up without an invitation. Invited people and the first admin don't. |
 | **Forgot your password?** | Everyone. |
 | **Report an issue** (`/tickets/new`) | Visitors who aren't signed in, on their first ticket or chat. |
-| **Chat with support** | Visitors who aren't signed in, on their first message. |
+| **Chat with support** | Visitors who aren't signed in, on their first message. On [your own website](/admin/website-chat) too. |
 
 People who are signed in, including visitors who already opened a ticket or chat in that browser, never see it.
 

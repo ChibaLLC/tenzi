@@ -61,6 +61,7 @@ const push = useFetch<{
 }>('/api/settings/push', opts)
 const channels = useFetch<AlertChannelDTO[]>('/api/alert-channels', opts)
 const paging = useFetch<PagingView>('/api/settings/paging', opts)
+const websiteChat = useFetch<{ enabled: boolean; sites: string[] }>('/api/settings/website-chat', opts)
 
 const signupLabel: Record<SignupMode, string> = {
   invite: 'Invitation only',
@@ -81,7 +82,7 @@ function from(reqs: Req<unknown>[], fn: (...xs: never[]) => Status): Status {
   if (reqs.some((r) => r.status.value !== 'success' || r.data.value == null)) return waiting
   return (fn as (...xs: unknown[]) => Status)(...reqs.map((r) => r.data.value))
 }
-const all = [settings, plan, mail, oidc, twoFactor, reminders, captcha, github, api, hooks, apps, autos, ai, push, channels, paging]
+const all = [settings, plan, mail, oidc, twoFactor, reminders, captcha, github, api, hooks, apps, autos, ai, push, channels, paging, websiteChat]
 const settled = computed(() => all.every((r) => r.status.value === 'success' || r.status.value === 'error'))
 
 /** The state and one line of each section, by its key. */
@@ -124,6 +125,11 @@ const statuses = computed<Record<string, Status>>(() => ({
         : { state: 'optional', text: 'Off' },
   ),
   'audit-log': { state: 'ok', text: 'Who changed settings, people and apps, and every sign-in' },
+  'website-chat': from([websiteChat], (w) =>
+    w.enabled
+      ? { state: 'ok', text: `On · ${w.sites.length} ${w.sites.length === 1 ? 'website' : 'websites'}` }
+      : { state: 'optional', text: 'Off' },
+  ),
   ai: from([ai], (a) =>
     !a.enabled
       ? { state: 'optional', text: 'Off' }

@@ -11,3 +11,4 @@ accepted, its status changes to **Accepted** and the work is tracked in issues.
 | [0003](0003-uptime-monitoring.md) | Uptime monitoring, status and paging | Phases 1 to 3 implemented |
 | [0004](0004-urgent-paging.md) | Urgent paging and two-way personal channels | Proposed |
 | [0005](0005-hosted-service-and-native-apps.md) | A hosted service, a monorepo and native apps | Draft |
+| [0006](0006-website-chat.md) | A chat bubble for your own site | Implemented |
