@@ -99,7 +99,10 @@ const { data: overview } = usePublicOverview({ server: false })
       :ui="{ content: 'w-[calc(100vw-2rem)] sm:w-96 p-0 overflow-hidden' }"
     >
       <UChip v-if="props.variant === 'floating'" :show="badge > 0" :text="badge" color="error" size="3xl">
-        <UButton size="xl" class="rounded-full shadow-lg" :icon="open ? 'i-lucide-x' : 'i-lucide-message-circle'" :aria-label="internal ? 'Direct messages' : 'Chat with support'" />
+        <UButton square class="size-13 justify-center rounded-full shadow-lg" :aria-label="internal ? 'Direct messages' : 'Chat with support'">
+          <UIcon v-if="open" name="i-lucide-x" class="size-6" />
+          <ChatMark v-else class="size-7" />
+        </UButton>
       </UChip>
       <UTooltip v-else :text="internal ? 'Direct messages' : 'Chat with support'">
         <UButton
