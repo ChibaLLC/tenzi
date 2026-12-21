@@ -15,9 +15,10 @@ interface Hits {
   publicIssues: TicketDTO[]
   tasks: TaskHit[]
   conversations: ConversationDTO[]
+  articles: (ArticleItem | PublicArticleItem)[]
 }
 
-const EMPTY: Hits = { tickets: [], publicIssues: [], tasks: [], conversations: [] }
+const EMPTY: Hits = { tickets: [], publicIssues: [], tasks: [], conversations: [], articles: [] }
 /** Results per group. */
 const LIMIT = 5
 /** Shorter search text matches too much to be useful. */
@@ -72,11 +73,12 @@ export function usePaletteSearch(searchTerm: Ref<string>) {
     // Ticket references are shown as "#01HX…"; the "#" isn't part of the stored reference.
     const ticketQuery = q.replace(/^#/, '')
 
-    const [tickets, publicIssues, tasks, conversations] = await Promise.allSettled([
+    const [tickets, publicIssues, tasks, conversations, articles] = await Promise.allSettled([
       $fetch<{ items: TicketDTO[] }>('/api/tickets', { query: { q: ticketQuery, pageSize: LIMIT }, signal }),
       team ? Promise.resolve({ items: [] }) : $fetch<{ items: TicketDTO[] }>('/api/tickets', { query: { q: ticketQuery, pageSize: LIMIT, scope: 'public' }, signal }),
       team ? $fetch<TaskHit[]>('/api/tasks/search', { query: { q }, signal }) : Promise.resolve([]),
       team ? $fetch<ConversationPage>('/api/conversations', { query: { q, status: 'all', limit: LIMIT }, signal }) : Promise.resolve({ items: [] }),
+      $fetch<(ArticleItem | PublicArticleItem)[]>(team ? '/api/articles' : '/api/public/articles', { query: { q }, signal }),
     ])
     if (signal.aborted) return
     const value = <T>(result: PromiseSettledResult<T>, fallback: T) => (result.status === 'fulfilled' ? result.value : fallback)
@@ -87,6 +89,7 @@ export function usePaletteSearch(searchTerm: Ref<string>) {
       publicIssues: value(publicIssues, { items: [] }).items.filter((t) => !mine.some((m) => m.id === t.id)),
       tasks: value(tasks, []),
       conversations: value(conversations, { items: [] }).items,
+      articles: value(articles, []),
     }
     searched.value = q
     loading.value = false
@@ -124,11 +127,19 @@ export function usePaletteSearch(searchTerm: Ref<string>) {
       to: `/conversations?view=all&c=${c.id}`,
     })
 
+    const articleItem = (a: ArticleItem | PublicArticleItem): PaletteItem => ({
+      id: `article-${a.id}`,
+      label: a.title || 'Untitled',
+      icon: 'i-lucide-book-open',
+      to: 'path' in a ? a.path : `/articles/${a.id}`,
+    })
+
     const list = [
       { id: 'tickets', label: team ? 'Tickets' : 'My tickets', slot: 'ticket', items: hits.value.tickets.map(ticketItem) },
       { id: 'public-issues', label: 'Public issues', slot: 'ticket', items: hits.value.publicIssues.map(ticketItem) },
       { id: 'tasks', label: 'Tasks', items: hits.value.tasks.slice(0, LIMIT).map(taskItem) },
       { id: 'conversations', label: 'Chats', items: hits.value.conversations.map(conversationItem) },
+      { id: 'articles', label: 'Articles', items: hits.value.articles.slice(0, LIMIT).map(articleItem) },
     ]
     return list
       .filter((g) => g.items.length)

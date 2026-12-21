@@ -5,7 +5,7 @@ import { eq, type SQL } from 'drizzle-orm'
 import { ulid } from 'ulid'
 import type { z } from 'zod'
 
-type Owner = { ticketId: number } | { commentId: number } | { messageId: number } | { taskId: number } | { taskCommentId: number } | { conversationMessageId: number }
+type Owner = { ticketId: number } | { commentId: number } | { messageId: number } | { taskId: number } | { taskCommentId: number } | { conversationMessageId: number } | { articleId: number }
 
 /** Reads every `File` sent under `field` in a multipart body, plus the plain text fields. */
 export async function readMultipart(event: H3Event, field = 'files') {
@@ -111,7 +111,7 @@ export function toAttachmentDTO(a: typeof schema.attachments.$inferSelect): Atta
   }
 }
 
-export async function attachmentsFor(column: 'ticketId' | 'commentId' | 'messageId' | 'taskId' | 'taskCommentId' | 'conversationMessageId', ids: number[]) {
+export async function attachmentsFor(column: 'ticketId' | 'commentId' | 'messageId' | 'taskId' | 'taskCommentId' | 'conversationMessageId' | 'articleId', ids: number[]) {
   const map = new Map<number, AttachmentDTO[]>()
   if (!ids.length) return map
   const rows = await db.select().from(schema.attachments).where(inList(schema.attachments[column], ids))
@@ -153,6 +153,9 @@ export async function attachmentVisibleTo(user: TicketViewer | null, file: typeo
         .where(eq(schema.conversationMessages.id, file.conversationMessageId))
       if (!row || row.internal || row.customerId !== user.id) return false
     }
+  } else if (file.articleId) {
+    // The public gets a file only while a published text uses it: pictures in drafts stay with the team.
+    if (!isInternal(user) && !(await publishedFile(file))) return false
   } else if (file.taskId || file.taskCommentId) {
     if (!isInternal(user)) return false
   } else if (file.messageId) {

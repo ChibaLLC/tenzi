@@ -13,7 +13,7 @@ const rootBrandHref = computed(() => {
 })
 const signInLink = computed(() => ({ path: '/auth/login', query: { redirect: route.fullPath } }))
 const nav = computed(() => [
-  { label: 'Help', to: '/', active: route.path === '/' },
+  { label: 'Help', to: '/', active: route.path === '/' || route.path.startsWith('/help') },
   { label: 'Status', to: '/issues', active: route.path.startsWith('/issues') },
 ])
 

@@ -92,7 +92,7 @@ test('the team sidebar: queues first, then Operations, then Projects; admin page
   const page = pages.admin
   await page.goto('/')
   await expect(page.getByRole('heading', { name: 'Home', level: 1 })).toBeVisible()
-  await expect.poll(() => names(page, 'Main')).toEqual(['Home', 'Chats', 'Tickets', 'My tasks'])
+  await expect.poll(() => names(page, 'Main')).toEqual(['Home', 'Chats', 'Tickets', 'My tasks', 'Knowledge base'])
   await expect.poll(() => names(page, 'Operations')).toEqual(['Monitoring', 'Paging', 'Status page'])
   const all = await projectNames(contexts.admin.request)
   await expect.poll(() => names(page, 'Projects')).toEqual([...all.slice(0, 6), `All projects (${all.length})`])
@@ -106,7 +106,7 @@ test('members and viewers: no People or Settings; viewers can only create a tick
   for (const role of ['member', 'viewer'] as const) {
     const page = pages[role]
     await page.goto('/')
-    await expect.poll(() => names(page, 'Main')).toEqual(['Home', 'Chats', 'Tickets', 'My tasks'])
+    await expect.poll(() => names(page, 'Main')).toEqual(['Home', 'Chats', 'Tickets', 'My tasks', 'Knowledge base'])
     await expect.poll(() => names(page, 'Operations')).toEqual(['Monitoring', 'Paging', 'Status page'])
     await expect(sidebar(page, 'Administration')).toHaveCount(0)
     await page.getByRole('button', { name: 'New', exact: true }).click()

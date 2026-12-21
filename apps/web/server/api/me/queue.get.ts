@@ -59,7 +59,8 @@ export default defineEventHandler(async (event): Promise<QueueDTO> => {
     select '/tickets/' || id as subject from tickets where ${inList(sql`'/tickets/' || id`, mentionSubjects)}
     union all select '/projects/' || p.key || '/' || k.number from tasks k join projects p on p.id = k.project_id
       where ${inList(sql`'/projects/' || p.key || '/' || k.number`, mentionSubjects)}
-    union all select '/conversations?c=' || id from conversations where ${inList(sql`'/conversations?c=' || id`, mentionSubjects)}`)
+    union all select '/conversations?c=' || id from conversations where ${inList(sql`'/conversations?c=' || id`, mentionSubjects)}
+    union all select '/articles/' || id from articles where ${inList(sql`'/articles/' || id`, mentionSubjects)}`)
     : []
   const available = new Set(existing.map((r) => r.subject))
   function item(r: WorkRow): QueueItem {

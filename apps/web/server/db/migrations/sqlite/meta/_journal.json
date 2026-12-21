@@ -246,6 +246,13 @@
       "when": 1797856843219,
       "tag": "0034_tiny_mariko_yashida",
       "breakpoints": true
+    },
+    {
+      "idx": 35,
+      "version": "6",
+      "when": 1797858227319,
+      "tag": "0035_stiff_dark_beast",
+      "breakpoints": true
     }
   ]
 }

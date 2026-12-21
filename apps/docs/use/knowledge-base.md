@@ -1,0 +1,83 @@
+# Write in the knowledge base
+
+This page covers the **Knowledge base**: articles your team writes together, and the help centre you make from some of
+them for people outside the team.
+
+## Before you begin
+
+- You're on the team. Viewers can read every article; admins and members can write, move, publish and delete them.
+
+## Write an article
+
+1. Open **Knowledge base** in the sidebar.
+2. Select **New article** (the plus beside the search box).
+3. Type a title, press `Enter`, and write.
+
+Tenzi saves a second after you stop typing. The top of the article says **Saved**.
+
+| To…                                         | Do this                                                                                                      |
+| ------------------------------------------- | ------------------------------------------------------------------------------------------------------------ |
+| Add a heading, list, quote, code or divider | Type `/` at the start of a line and choose one                                                               |
+| Add an image or a file                      | Paste it, drop it on the text, or type `/` and choose **Image or file**. Up to 32 MB each                    |
+| Format text                                 | Select it, then choose bold, italic, strikethrough, code or link. Markdown works too: `**bold**`, `# `, `- ` |
+| Mention a teammate                          | Type `@` and choose them. They get a notification                                                            |
+| Move a block                                | Drag the handle beside it                                                                                    |
+
+The editor can't show tables, task lists or HTML. An article that has one opens as plain Markdown, and you edit it as
+text.
+
+## Arrange articles
+
+Any article can hold others. Drag an article onto another one to put it inside, or between two to change the order.
+Without a mouse, open the article's menu and select **Move…**. Articles can be 8 levels deep.
+
+To delete an article, open its menu and select **Delete…**. The articles inside it and their files are deleted too, and
+you can't bring them back.
+
+## Publish an article
+
+New articles are drafts: only the team sees them.
+
+1. Open the article and select **Publish**.
+2. Confirm. Anyone can now read it in the help centre, without an account.
+
+What you write afterwards stays with the team until you select **Publish changes**. To take the article out of the help
+centre, open its menu and select **Unpublish**. The same menu has **View in the help centre** and **Copy public link**.
+
+Each article is published by itself. If one is published inside an article that isn't, it appears one level up, and
+nothing shows that the other one exists. A picture or file is public only while a published text uses it. Mentions stay
+in the published text as `@name`, so remove the ones customers shouldn't see.
+
+## Where people find published articles
+
+- The **Help centre** at `/help`, with a search box.
+- The help page and, for signed-in customers, their **Home**.
+- **Report an issue** and new support chats: up to three articles that match the title or subject appear while people
+  type, so some find the answer before they send.
+- Search (`Ctrl+K` or `Cmd+K`) for people with an account.
+
+The help centre never shows who wrote an article.
+
+## When two people edit the same article
+
+Articles aren't edited together live. If a teammate saves while you're writing, Tenzi doesn't replace their text or
+yours. It tells you, and you choose:
+
+- **Keep mine as a separate article** saves your text as a new article beside the first one.
+- **Use their version** drops your last changes.
+
+## Limits
+
+| Limit                | Value              |
+| -------------------- | ------------------ |
+| Length of an article | 200,000 characters |
+| Length of a title    | 200 characters     |
+| Levels               | 8                  |
+
+There's no history of earlier versions.
+
+## What's next
+
+- [See who may do what](/reference/roles)
+- [Add chat to your website](/admin/website-chat)
+- [Export your data](/admin/export-data)

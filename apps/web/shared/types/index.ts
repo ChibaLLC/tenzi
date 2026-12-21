@@ -382,6 +382,8 @@ export type RealtimeEvent =
   | { type: 'paging.channels'; body: { userId: string } }
   /** A user selected an option on an interactive agent prompt: sent to the creator and target user. */
   | { type: 'agent_prompt.responded'; body: AgentPromptRespondedEvent }
+  /** An article was added, changed, moved, published or deleted (team only). */
+  | { type: 'article.updated'; body: ArticleChange }
   | TaskRealtime
 
 export type RealtimeEventType = RealtimeEvent['type']

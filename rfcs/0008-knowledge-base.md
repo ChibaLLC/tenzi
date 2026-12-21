@@ -1,0 +1,40 @@
+# RFC 0008: A knowledge base
+
+|        |                                                                                         |
+| ------ | --------------------------------------------------------------------------------------- |
+| Status | Implemented                                                                             |
+| Date   | 2026-12-21                                                                              |
+| Scope  | Nested articles the team writes together, and a public help centre made of some of them |
+
+## Problem
+
+A team answers the same questions again and again, and keeps its own notes somewhere else. It needs one place to write
+them down, and a way to show some of them to customers.
+
+## Decisions
+
+| Question                   | Decision                                                                                                                                                                   | Why                                                                                  |
+| -------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------ |
+| Name                       | **Knowledge base**, made of **articles**; the public side is the **help centre**                                                                                           | "Pages" already means on-call pages in Tenzi                                         |
+| Editor                     | Nuxt UI's `UEditor` with its menus and drag handle                                                                                                                         | It's part of the UI kit, so there's nothing new to install                           |
+| Storage                    | Markdown, shown with the same renderer and rules as comments                                                                                                               | It exports cleanly, and raw HTML never runs                                          |
+| Text the editor can't hold | Edited as plain Markdown, when opening it in the editor would drop something                                                                                               | The editor has no tables or task lists, and opening an article must never change it  |
+| Structure                  | Any article can hold others. Drag them, or use **Move**                                                                                                                    | One idea instead of folders and pages                                                |
+| Who can see an article     | Everyone on the team, viewers included. People outside see only what was published                                                                                         | Drafts and internal notes stay inside without a setting to forget                    |
+| Who can write and publish  | Admins and members                                                                                                                                                         | The same people who can publish tickets                                              |
+| Drafts                     | Publishing copies the title and text. Later edits stay with the team until **Publish changes**                                                                             | Nobody reads a half-written sentence, and there's no second document to keep in step |
+| Two people editing         | Saving names the version it started from. If someone else saved in between, nothing is written: the person can use the other version, or keep theirs as a separate article | Nobody's words are lost, without live co-editing                                     |
+| Images                     | Attachments of the article. The public gets a file only when the published text uses it                                                                                    | A picture in a draft must not leak                                                   |
+| Search                     | Every word must match the title or the text                                                                                                                                | The database search Tenzi already uses, on both platforms                            |
+| Suggestions                | Published articles that match the title of a new ticket or the subject of a new chat                                                                                       | Some questions answer themselves. It stays out of the way: at most three links       |
+
+## Data
+
+One new table, `articles`, with the draft and the published text side by side, and a new nullable column
+`attachments.article_id`. The previous release ignores both.
+
+## Limits of this version
+
+- No live co-editing and no history of earlier versions.
+- No access rules for a single article within the team.
+- The help centre has one language.

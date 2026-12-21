@@ -55,6 +55,7 @@ useSeoMeta({
 
       <!-- Status -->
       <div class="mt-14 space-y-8">
+        <HomeHelpCentre />
         <section class="space-y-3" aria-labelledby="status-heading">
           <div class="flex items-baseline justify-between gap-3">
             <h2 id="status-heading" class="title-section">Current status</h2>
