@@ -261,6 +261,14 @@ export function settingsSections(a: DestinationAccess): SettingsSection[] {
       'history activity who changed',
     ),
     s(
+      'website-chat',
+      'Support',
+      'Website chat',
+      'i-lucide-message-circle',
+      'A chat button for your own website',
+      'chat bubble widget embed snippet script live chat website',
+    ),
+    s(
       'ai',
       'Support',
       'AI',

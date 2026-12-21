@@ -10,6 +10,8 @@ import { db, schema } from 'hub:db'
  * that person. Stateless, so it works across Workers isolates.
  */
 export const FILE_LINK_TTL_MS = 5 * 60_000
+/** For the chat bubble on another website, which has no session either (rfcs/0006-website-chat.md). */
+export const VISITOR_FILE_LINK_TTL_MS = 24 * 60 * 60_000
 
 let linkKey: Promise<CryptoKey> | undefined
 
@@ -36,8 +38,8 @@ const decode = (text: string) =>
 const message = (fileId: number, userId: string, expiry: number) =>
   new TextEncoder().encode(`file:${fileId}.${userId}.${expiry}`)
 
-export async function signFileLink(fileId: number, userId: string, now = Date.now()) {
-  const expiry = now + FILE_LINK_TTL_MS
+export async function signFileLink(fileId: number, userId: string, ttl = FILE_LINK_TTL_MS) {
+  const expiry = Date.now() + ttl
   const signature = new Uint8Array(await crypto.subtle.sign('HMAC', await key(), message(fileId, userId, expiry)))
   return `${userId}.${expiry}.${encode(signature)}`
 }
@@ -61,12 +63,12 @@ export async function fileLinkUser(fileId: number, token: string) {
   }
   if (!valid) return null
   const user = await db.query.users.findFirst({ where: eq(schema.users.id, userId!) })
-  if (!user || user.suspendedAt || user.isGuest) return null
+  if (!user || user.suspendedAt) return null
   return toPublicUser(user)
 }
 
 /** The full download address of an attachment, signed for `userId`. */
-export async function fileLinkUrl(event: H3Event, file: { id: number; name: string }, userId: string) {
-  const t = await signFileLink(file.id, userId)
+export async function fileLinkUrl(event: H3Event, file: { id: number; name: string }, userId: string, ttl?: number) {
+  const t = await signFileLink(file.id, userId, ttl)
   return publicUrl(event, `/files/${file.id}/${encodeURIComponent(file.name)}?t=${encodeURIComponent(t)}`)
 }

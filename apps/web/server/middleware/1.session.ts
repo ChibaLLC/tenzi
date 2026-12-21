@@ -21,6 +21,9 @@ export default defineEventHandler(async (event) => {
   const path = event.path
   if (path.startsWith('/_nuxt/') || path.startsWith('/__nuxt') || path.startsWith('/avatars/') || path.startsWith('/branding/')) return
 
+  // The chat bubble on another website has no session (server/middleware/0.visitor.ts).
+  if (isVisitorRequest(event)) return
+
   const session = await getUserSession(event)
   if (!session.user) return
   const sid = deviceIdOf(session)
