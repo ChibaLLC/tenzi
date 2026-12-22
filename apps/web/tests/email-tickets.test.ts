@@ -1,7 +1,17 @@
 import { describe, expect, it } from 'vitest'
 import { parseAddress, parseMail } from '../server/utils/email-tickets/mime'
 import {
+  addressesToForget,
+  claimTaken,
+  emailAuthor,
+  emailCopies,
+  emailsComment,
+  fromOwnAddress,
   isAutomatic,
+  isBlockedSender,
+  isTemporaryFailure,
+  routingStep,
+  sendThenLog,
   isForwardingConfirmation,
   isMarkedSpam,
   recipients,
@@ -12,7 +22,7 @@ import {
   withoutTag,
 } from '../server/utils/email-tickets/rules'
 import { htmlToText, replyLines, stripQuoted, ticketTitleFrom } from '../server/utils/email-tickets/text'
-import { normaliseInboundAddress } from '../shared/utils/email-tickets'
+import { normaliseInboundAddress, parseBlockedSenders } from '../shared/utils/email-tickets'
 
 const mail = (...lines: string[]) => parseMail(new TextEncoder().encode(lines.join('\r\n')))
 const from = 'From: Jane <jane@example.com>'
@@ -174,14 +184,58 @@ describe('what is handled', () => {
     const form = await mail('From: Website <web@example.com>', 'Reply-To: Ann <ann@customer.example>', '', '')
     expect(senderOf(form)?.address).toBe('ann@customer.example')
     expect(senderUnverified(form)).toBe(true)
-    expect(senderUnverified(await mail(from, '', ''))).toBe(false)
-    expect(senderUnverified(await mail('Authentication-Results: mx; dmarc=fail', from, '', ''))).toBe(true)
-    // A result further down may be the sender's own.
-    expect(
-      senderUnverified(
-        await mail('Authentication-Results: mx; dmarc=pass', 'Authentication-Results: x; dmarc=fail', from, '', ''),
-      ),
-    ).toBe(false)
+  })
+
+  describe('verifies a sender only on the receiving server’s word', () => {
+    const passed = 'Authentication-Results: mx.in.example.com; dmarc=pass header.from=example.com'
+    const received = 'Received: from mail.example.com by mx.in.example.com'
+
+    it('trusts a DMARC pass the receiving server added above its Received header', async () => {
+      expect(senderUnverified(await mail(passed, received, from, '', ''))).toBe(false)
+      expect(senderUnverified(await mail('Authentication-Results: mx; dmarc=fail', received, from, '', ''))).toBe(true)
+    })
+
+    it('doesn’t trust a result the sender could have written', async () => {
+      // Below the receiving server's Received header: it was in the message when it arrived.
+      expect(senderUnverified(await mail(received, passed, from, '', ''))).toBe(true)
+      // No Received header at all: nobody can say who wrote it.
+      expect(senderUnverified(await mail(passed, from, '', ''))).toBe(true)
+    })
+
+    it('flags a missing or failed check', async () => {
+      expect(senderUnverified(await mail(received, from, '', ''))).toBe(true)
+      const none = 'Authentication-Results: mx; spf=fail; dkim=none; dmarc=none'
+      expect(senderUnverified(await mail(none, received, from, '', ''))).toBe(true)
+      const mixed = 'Authentication-Results: mx; dmarc=fail'
+      expect(senderUnverified(await mail(passed, mixed, received, from, '', ''))).toBe(true)
+    })
+
+    it('flags a Reply-To at the same domain as a passing From', async () => {
+      const forged = await mail(
+        'Authentication-Results: mx; dmarc=pass header.from=gmail.com',
+        received,
+        'From: Eve <eve@gmail.com>',
+        'Reply-To: Victim <victim@gmail.com>',
+        '',
+        '',
+      )
+      expect(senderOf(forged)?.address).toBe('victim@gmail.com')
+      expect(senderUnverified(forged)).toBe(true)
+    })
+  })
+
+  it('knows its own mail by the sender, not by a From a Google Group or form rewrote', async () => {
+    const group = await mail(
+      "From: 'Ann' via Support <support@example.com>",
+      'X-Original-From: Ann <ann@customer.example>',
+      '',
+      '',
+    )
+    const own = ['support@in.example.com', 'support@example.com']
+    expect(fromOwnAddress(senderOf(group)!, own)).toBe(false)
+    expect(fromOwnAddress((await mail('From: support@example.com', '', '')).from!, own)).toBe(true)
+    expect(fromOwnAddress({ name: '', address: 'support+t1-x@in.example.com' }, own)).toBe(true)
+    expect(fromOwnAddress({ name: '', address: 'ann@customer.example' }, [null, undefined])).toBe(false)
   })
 
   it('recognises spam marks and forwarding confirmations', async () => {
@@ -261,5 +315,103 @@ describe('the text', () => {
       [{ text: 'See ' }, { text: 'https://x.example/a', href: 'https://x.example/a' }, { text: '.' }],
     ])
     expect(replyLines('[a](javascript:alert(1))')).toEqual([[{ text: '[a](javascript:alert(1))' }]])
+  })
+})
+
+describe('who a message speaks as', () => {
+  it('never as a teammate, even when the reporter joined the team', () => {
+    expect(emailAuthor({ reporter: { internal: true }, isContact: true })).toBe('guest')
+    expect(emailAuthor({ reporter: { internal: false }, isContact: true })).toBe('reporter')
+  })
+
+  it('as the reporter only from the address the ticket was opened from', () => {
+    expect(emailAuthor({ reporter: { internal: false }, isContact: false })).toBe('guest')
+    expect(emailAuthor({ reporter: null, isContact: true })).toBe('guest')
+  })
+
+  it('erases only the addresses the deleted account owns, never by its unverified email', () => {
+    expect(addressesToForget([], { email: 'victim@example.com' })).toEqual([])
+    expect(addressesToForget([{ address: 'a@example.com' }, { address: 'a@example.com' }], { email: null })).toEqual([
+      'a@example.com',
+    ])
+  })
+})
+
+describe('blocked senders', () => {
+  it('reads addresses and domains, and says what isn’t either', () => {
+    expect(parseBlockedSenders(' Spam@Example.com,\n@Bad.example ; spam@example.com x@ ')).toEqual({
+      entries: ['spam@example.com', '@bad.example'],
+      invalid: ['x@'],
+    })
+    expect(parseBlockedSenders('a+b@example.com').invalid).toEqual(['a+b@example.com'])
+  })
+
+  it('matches an address, or anyone at a domain', () => {
+    const blocked = ['spam@example.com', '@bad.example']
+    expect(isBlockedSender('spam+x@example.com', blocked)).toBe(true)
+    expect(isBlockedSender('anyone@bad.example', blocked)).toBe(true)
+    expect(isBlockedSender('ann@example.com', blocked)).toBe(false)
+    expect(isBlockedSender('ann@notbad.example', blocked)).toBe(false)
+  })
+})
+
+describe('replies by email', () => {
+  it('sends a person’s public reply, never a note, an outsider’s comment or an automation’s reply', () => {
+    expect(emailsComment({ internal: false, teamAuthor: true, automated: false })).toBe(true)
+    expect(emailsComment({ internal: true, teamAuthor: true, automated: false })).toBe(false)
+    expect(emailsComment({ internal: false, teamAuthor: false, automated: false })).toBe(false)
+    expect(emailsComment({ internal: false, teamAuthor: true, automated: true })).toBe(false)
+  })
+
+  it('doesn’t email the reporter about a reply they got by email, mentioned or not', () => {
+    expect(emailCopies(['rep', 'other'], 'rep', true)).toEqual({ copied: ['other'], uncopied: ['rep'] })
+    expect(emailCopies(['rep', 'other'], 'rep', false)).toEqual({ copied: ['rep', 'other'], uncopied: [] })
+  })
+
+  it('counts a reply that went out as sent, even when logging it fails', async () => {
+    const calls: string[] = []
+    const ok = await sendThenLog({
+      send: async () => 'id',
+      sent: async () => {
+        throw new Error('database busy')
+      },
+      failed: async () => calls.push('failed'),
+      unlogged: () => calls.push('unlogged'),
+    })
+    expect(ok).toBe(true)
+    expect(calls).toEqual(['unlogged'])
+
+    const notSent = await sendThenLog({
+      send: async () => {
+        throw new Error('refused')
+      },
+      sent: async () => calls.push('sent'),
+      failed: async () => calls.push('failed'),
+      unlogged: () => calls.push('unlogged'),
+    })
+    expect(notSent).toBe(false)
+    expect(calls).toEqual(['unlogged', 'failed'])
+  })
+})
+
+describe('delivery', () => {
+  it('asks for a message still being read to be delivered again, instead of calling it a duplicate', () => {
+    expect(claimTaken('receiving')).toBe('retry-later')
+    expect(claimTaken('ticket')).toBe('duplicate')
+    expect(claimTaken('limited')).toBe('duplicate')
+  })
+
+  it('tells passing failures from permanent ones', () => {
+    for (const status of [undefined, 408, 429, 500, 503]) expect(isTemporaryFailure(status)).toBe(true)
+    for (const status of [400, 404, 413, 422]) expect(isTemporaryFailure(status)).toBe(false)
+  })
+
+  it('retries, then keeps, a message from Email Routing; refuses only one that can never be received', () => {
+    expect(routingStep(null, 0)).toBe('done')
+    expect(routingStep(429, 0)).toBe('retry')
+    expect(routingStep(503, 1)).toBe('retry')
+    expect(routingStep(500, 2)).toBe('hold')
+    expect(routingStep(422, 0)).toBe('reject')
+    expect(routingStep(413, 2)).toBe('reject')
   })
 })

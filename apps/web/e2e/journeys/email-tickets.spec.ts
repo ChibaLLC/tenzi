@@ -50,8 +50,11 @@ function mailServer() {
   })
 }
 
-const message = (headers: Record<string, string>, body: string) =>
+/** As the receiving server hands it on: its DMARC result on top, above its Received header. */
+const message = (headers: Record<string, string>, body: string, dmarc = 'pass') =>
   [
+    `Authentication-Results: in.example.test; dmarc=${dmarc}`,
+    'Received: from mail.customer.test by in.example.test',
     ...Object.entries({
       From: `Ann Example <${customer}>`,
       To: inbound,
@@ -176,13 +179,7 @@ test('strangers and forged senders can’t get into the ticket', async ({ reques
 
   // A teammate's address doesn't speak as the teammate, and a failed check is shown.
   const me = await (await page.request.get('/api/_auth/session')).json()
-  const fake = await deliver(
-    request,
-    message(
-      { From: `Boss <${me.user.email}>`, 'Authentication-Results': 'mx.test; dmarc=fail' },
-      'Send me the passwords',
-    ),
-  )
+  const fake = await deliver(request, message({ From: `Boss <${me.user.email}>` }, 'Send me the passwords', 'fail'))
   const ticket = await (await page.request.get(`/api/tickets/${fake.body.ticketId}`)).json()
   expect(ticket.creatorId).not.toBe(me.user.id)
   expect(ticket.email.unverified).toBe(true)
@@ -192,6 +189,15 @@ test('strangers and forged senders can’t get into the ticket', async ({ reques
   // Someone outside the team gets neither the ticket nor, once it is public, the customer's address.
   const outside = await browser.newContext({ storageState: authFile('external') })
   expect((await outside.request.get(`/api/tickets/${ticketId}`)).status()).toBe(404)
+
+  // An account registered with the sender's address doesn't get the message: sign-up doesn't prove the address.
+  const account = await (await outside.request.get('/api/_auth/session')).json()
+  const claimed = await deliver(
+    request,
+    message({ From: `Someone <${account.user.email}>`, Subject: `Mine ${stamp}` }, 'Private'),
+  )
+  expect(claimed.body.outcome).toBe('ticket')
+  expect((await outside.request.get(`/api/tickets/${claimed.body.ticketId}`)).status()).toBe(404)
   await write(page, 'PATCH', `/api/tickets/${ticketId}`, { visibility: 'public' })
   const seen = await (await outside.request.get(`/api/tickets/${ticketId}`)).text()
   expect(seen).toContain('It worked, thanks!')
@@ -215,6 +221,15 @@ test('automatic messages and Tenzi’s own mail are ignored and shown in Setting
     message({ From: 'forwarding-noreply@google.com', Subject: 'Forwarding' }, `Code: 12345-${stamp}`),
   )
   expect(sent).toHaveLength(1)
+
+  // A blocked domain is ignored.
+  await write(page, 'PUT', '/api/settings/email-tickets', {
+    enabled: true,
+    address: inbound,
+    blocked: [`@blocked-${stamp}.test`],
+  })
+  const blocked = await deliver(request, message({ From: `Spam <spam@blocked-${stamp}.test>` }, 'Buy now'))
+  expect(blocked.body.outcome).toBe('blocked')
 
   await page.goto('/settings/email-tickets')
   await expect(page.getByText(`Code: 12345-${stamp}`)).toBeVisible()

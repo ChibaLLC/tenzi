@@ -31,7 +31,7 @@ the conditions you set hold, it does the actions you choose, such as assigning t
    | --- | --- |
    | **Set the ticket's status** | Sets **Open**, **Pending**, **Resolved** or **Closed**. |
    | **Assign the ticket** / **Assign the task** | Assigns an admin, a member or an [agent](/admin/apps), or no one. |
-   | **Add a note or reply** | Adds an internal note, or a reply the reporter sees if you clear **Internal note**. |
+   | **Add a note or reply** | Adds an internal note, or a reply the reporter sees if you clear **Internal note**. A reply on a ticket [opened by email](/admin/email-tickets) isn't emailed to the customer. |
    | **Add a label** | Adds a label to the ticket. |
    | **Set the task's priority** | Sets the priority. |
    | **Add a comment** | Adds a comment to the task. |

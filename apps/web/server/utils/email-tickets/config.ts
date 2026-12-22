@@ -6,6 +6,8 @@ export const emailTicketsShape = z.object({
   enabled: z.boolean().default(false),
   /** The address messages arrive at, without a tag. */
   address: z.string().default(''),
+  /** Senders whose messages are ignored: addresses, or `@domain` for a whole domain. Lower case. */
+  blocked: z.array(z.string()).default([]),
   /** Encrypted. The service that delivers messages sends it along. */
   secret: z.string().nullable().default(null),
 })
