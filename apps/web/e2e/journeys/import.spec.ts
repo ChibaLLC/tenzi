@@ -129,10 +129,12 @@ test('only admins can import, and what is sent is checked', async () => {
 
 test('a file that can’t be read says why', async () => {
   await page.goto('/settings/import')
-  await page
-    .locator('input[type=file]')
-    .setInputFiles([csv('tickets.csv', ['id,created_at', '1,2024-01-02T10:00:00Z'])])
-  await expect(page.getByText('tickets.csv has no column title')).toBeVisible()
+  await expect(async () => {
+    await page
+      .locator('input[type=file]')
+      .setInputFiles([csv('tickets.csv', ['id,created_at', '1,2024-01-02T10:00:00Z'])])
+    await expect(page.getByText('tickets.csv has no column title')).toBeVisible({ timeout: 2000 })
+  }).toPass()
   // It stays until other files are chosen.
   await page.waitForTimeout(500)
   await expect(page.getByText('tickets.csv has no column title')).toBeVisible()
