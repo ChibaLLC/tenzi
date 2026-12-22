@@ -49,7 +49,7 @@
     "oxlint": "^1.98.0",
     "prettier": "^3.10.3",
     "simple-git-hooks": "^2.14.0",
-    "syncpack": "^15.5.0",
+    "syncpack": "^15.6.0",
     "turbo": "^2.11.17",
     "wrangler": "^4.176.0"
   },
