@@ -55,6 +55,9 @@ which task a reply was posted from.
 
 People without any session can read published articles too.
 
+Access tokens and AI assistants follow the same roles for reading and writing drafts, but can't publish, move or delete
+articles, whoever they act for.
+
 ## Support chats
 
 | Action                                  | Admin | Member | Viewer | External | Guest |

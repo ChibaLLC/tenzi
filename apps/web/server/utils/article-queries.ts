@@ -1,6 +1,7 @@
-import { sql, type SQL, type SQLWrapper } from 'drizzle-orm'
+import { and, asc, count, desc, isNotNull, isNull, sql, type SQL, type SQLWrapper } from 'drizzle-orm'
 import type { BaseSQLiteDatabase } from 'drizzle-orm/sqlite-core'
-import { wordPatterns } from '../../shared/utils/articles'
+import { searchWords, wordPatterns } from '../../shared/utils/articles'
+import { articles as a } from '../db/schema'
 import { inList } from './sql-lists'
 
 /**
@@ -24,6 +25,76 @@ export function articleMatch(fields: { title: SQLWrapper; body: SQLWrapper }, wo
     : sql`exists (select 1 from json_each(${groups}) g where ${either})`
   const score = sql<number>`(select coalesce(sum(case when ${has(fields.title)} then 3 when ${has(fields.body)} then 1 else 0 end), 0) from json_each(${groups}) g)`
   return { where, score }
+}
+
+const TEAM_TEXT = { title: a.title, body: a.body }
+const PUBLISHED_TEXT = { title: a.publishedTitle, body: a.publishedBody }
+
+/**
+ * A page of articles for the API, without their text. `published` searches what the help centre shows; otherwise the
+ * team's text is searched.
+ */
+export async function articlePage(
+  db: ArticleDatabase,
+  input: { q?: string; status?: 'published' | 'internal'; page: number; pageSize: number },
+) {
+  const words = input.q ? searchWords(input.q) : []
+  if (input.q && !words.length) return { rows: [], total: 0 }
+  const published = input.status === 'published'
+  const match = words.length ? articleMatch(published ? PUBLISHED_TEXT : TEAM_TEXT, words, true) : null
+  const where = and(
+    published ? isNotNull(a.publishedBody) : input.status === 'internal' ? isNull(a.publishedBody) : undefined,
+    match?.where,
+  )
+  const rows = await db
+    .select({
+      id: a.id,
+      parentId: a.parentId,
+      title: a.title,
+      publishedTitle: a.publishedTitle,
+      published: sql<number>`${a.publishedBody} is not null`,
+      changed: articleChanged,
+      updatedAt: a.updatedAt,
+    })
+    .from(a)
+    .where(where)
+    .orderBy(...(match ? [desc(match.score), desc(a.updatedAt)] : [asc(a.position)]), asc(a.id))
+    .limit(input.pageSize)
+    .offset((input.page - 1) * input.pageSize)
+  const [total] = await db.select({ value: count() }).from(a).where(where)
+  return { rows, total: total?.value ?? 0 }
+}
+
+/** Published, and changed since. */
+export const articleChanged = sql<number>`(${a.publishedBody} is not null and (${a.publishedBody} <> ${a.body} or ${a.publishedTitle} <> ${a.title}))`
+
+export interface RelevantArticle {
+  id: number
+  title: string
+  body: string
+  published: boolean
+}
+
+/**
+ * The articles that fit any of a ticket's words best, with their text. Unless `internal`, only published ones, and only
+ * the text that was published. One word in the title is enough, or three in the text, as for the help centre's suggestions.
+ */
+export async function relevantArticles(
+  db: ArticleDatabase,
+  words: string[],
+  internal: boolean,
+  limit: number,
+): Promise<RelevantArticle[]> {
+  if (!words.length) return []
+  const text = internal ? TEAM_TEXT : PUBLISHED_TEXT
+  const { where, score } = articleMatch(text, words, false)
+  const rows = await db
+    .select({ id: a.id, ...text, published: sql<number>`${a.publishedBody} is not null` })
+    .from(a)
+    .where(and(internal ? undefined : isNotNull(a.publishedBody), where, sql`${score} >= 3`))
+    .orderBy(desc(score), desc(a.updatedAt), asc(a.id))
+    .limit(limit)
+  return rows.map((row) => ({ ...row, title: row.title ?? '', body: row.body ?? '', published: !!row.published }))
 }
 
 /** The place after the last article with the same parent, worked out as the row is written. */

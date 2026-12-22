@@ -12,9 +12,12 @@ import { endpoints, type Endpoint } from '../v1/registry'
  * called in-process with the same token, so scopes, roles, hidden internal notes and email filtering behave exactly
  * as they do in the API. A token only sees the tools its scopes allow.
  */
-const INSTRUCTIONS = `Tenzi is a help desk with tickets, support chats and project tasks.
+const INSTRUCTIONS = `Tenzi is a help desk with tickets, support chats, project tasks and a knowledge base.
 - Find things first: list_tickets, search_tasks, list_conversations; then get_ticket, get_task, get_conversation for detail.
 - reply_to_ticket and send_conversation_message are seen by the customer unless internal is true. Internal notes are seen only by the team. When in doubt, write an internal note and let a person send the reply.
+- Before you answer a customer's question, look for an article that answers it: search_articles with status "published" and one to three key words, then get_article. When one fits, link its publicUrl in the reply.
+- Articles are "published" (customers can read publishedTitle and publishedBody at publicUrl) or "internal" (only the team). Never quote, paraphrase or link an internal article, or text that isn't in publishedBody, to a customer: use it in internal notes only.
+- create_article_draft and update_article_draft write drafts. A person publishes them in Tenzi; you can't, so ask them to.
 - Ticket statuses: Open, Pending, Resolved, Closed. Task statuses are per project: read them with get_project and pass statusId.
 - People and assignees are user IDs: get them from list_people or whoami.
 - Use notify_user when a person needs to hear from you: use urgency "normal" for FYI updates or finished work (in-app, push, email), and urgency "urgent" only when human action is needed right away (pages a team member on their personal paging channels). Omit userId to notify the token owner. Pass 2–5 options when you need the user to pick a choice (delivered in-app, via Telegram inline buttons, and signed email/ntfy links), then read the answer via realtime (agent_prompt.responded), webhooks, or get_prompt_response.
@@ -71,11 +74,14 @@ async function callEndpoint(event: H3Event, endpoint: Endpoint, args: Record<str
 
   const cf = event.context.cloudflare as
     { env?: unknown; context?: { waitUntil(p: Promise<unknown>): void } } | undefined
-  // In-process, so the path carries the base the server is mounted at.
+  // In-process, so the path carries the base the server is mounted at, and the headers the address links are made with.
+  const site = new URL(siteOrigin(event))
   const response = await useNitroApp().localFetch(sitePath(url), {
     method: endpoint.method,
     headers: {
       authorization: getRequestHeader(event, 'authorization') ?? '',
+      host: site.host,
+      'x-forwarded-proto': site.protocol.slice(0, -1),
       ...(withBody ? { 'content-type': 'application/json' } : {}),
     },
     body: withBody ? JSON.stringify(rest) : undefined,

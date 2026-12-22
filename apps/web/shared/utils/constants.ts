@@ -129,6 +129,8 @@ export const API_SCOPES = [
   'projects:read',
   'tasks:read',
   'tasks:write',
+  'articles:read',
+  'articles:write',
   'people:read',
   'notifications:read',
   'notifications:write',

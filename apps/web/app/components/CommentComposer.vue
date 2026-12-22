@@ -77,6 +77,8 @@ const { data: aiStatus } = useFetch<AiStatusDTO>('/api/ai/status', { key: 'ai-st
 const aiOn = computed(() => !!props.aiTicketId && staff.value && aiStatus.value.writing)
 const writing = ref(false)
 const preview = ref('')
+/** The knowledge base articles the AI was given for the draft in the preview. */
+const draftArticles = ref<DraftArticle[]>([])
 const original = ref<string | null>(null)
 const writingError = ref('')
 let generation = 0
@@ -84,6 +86,7 @@ function clearWriting() {
   generation++
   writing.value = false
   preview.value = ''
+  draftArticles.value = []
   writingError.value = ''
   original.value = null
 }
@@ -104,14 +107,16 @@ async function aiWrite(writeMode: 'draft' | 'clarify' | 'handoff' | 'improve' | 
   const request = ++generation
   writingError.value = ''
   preview.value = ''
+  draftArticles.value = []
   writing.value = true
   try {
-    const { text } = await $fetch<{ text: string }>('/api/ai/write', {
+    const { text, articles } = await $fetch<{ text: string; articles: DraftArticle[] }>('/api/ai/write', {
       method: 'POST',
       body: { mode: writeMode, ticketId: props.aiTicketId, text: ['draft', 'clarify', 'handoff'].includes(writeMode) ? undefined : body.value, internal: internal.value },
     })
     if (request === generation) {
       preview.value = text.trim()
+      draftArticles.value = articles ?? []
       if (!preview.value) writingError.value = 'The model returned an empty draft. Try again.'
     }
   } catch (e) {
@@ -311,6 +316,16 @@ function onPaste(event: ClipboardEvent) {
       <template v-if="preview && !writing">
         <p class="text-xs font-medium text-muted">{{ internal ? 'Internal note' : 'Reply' }} preview · Not sent</p>
         <MDC :value="preview" :parser-options="userMarkdown" class="break-words [&>*:first-child]:mt-0 [&>*:last-child]:mb-0" />
+        <div v-if="draftArticles.length" class="border-t border-default pt-2 text-xs">
+          <p class="font-medium text-muted">Articles the AI read</p>
+          <ul aria-label="Articles the AI read" class="mt-1 space-y-1">
+            <li v-for="article in draftArticles" :key="article.id" class="flex items-center gap-1.5">
+              <UIcon :name="article.published ? 'i-lucide-book-open' : 'i-lucide-lock'" class="size-3.5 shrink-0 text-muted" />
+              <ULink :to="article.path" target="_blank" class="min-w-0 truncate underline">{{ article.title }}</ULink>
+              <span class="shrink-0 text-muted">{{ article.published ? 'Published' : 'Internal' }}</span>
+            </li>
+          </ul>
+        </div>
       </template>
       <div class="flex flex-wrap gap-2">
         <UButton v-if="preview && !writing" size="sm" class="max-sm:min-h-11" :label="body ? 'Replace text' : 'Use draft'" @click="insertDraft" />

@@ -2,7 +2,8 @@
 
 This page shows you how to connect an AI assistant, such as Claude Code, Cursor, VS Code with GitHub Copilot or
 OpenAI Codex, to Tenzi through MCP (Model Context Protocol). The assistant can then find and read tickets, support
-chats and tasks, reply, add internal notes, and change status and assignees, as you and within the limits you set.
+chats and tasks, reply, add internal notes, change status and assignees, and look things up in the knowledge base, as
+you and within the limits you set.
 
 To have an assistant write code that connects your product to Tenzi, use the skill instead; see
 [Use an AI coding assistant](/integrate/ai-assistants).
@@ -86,6 +87,8 @@ scopes allow.
 | `list_projects`, `get_project`                                 | Projects and their boards                                                                                                                                                                                 | `projects:read`                               |
 | `search_tasks`, `my_tasks`, `get_task`                         | Find and read tasks                                                                                                                                                                                       | `tasks:read`                                  |
 | `create_task`, `update_task`, `comment_on_task`, `delete_task` | Change tasks                                                                                                                                                                                              | `tasks:write`                                 |
+| `search_articles`, `get_article`                               | Find and read knowledge base articles, published and internal                                                                                                                                             | `articles:read`                               |
+| `create_article_draft`, `update_article_draft`                 | Write drafts of articles (admins and members). A person publishes them                                                                                                                                    | `articles:write`                              |
 | `notify_user`                                                  | Send a notification to yourself or an active teammate (`normal` for in-app, push, email, and Telegram for interactive prompts; `urgent` to page a team member). Attach 2–5 `options` to ask for a choice. | `notifications:write`                         |
 | `get_prompt_response`                                          | Read the status (`pending`, `answered`, `expired`) and chosen option of an interactive notification prompt                                                                                                | `notifications:read` or `notifications:write` |
 | `list_people`                                                  | The team, for assigning and mentioning                                                                                                                                                                    | `people:read`                                 |
@@ -103,10 +106,28 @@ Replies the assistant sends with `reply_to_ticket` or `send_conversation_message
 internal notes. Tenzi tells the assistant this, and marks `delete_ticket` and `delete_task` as destructive so
 assistants ask before using them. Most assistants ask you to approve each tool call; keep that on for changes.
 
+### The knowledge base
+
+With `articles:read`, the assistant can look for an article before it answers a customer. With `articles:write`, it can
+also write drafts.
+
+- Every article it finds is marked `published`, with the public link, or `internal`. Tenzi tells the assistant to link
+  published articles in replies, and never to quote internal ones, or changes that aren't published yet, to a customer.
+- These are instructions, and an assistant can get them wrong. Read a reply before you approve it.
+- It can't publish, move or delete articles. What it writes stays with the team until someone selects **Publish** or
+  **Publish changes**.
+- It can't write over a teammate's work: if someone changed the article after the assistant read it, nothing is saved
+  and it has to read the article again.
+
+A token or connection made before these scopes existed doesn't have them: create a new token, or disconnect the
+assistant and connect it again.
+
 ## Things to ask
 
 - "What urgent tickets are open and unassigned?"
 - "Summarise ticket 42 and its replies, and draft a reply as an internal note."
+- "Is there a help article that answers ticket 42? Draft a reply that links it."
+- "Write a knowledge base draft from how we solved ticket 42."
 - "Create a task in WEB for the bug in ticket 42 and assign it to me."
 - "Which of my tasks are due this week?"
 
@@ -114,4 +135,5 @@ assistants ask before using them. Most assistants ask you to approve each tool c
 
 - [Use the API](/integrate/api)
 - [Use an AI coding assistant](/integrate/ai-assistants)
+- [Write in the knowledge base](/use/knowledge-base)
 - [Control API access](/admin/api)
