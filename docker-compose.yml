@@ -11,6 +11,8 @@ services:
     environment:
       NUXT_ADMIN_EMAIL: ${NUXT_ADMIN_EMAIL:-}
       NUXT_MAIL_FROM: ${NUXT_MAIL_FROM:-}
+      NUXT_INBOUND_EMAIL_ADDRESS: ${NUXT_INBOUND_EMAIL_ADDRESS:-}
+      NUXT_INBOUND_EMAIL_SECRET: ${NUXT_INBOUND_EMAIL_SECRET:-}
       NUXT_MAIL_SMTP_URL: ${NUXT_MAIL_SMTP_URL:-}
       NUXT_TRUST_PROXY: ${NUXT_TRUST_PROXY:?Set NUXT_TRUST_PROXY to none, 1, 2 or cloudflare (see apps/docs/guide/docker.md)}
     ports:

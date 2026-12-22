@@ -269,6 +269,14 @@ export function settingsSections(a: DestinationAccess): SettingsSection[] {
       'chat bubble widget embed snippet script live chat website',
     ),
     s(
+      'email-tickets',
+      'Support',
+      'Email tickets',
+      'i-lucide-inbox',
+      'Messages to your support address open tickets',
+      'inbound incoming mail email support address forward reply',
+    ),
+    s(
       'ai',
       'Support',
       'AI',

@@ -44,6 +44,8 @@ export interface NotifyOptions {
    * in-app notifications that go with them don't push a second time.
    */
   push?: boolean
+  /** Off: no email about this one, because the person gets the message itself by email. */
+  email?: boolean
 }
 
 export async function notify(
@@ -63,7 +65,7 @@ export async function notify(
     publish(event, channels.user(row.userId), { type: 'notification', body: dto })
   }
   event.waitUntil(
-    deliverAway(event, rows, data, options.push ?? true).catch((error) =>
+    deliverAway(event, rows, data, options.push ?? true, options.email ?? true).catch((error) =>
       log.error('delivery failed', error instanceof Error ? error.message : String(error)),
     ),
   )
@@ -75,6 +77,7 @@ async function deliverAway(
   rows: (typeof schema.notifications.$inferSelect)[],
   data: NotifyData,
   push: boolean,
+  email: boolean,
 ) {
   const userIds = rows.map((r) => r.userId)
   const [subscriptions, people] = await Promise.all([
@@ -137,6 +140,7 @@ async function deliverAway(
   await phones
 
   // Email
+  if (!email) return
   for (const row of rows) {
     const person = people.find((p) => p.id === row.userId)
     if (!person?.email || person.isGuest || person.suspendedAt || !wantsEmail(person)) continue

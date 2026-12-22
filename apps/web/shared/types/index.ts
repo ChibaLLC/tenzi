@@ -194,6 +194,15 @@ export interface CommentDTO {
    * on a task, the ticket comment (`ref` "#AB12CD34"). The team only: people outside it never receive this.
    */
   origin?: { type: 'task' | 'ticket'; ref: string; link: string } | null
+  /** Written by email. The team only: people outside it never receive the address. */
+  email?: TicketEmailDTO | null
+}
+
+/** Who wrote a ticket or reply by email. */
+export interface TicketEmailDTO {
+  address: string
+  /** The address may not be the sender's: the team should be careful with what it asks for. */
+  unverified: boolean
 }
 
 export interface TicketDetailDTO extends TicketDTO {
@@ -204,6 +213,8 @@ export interface TicketDetailDTO extends TicketDTO {
   watcherCount: number
   /** Support conversation this ticket was opened from (internal people only). */
   conversationId: number | null
+  /** The person who opened it by email, whom replies are emailed to. The team only. */
+  email: TicketEmailDTO | null
   /** Tasks created from this ticket (visible to members only). */
   tasks: {
     id: number

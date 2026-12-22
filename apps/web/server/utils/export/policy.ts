@@ -58,6 +58,8 @@ export const EXPORT_POLICY: Record<string, TablePolicy> = {
   comments: all,
   conversations: all,
   conversation_messages: all,
+  email_contacts: all,
+  email_messages: all,
   conversation_reads: all,
   chats: all,
   messages: all,

@@ -57,6 +57,7 @@
     "mermaid": "^12.4.1",
     "nuxt": "^4.7.1",
     "nuxt-auth-utils": "^0.6.5",
+    "postal-mime": "4.2.1",
     "reflect-metadata": "^0.2.2",
     "remark-breaks": "^4.0.0",
     "sortablejs": "^1.15.7",

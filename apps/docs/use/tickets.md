@@ -22,6 +22,9 @@ If you aren't signed in, Tenzi creates a guest session for you and shows a confi
 Select **View ticket** to read or reply. While your guest session lasts, you can also open the help page in the same
 browser and select a ticket under **My tickets**. If you register there, the ticket moves to your account.
 
+A message to your support address can open a ticket too, if an admin
+[set that up](/admin/email-tickets). The customer then gets your replies by email.
+
 Admins are notified of every new ticket. A ticket opened as **Urgent** or **Emergency** notifies every admin and
 member, and so does raising an existing ticket to either. You follow your own tickets automatically.
 

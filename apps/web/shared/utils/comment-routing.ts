@@ -58,9 +58,9 @@ export function tasksToMirror<T extends { id: number }>(tasks: T[], originTaskId
 }
 
 /** A ticket comment as someone outside the team receives it: no other people's IDs, and nothing about tasks. */
-export function commentForOutsider<T extends { authorId: string | null; origin?: unknown }>(
+export function commentForOutsider<T extends { authorId: string | null; origin?: unknown; email?: unknown }>(
   comment: T,
   viewerId: string,
 ): T {
-  return { ...comment, authorId: comment.authorId === viewerId ? viewerId : null, origin: null }
+  return { ...comment, authorId: comment.authorId === viewerId ? viewerId : null, origin: null, email: null }
 }
