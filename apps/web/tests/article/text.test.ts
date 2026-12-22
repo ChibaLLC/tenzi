@@ -1,7 +1,7 @@
 import { MarkdownManager } from '@tiptap/markdown'
 import StarterKit from '@tiptap/starter-kit'
 import { describe, expect, it } from 'vitest'
-import { articleExtensions, textOwner } from '../../app/utils/articleEditor'
+import { articleExtensions, leavesNothing, textOwner } from '../../app/utils/articleEditor'
 import { keepsText } from '../../shared/utils/article-text'
 
 const manager = new MarkdownManager({
@@ -146,5 +146,13 @@ describe('versions from elsewhere', () => {
     expect(owner.isOther('B')).toBe(true)
     // The teammate undoes their change.
     expect(owner.isOther('A')).toBe(true)
+  })
+})
+
+describe('leaving an article', () => {
+  it('asks first when a teammate deleted it while words here weren’t saved', () => {
+    expect(leavesNothing({ editable: true, dirty: true, deletedHere: false })).toBe(false)
+    expect(leavesNothing({ editable: true, dirty: true, deletedHere: true })).toBe(true)
+    expect(leavesNothing({ editable: true, dirty: false, deletedHere: false })).toBe(true)
   })
 })

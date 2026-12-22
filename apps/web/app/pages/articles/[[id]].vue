@@ -88,6 +88,7 @@ function dropLast() {
 }
 
 const removing = ref<number | null>(null)
+const deleted = useDeletedArticles()
 const removal = computed(() => {
   const article = items.value.find((item) => item.id === removing.value)
   if (!article) return null
@@ -105,6 +106,7 @@ async function remove() {
   try {
     await $fetch(`/api/articles/${target}`, { method: 'DELETE' })
     const gone = articleFamily(items.value, target)
+    deleted.value = [...deleted.value, ...gone]
     items.value = items.value.filter((item) => !gone.has(item.id))
     removing.value = null
     if (id.value && gone.has(id.value)) await navigateTo('/articles')

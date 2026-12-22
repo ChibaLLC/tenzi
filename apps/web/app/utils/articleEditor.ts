@@ -106,3 +106,11 @@ export function textOwner() {
     },
   }
 }
+
+/**
+ * Whether an open article can be left without saving: nothing is unsaved, it can't be changed, or it was deleted from
+ * this tab. An article a teammate deleted still has words here that nobody saved: leaving asks first.
+ */
+export function leavesNothing(article: { editable: boolean; dirty: boolean; deletedHere: boolean }) {
+  return !article.editable || !article.dirty || article.deletedHere
+}
