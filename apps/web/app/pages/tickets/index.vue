@@ -296,8 +296,8 @@ const emptyText = computed(() => {
       </AppNavbar>
       <UDashboardToolbar :ui="{ left: 'min-w-0' }">
         <template #left>
-          <UTabs v-if="!internal" v-model="scope" :items="scopeTabs" :content="false" size="sm" variant="link" class="-mb-px max-w-full overflow-x-auto" :ui="viewTabsUi" />
-          <UTabs v-else v-model="activeView" :items="views" :content="false" size="sm" variant="link" class="-mb-px max-w-full overflow-x-auto" :ui="viewTabsUi" />
+          <UTabs v-if="!internal" v-model="scope" :items="scopeTabs" :content="false" size="sm" variant="link" class="-mb-px max-w-full row-scroll" :ui="viewTabsUi" />
+          <UTabs v-else v-model="activeView" :items="views" :content="false" size="sm" variant="link" class="-mb-px max-w-full row-scroll" :ui="viewTabsUi" />
         </template>
       </UDashboardToolbar>
     </template>
@@ -349,7 +349,7 @@ const emptyText = computed(() => {
         >
           <template #title-cell="{ row }">
             <div :data-ticket-row="row.original.id" class="max-w-[58vw] min-w-0 sm:max-w-[55vw] md:max-w-lg md:min-w-48 xl:max-w-2xl" :class="selected === row.original.id && 'border-s-2 border-primary ps-2'">
-              <p class="flex items-center gap-2 text-[15px] font-semibold tracking-[-0.01em] text-highlighted">
+              <p class="flex items-center gap-2 text-[15px] font-medium tracking-[-0.01em] text-highlighted">
                 <!-- In words as well as colour. -->
                 <span v-if="row.original.urgency !== 'Default'" class="inline-flex shrink-0 items-center gap-0.5 text-xs" :class="row.original.urgency === 'Emergency' ? 'text-error' : 'text-warning'">
                   <UIcon name="i-lucide-flame" class="size-3.5" />{{ urgencyMeta[row.original.urgency].label }}

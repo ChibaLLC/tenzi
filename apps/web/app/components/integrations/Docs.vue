@@ -144,7 +144,7 @@ const samples = computed(() => {
       <USelect v-if="apps.length > 1" v-model="selected" :items="appOptions" class="w-full sm:w-56" aria-label="App for the samples" />
     </div>
 
-    <UTabs v-model="tab" :items="tabs" :content="false" size="sm" variant="link" class="w-full overflow-x-auto" />
+    <UTabs v-model="tab" :items="tabs" :content="false" size="sm" variant="link" class="w-full row-scroll" />
 
     <div v-if="tab === 'api'" class="space-y-3 text-sm">
       <p class="text-muted">

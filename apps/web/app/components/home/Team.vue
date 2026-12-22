@@ -360,7 +360,7 @@ defineShortcuts({
           </p>
           <div
             v-if="loading || hasWork"
-            class="grid grid-cols-1 items-start gap-x-14 gap-y-10"
+            class="grid grid-cols-1 items-start gap-6"
             :class="{ 'lg:grid-cols-2': loading || (needs.all && hasPool) }"
           >
             <HomeQueueSection
@@ -408,12 +408,12 @@ defineShortcuts({
                   </UButton>
                 </div>
               </template>
-              <div v-if="needsCapped" class="px-4 py-2 text-xs text-muted">
+              <div v-if="needsCapped" class="border-t border-default px-5 py-2 max-sm:px-4 text-xs text-muted">
                 Choose a kind to see more and its full list.
               </div>
               <div
                 v-if="kind === 'mention' && needs.mention > 25"
-                class="flex items-center justify-between gap-2 px-4 py-2"
+                class="flex items-center justify-between gap-2 border-t border-default px-5 py-2 max-sm:px-4"
               >
                 <UButton
                   label="Previous mentions"
@@ -436,7 +436,7 @@ defineShortcuts({
 
             <div
               v-if="loading || hasPool"
-              class="grid min-w-0 grid-cols-1 items-start gap-10"
+              class="grid min-w-0 grid-cols-1 items-start gap-6"
               :class="{ 'lg:grid-cols-2': !needs.all && totals?.unassignedChats && totals.unassignedTickets }"
             >
               <HomeQueueSection
@@ -478,7 +478,7 @@ defineShortcuts({
 
           <div
             v-if="hasLater"
-            class="grid grid-cols-1 items-start gap-x-14 gap-y-10"
+            class="grid grid-cols-1 items-start gap-6"
             :class="{ 'lg:grid-cols-2': totals?.comingUp && totals.waiting }"
           >
             <HomeQueueSection
@@ -511,7 +511,7 @@ defineShortcuts({
               <ULink
                 v-if="totals?.waiting && totals.waiting > (sections?.waiting.length ?? 0)"
                 to="/conversations?view=mine"
-                class="block px-4 py-2 text-xs text-muted max-sm:min-h-11"
+                class="block border-t border-default px-5 py-2 max-sm:px-4 text-xs text-muted max-sm:min-h-11"
                 >My chats →</ULink
               >
             </HomeQueueSection>
