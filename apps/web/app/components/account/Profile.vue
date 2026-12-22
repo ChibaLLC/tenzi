@@ -155,7 +155,7 @@ async function cancelEmail() {
 
 <template>
   <section id="profile" class="scroll-mt-4 space-y-6">
-    <h1 class="text-lg font-semibold text-highlighted">Your profile</h1>
+    <h2 class="title-page">Your profile</h2>
 
     <div class="flex items-center gap-4">
       <UserAvatar :user="account.user" size="3xl" />
@@ -187,7 +187,7 @@ async function cancelEmail() {
       </div>
     </form>
 
-    <dl class="divide-y divide-default rounded-lg border border-default text-sm">
+    <dl class="divide-y divide-default panel text-sm">
       <div class="flex flex-wrap items-start gap-x-4 gap-y-2 px-4 py-3">
         <dt class="w-28 shrink-0 text-muted">Email</dt>
         <dd class="min-w-0 flex-1 space-y-1">
@@ -206,7 +206,7 @@ async function cancelEmail() {
         <dt class="w-28 shrink-0 text-muted">Role</dt>
         <dd class="text-highlighted">
           {{ roleMeta[account.user.role].label }}
-          <span class="text-muted"> — {{ roleMeta[account.user.role].description }}</span>
+          <span class="text-muted"> · {{ roleMeta[account.user.role].description }}</span>
         </dd>
       </div>
       <div class="flex gap-4 px-4 py-3">

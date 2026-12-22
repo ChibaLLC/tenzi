@@ -198,10 +198,10 @@ async function remove() {
 
 <template>
   <div class="mx-auto max-w-3xl space-y-6">
-    <div class="flex flex-wrap items-start justify-between gap-3">
+    <div class="flex items-start justify-between gap-x-8 gap-y-4 max-sm:flex-col">
       <div>
-        <h2 class="text-lg font-semibold text-highlighted">Automations</h2>
-        <p class="text-sm text-muted">When something happens and the conditions hold, Tenzi does the actions by itself. History shows the automation’s name.</p>
+        <h1 class="title-page">Automations</h1>
+        <p class="mt-2 max-w-2xl text-[15px] text-pretty text-muted">When something happens and the conditions hold, Tenzi does the actions by itself. History shows the automation’s name.</p>
       </div>
       <UButton icon="i-lucide-plus" label="Add automation" @click="openCreate" />
     </div>
@@ -209,7 +209,7 @@ async function remove() {
     <UEmpty v-if="!data.automations.length" icon="i-lucide-workflow" title="No automations yet" description="For example: assign urgent tickets to the on-call person, or ask an agent to triage every new ticket." />
 
     <ul v-else class="space-y-3">
-      <li v-for="a in data.automations" :key="a.id" class="rounded-lg border border-default p-4">
+      <li v-for="a in data.automations" :key="a.id" class="panel p-4">
         <div class="flex items-start gap-3">
           <div class="min-w-0 flex-1 space-y-1">
             <p class="font-medium text-highlighted">{{ a.name }}</p>

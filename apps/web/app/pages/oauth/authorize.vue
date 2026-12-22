@@ -89,7 +89,7 @@ async function answer(approve: boolean) {
           ><UIcon :name="isApp ? 'i-lucide-blocks' : 'i-lucide-bot'" class="size-5 text-muted"
         /></span>
         <div class="min-w-0">
-          <h1 class="truncate text-lg font-semibold text-highlighted">
+          <h1 class="title-page">
             {{
               isNative
                 ? `Sign in to the ${data.client.name}?`

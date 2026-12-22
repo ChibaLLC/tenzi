@@ -499,7 +499,7 @@ function openInPlace(event: MouseEvent, id: number) {
         @keydown="onTitleKey"
         @blur="saveTitle"
       />
-      <h1 v-else class="text-xl leading-snug font-semibold break-words text-highlighted">
+      <h1 v-else class="title-page break-words">
         <button
           v-if="canEdit"
           type="button"
@@ -623,7 +623,7 @@ function openInPlace(event: MouseEvent, id: number) {
         @drop.prevent="onDrop"
       >
         <div class="flex items-center gap-2">
-          <h2 id="attachments-heading" class="text-sm font-semibold text-highlighted">Attachments</h2>
+          <h2 id="attachments-heading" class="title-group">Attachments</h2>
           <span v-if="task.attachments.length" class="text-xs text-muted tabular-nums">{{ task.attachments.length }}</span>
           <template v-if="canEdit">
             <input ref="fileInput" type="file" multiple class="hidden" @change="upload(($event.target as HTMLInputElement).files)" />

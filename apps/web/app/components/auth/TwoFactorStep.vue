@@ -72,10 +72,10 @@ onMounted(() => {
 
 <template>
   <div class="space-y-5">
-    <div class="space-y-1 text-center">
-      <UIcon name="i-lucide-shield-check" class="size-8 text-primary" />
-      <h1 class="text-xl font-semibold text-highlighted">Two-factor sign-in</h1>
-      <p class="text-sm text-muted">
+    <div class="space-y-2">
+      <UIcon name="i-lucide-shield-check" class="size-8 text-highlighted" />
+      <h1 class="title-page">Two-factor sign-in</h1>
+      <p class="text-[15px] text-pretty text-muted">
         <template v-if="mode === 'code'">Enter the 6-digit code from your authenticator app.</template>
         <template v-else>Enter one of the recovery codes you saved. Each works once.</template>
       </p>

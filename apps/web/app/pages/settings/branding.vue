@@ -80,12 +80,12 @@ async function removeLogo() {
 <template>
   <div v-if="data" class="space-y-8">
     <div>
-      <h1 class="text-lg font-semibold text-highlighted">Branding</h1>
-      <p class="text-sm text-muted">How this site introduces itself: in the app, on the public help and status pages, and in emails.</p>
+      <h1 class="title-page">Branding</h1>
+      <p class="mt-2 max-w-2xl text-[15px] text-pretty text-muted">How this site introduces itself: in the app, on the public help and status pages, and in emails.</p>
     </div>
 
     <section class="space-y-3">
-      <h2 class="text-sm font-semibold text-highlighted">Logo</h2>
+      <h2 class="title-group">Logo</h2>
       <div class="flex flex-wrap items-center gap-4">
         <div class="grid h-16 min-w-16 place-items-center rounded-lg border border-default bg-elevated/40 px-3">
           <img v-if="data.logoUrl" :src="data.logoUrl" alt="Current logo" class="h-10 max-w-48 object-contain" />

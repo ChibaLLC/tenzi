@@ -13,7 +13,7 @@ onRealtimeResync(() => refresh())
 
 <template>
   <section v-if="status === 'error' || data?.total || page > 1" class="mb-6" aria-label="My tickets">
-    <h2 class="mb-2 font-semibold text-highlighted">My tickets</h2>
+    <h2 class="mb-2 title-group">My tickets</h2>
     <UAlert
       v-if="status === 'error'"
       title="Couldn't load your tickets"

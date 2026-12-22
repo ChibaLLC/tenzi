@@ -76,10 +76,22 @@ see.
 
 The help centre never shows who wrote an article.
 
-## When two people edit the same article
+## Write together
 
-Articles aren't edited together live. If a teammate saves while you're writing, Tenzi doesn't replace their text or
-yours. It tells you, and you choose:
+Several people can write in the same article at once. Everyone sees the others' changes as they type, a cursor with the
+name of who is writing, and at the top who else has the article open. Undo only undoes your own changes.
+
+Your text is saved about a second after you stop typing. **Saved** at the top means the server has it.
+
+If you lose your connection, keep writing: the top of the article says **Offline, not saved yet**. Leave the page open,
+and your changes join the others when you're back.
+
+Only admins and members can write. If your access changes while you're writing, the article stops you from going on.
+
+### If your changes can't join
+
+Sometimes Tenzi can't merge what you wrote, for example when an app puts HTML into the article while you're offline, or
+when your network blocks WebSockets and a teammate saves first. It tells you, and you choose:
 
 - **Keep mine as a separate article** saves your text as a new article beside the first one.
 - **Use their version** drops your last changes.

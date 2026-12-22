@@ -44,15 +44,15 @@ defineExpose({ refresh: async () => void (await refresh()) })
 </script>
 
 <template>
-  <section id="devices" class="scroll-mt-4 space-y-4">
+  <section id="devices" class="scroll-mt-4 space-y-6">
     <div class="flex flex-wrap items-end justify-between gap-2">
       <div>
-        <h2 class="font-semibold text-highlighted">Signed-in devices</h2>
-        <p class="mt-1 text-sm text-muted">Browsers and apps where you're signed in. Sign out any you don't recognise, then change your password.</p>
+        <h2 class="title-page">Signed-in devices</h2>
+        <p class="mt-2 max-w-2xl text-[15px] text-pretty text-muted">Browsers and apps where you're signed in. Sign out any you don't recognise, then change your password.</p>
       </div>
       <UButton v-if="others.length" size="sm" color="neutral" variant="outline" icon="i-lucide-log-out" label="Sign out everywhere else" :loading="busy === 'others'" @click="signOutOthers" />
     </div>
-    <ul class="divide-y divide-default rounded-lg border border-default">
+    <ul class="divide-y divide-default panel">
       <li v-for="device in devices" :key="device.id" class="flex items-center gap-3 px-4 py-3">
         <UIcon :name="device.kind === 'app' ? 'i-lucide-app-window' : device.mobile ? 'i-lucide-smartphone' : 'i-lucide-monitor'" class="size-5 shrink-0 text-muted" />
         <div class="min-w-0 flex-1">

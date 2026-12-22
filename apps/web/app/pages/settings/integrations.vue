@@ -101,8 +101,8 @@ const confirmOpen = computed({
     <section aria-labelledby="apps-heading" class="space-y-4">
       <div class="flex flex-wrap items-start gap-3">
         <div class="min-w-0 flex-1 space-y-1">
-          <h2 id="apps-heading" class="font-semibold text-highlighted">Connected apps</h2>
-          <p class="text-sm text-muted">
+          <h1 id="apps-heading" class="title-page">Connected apps</h1>
+          <p class="mt-2 max-w-2xl text-[15px] text-pretty text-muted">
             Let another product send its users here: a “Report a problem” or “Contact support” button that signs them in and opens a ticket or a
             chat. Apps only ever sign in people outside the team.
           </p>
@@ -116,7 +116,7 @@ const confirmOpen = computed({
         <p class="max-w-md text-sm text-muted">Connect an app to get an API key and a signing secret, then follow the instructions below.</p>
       </div>
 
-      <ul v-else class="divide-y divide-default rounded-lg border border-default">
+      <ul v-else class="divide-y divide-default panel">
         <li v-for="app in apps" :key="app.id" class="space-y-3 px-4 py-3" :class="{ 'opacity-70': !app.enabled }">
           <div class="flex flex-wrap items-start gap-x-3 gap-y-2">
             <UIcon name="i-lucide-app-window" class="mt-0.5 size-5 shrink-0 text-muted" />

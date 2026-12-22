@@ -47,7 +47,7 @@ async function stop(s: AgentSessionDTO) {
 
 <template>
   <section v-if="sessions.length" class="space-y-3" aria-label="Agents">
-    <details v-for="s in sessions" :key="s.id" class="group rounded-lg border border-default" :open="open(s)">
+    <details v-for="s in sessions" :key="s.id" class="group panel" :open="open(s)">
       <summary class="flex cursor-pointer list-none items-center gap-2 px-3 py-2 text-sm">
         <UIcon name="i-lucide-bot" class="size-4 text-muted" />
         <span class="min-w-0 flex-1 truncate font-medium text-highlighted">{{ s.app.name ?? 'Removed app' }}</span>

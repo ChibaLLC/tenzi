@@ -7,7 +7,7 @@ export default defineEventHandler((event) => {
   const cf = event.context.cloudflare
   if (!cf?.durableFetch || cf.durable) return // Node, or already inside the Durable Object
 
-  if (event.path.startsWith('/_realtime/publish')) {
+  if (/^\/_realtime\/(publish|article-changed)/.test(event.path)) {
     throw createError({ status: 404 })
   }
   return cf.durableFetch(cf.request)

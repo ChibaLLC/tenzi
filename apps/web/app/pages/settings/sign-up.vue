@@ -54,8 +54,8 @@ const warning = computed(() => settings.value?.signup === 'member' || settings.v
 <template>
   <div class="space-y-6">
     <div>
-      <h1 class="text-lg font-semibold text-highlighted">Who can sign up</h1>
-      <p class="text-sm text-muted">
+      <h1 class="title-page">Who can sign up</h1>
+      <p class="mt-2 max-w-2xl text-[15px] text-pretty text-muted">
         Whether people need an invitation, or anyone who finds the sign-up page can make an account, and as what.
         Invitations and single sign-on work whatever you choose; see
         <ULink to="/settings/sign-in" class="text-primary">Sign-in</ULink>.

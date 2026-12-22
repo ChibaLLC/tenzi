@@ -83,24 +83,26 @@ async function save() {
 <template>
   <div v-if="data" class="space-y-8">
     <div>
-      <h1 class="text-lg font-semibold text-highlighted">Push notifications</h1>
-      <p class="text-sm text-muted">
+      <h1 class="title-page">Push notifications</h1>
+      <p class="mt-2 max-w-2xl text-[15px] text-pretty text-muted">
         People who use the desktop and mobile app get their notifications on their phones. Pushes pass through Google or
         Apple, so they carry little: the workspace's name, one line about what happened, and the page to open.
       </p>
     </div>
 
     <section class="space-y-4">
-      <h2 class="text-sm font-semibold text-highlighted">What pushes say</h2>
+      <h2 class="title-group">What pushes say</h2>
       <URadioGroup v-model="content" :items="options" aria-label="What pushes say" />
       <p class="text-xs text-muted">
         People outside the team only ever get pushes about what they can see. Internal notes never reach them.
       </p>
-      <UButton label="Save" :loading="saving" :disabled="content === data.content" @click="save" />
+      <div class="flex justify-end">
+        <UButton label="Save" :loading="saving" :disabled="content === data.content" @click="save" />
+      </div>
     </section>
 
     <section class="space-y-3">
-      <h2 class="text-sm font-semibold text-highlighted">Delivery</h2>
+      <h2 class="title-group">Delivery</h2>
       <UAlert
         v-if="data.transport.problem"
         color="error"
@@ -108,7 +110,7 @@ async function save() {
         icon="i-lucide-triangle-alert"
         :title="data.transport.problem"
       />
-      <ul class="divide-y divide-default rounded-lg border border-default">
+      <ul class="divide-y divide-default panel">
         <li v-for="row in delivery" :key="row.label" class="flex items-start gap-3 px-4 py-3">
           <UIcon
             :name="row.ok ? 'i-lucide-circle-check' : 'i-lucide-circle-minus'"

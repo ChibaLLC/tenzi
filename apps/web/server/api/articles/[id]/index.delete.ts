@@ -5,5 +5,6 @@ export default defineEventHandler(async (event) => {
   await loadArticle(id)
   const deleted = await deleteArticle(id)
   announceArticle(event, user, id, null)
-  return { deleted }
+  articleChangedElsewhere(event, ...deleted)
+  return { deleted: deleted.length }
 })

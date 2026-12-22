@@ -324,8 +324,8 @@ const signupWarning = computed(() => settings.value && (settings.value.signup ==
         :description="`New accounts become ${settings?.signup === 'member' ? 'members who can edit projects, tasks and tickets' : 'viewers who can read every project and ticket'}. Choose “Anyone, as external” for a customer portal.`"
       />
 
-      <section v-if="invites.length" aria-labelledby="pending-invites" class="rounded-lg border border-default">
-        <h2 id="pending-invites" class="border-b border-default px-4 py-2.5 text-sm font-medium text-highlighted">
+      <section v-if="invites.length" aria-labelledby="pending-invites" class="panel">
+        <h2 id="pending-invites" class="border-b border-default px-4 py-3 title-group">
           Pending invitations <span class="font-normal text-muted">({{ invites.length }})</span>
         </h2>
         <ul class="divide-y divide-default">

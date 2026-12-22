@@ -63,7 +63,7 @@ function clearAll() {
 </script>
 
 <template>
-  <div class="flex w-full min-w-0 items-center gap-2 overflow-x-auto py-0.5">
+  <div class="flex w-full min-w-0 items-center gap-2 row-scroll py-0.5">
     <UInput
       ref="input"
       v-model="search"

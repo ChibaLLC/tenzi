@@ -13,7 +13,7 @@ where you're signed in and sign other devices out.
 
 The page lists its sections on the side (at the top, as a menu, on a phone): **Profile**, **Appearance** (the team), **Notifications**,
 **Paging** (the team), **Two-factor sign-in**, **Signed-in devices**, **Access tokens** (the team), **Password** and
-**Delete account**. Select one to go to it. Links to a section, such as `/account#paging`, open it the same way.
+**Delete account**. It shows one section at a time: select one to open it. Links to a section, such as `/account#paging`, open it the same way.
 
 ## Try phone bottom tabs
 

@@ -4,12 +4,12 @@ defineProps<{ nodes: ArticleNode<PublicArticleItem>[]; depth?: number }>()
 </script>
 
 <template>
-  <ul :class="depth ? 'ml-4' : ''">
+  <ul :class="depth ? 'px-5 pb-3' : 'divide-y divide-default panel'">
     <li v-for="node in nodes" :key="node.id">
       <NuxtLink
         :to="node.path"
-        class="-mx-2 flex items-center rounded-md px-2 py-2 text-highlighted hover:bg-muted max-sm:min-h-11"
-        :class="depth ? 'text-sm' : 'font-medium'"
+        class="flex items-center transition-colors max-sm:min-h-11"
+        :class="depth ? 'py-1.5 text-[15px] text-muted hover:text-highlighted' : 'px-5 py-4 text-[17px] leading-snug font-bold tracking-[-0.02em] text-highlighted hover:bg-elevated/50'"
       >
         {{ node.title }}
       </NuxtLink>

@@ -53,57 +53,44 @@ const greeting = computed(() => {
     <template #body>
       <div class="mx-auto w-full max-w-5xl space-y-8">
         <div>
-          <h1 class="text-2xl font-semibold tracking-tight text-highlighted">{{ greeting }}, {{ user?.name }}</h1>
+          <h1 class="title-page sm:text-[2.25rem]">{{ greeting }}, {{ user?.name?.split(' ')[0] }}</h1>
           <p class="mt-1 text-muted">
-            <template v-if="unreadReplies">Support replied to you — {{ unreadReplies }} unread message{{ unreadReplies === 1 ? '' : 's' }}.</template>
+            <template v-if="unreadReplies">Support replied: {{ unreadReplies }} unread message{{ unreadReplies === 1 ? '' : 's' }}.</template>
             <template v-else-if="unreadUpdates">You have {{ unreadUpdates }} unread update{{ unreadUpdates === 1 ? '' : 's' }}.</template>
             <template v-else-if="openTickets">{{ openTickets }} of your tickets {{ openTickets === 1 ? 'is' : 'are' }} being handled.</template>
             <template v-else>How can we help today?</template>
           </p>
         </div>
 
-        <div class="grid gap-4 sm:grid-cols-3">
-          <NuxtLink draggable="false" to="/tickets/new" class="group rounded-xl bg-default p-5 ring ring-default transition hover:-translate-y-0.5 hover:shadow-md hover:ring-primary/50">
-            <span class="grid size-10 place-items-center rounded-lg bg-primary/10 text-primary">
-              <UIcon name="i-lucide-square-pen" class="size-5" />
-            </span>
-            <p class="mt-4 font-semibold text-highlighted">Report an issue</p>
-            <p class="mt-1 text-sm text-muted">Describe the problem and attach screenshots. You'll get updates as it moves.</p>
-          </NuxtLink>
-          <button type="button" class="group rounded-xl bg-default p-5 text-left ring ring-default transition hover:-translate-y-0.5 hover:shadow-md hover:ring-primary/50" @click="openSupportChat()">
-            <span class="grid size-10 place-items-center rounded-lg bg-success/10 text-success">
-              <UIcon name="i-lucide-messages-square" class="size-5" />
-            </span>
-            <p class="mt-4 font-semibold text-highlighted">Chat with support</p>
-            <p class="mt-1 text-sm text-muted">Ask a quick question. Anyone on the team can pick it up.</p>
-          </button>
-          <NuxtLink draggable="false" to="/issues" class="group rounded-xl bg-default p-5 ring ring-default transition hover:-translate-y-0.5 hover:shadow-md hover:ring-primary/50">
-            <span class="grid size-10 place-items-center rounded-lg bg-info/10 text-info">
-              <UIcon name="i-lucide-globe" class="size-5" />
-            </span>
-            <p class="mt-4 font-semibold text-highlighted">Status</p>
-            <p class="mt-1 text-sm text-muted">Known problems and announcements, and what's being done about them.</p>
-          </NuxtLink>
-        </div>
+        <section class="ticket light flex flex-wrap items-center justify-between gap-x-8 gap-y-5 bg-ticket px-8 py-7 text-ink" aria-label="Get help">
+          <div>
+            <p class="text-2xl leading-tight font-extrabold tracking-[-0.035em]">Something not working?</p>
+            <p class="mt-1 text-[15px]">Tell us what happened and we’ll keep you posted. For a quick question, chat.</p>
+          </div>
+          <div class="flex flex-wrap gap-2">
+            <UButton to="/tickets/new" size="lg" color="neutral" icon="i-lucide-square-pen" label="Report an issue" class="max-sm:min-h-11" />
+            <UButton size="lg" color="neutral" variant="outline" icon="i-lucide-messages-square" label="Chat with support" class="max-sm:min-h-11" @click="openSupportChat()" />
+          </div>
+        </section>
 
         <div class="grid gap-6 lg:grid-cols-5">
-          <UCard class="lg:col-span-3" :ui="{ body: 'p-0 sm:p-0' }">
+          <UCard class="self-start lg:col-span-3" :ui="{ root: 'panel', header: 'px-5 sm:px-5 py-3 sm:py-3', body: 'p-0 sm:p-0' }">
             <template #header>
               <div class="flex items-center justify-between">
-                <h2 class="font-semibold text-highlighted">Your tickets</h2>
+                <h2 class="title-section">Your tickets</h2>
                 <UButton to="/tickets" variant="link" color="neutral" trailing-icon="i-lucide-arrow-right" label="View all" size="sm" />
               </div>
             </template>
-            <div v-if="ticketsFailed" class="flex flex-wrap items-center gap-3 px-4 py-6 text-sm text-muted sm:px-6" data-customer-tickets="failed">
+            <div v-if="ticketsFailed" class="flex flex-wrap items-center gap-3 px-4 py-6 text-sm text-muted sm:px-5" data-customer-tickets="failed">
               <UIcon name="i-lucide-cloud-off" class="size-4" /> Your tickets couldn’t be loaded.
               <UButton label="Try again" size="sm" color="neutral" variant="outline" class="max-sm:min-h-11" @click="refreshMine()" />
             </div>
             <UEmpty v-else-if="!mine.items.length" variant="naked" icon="i-lucide-life-buoy" title="No tickets yet" description="When you report an issue it shows up here." class="py-10" />
             <ul v-else class="divide-y divide-default">
               <li v-for="ticket in mine.items" :key="ticket.id">
-                <NuxtLink draggable="false" :to="`/tickets/${ticket.id}`" class="flex items-center gap-3 px-4 py-3 transition hover:bg-elevated/50 sm:px-6">
+                <NuxtLink draggable="false" :to="`/tickets/${ticket.id}`" class="flex items-center gap-3 px-4 py-3 transition hover:bg-elevated/50 sm:px-5">
                   <div class="min-w-0 flex-1">
-                    <p class="flex items-center gap-1.5 text-sm font-medium text-highlighted">
+                    <p class="flex items-center gap-1.5 text-[15px] font-medium tracking-[-0.01em] text-highlighted">
                       <UIcon v-if="ticket.visibility === 'public'" name="i-lucide-globe" class="size-3.5 shrink-0 text-info" aria-label="Public" />
                       <span class="truncate">{{ ticket.title }}</span>
                     </p>
@@ -118,21 +105,21 @@ const greeting = computed(() => {
           </UCard>
 
           <div class="space-y-6 lg:col-span-2">
-            <UCard :ui="{ body: 'p-0 sm:p-0' }">
+            <UCard :ui="{ root: 'panel', header: 'px-5 sm:px-5 py-3 sm:py-3', body: 'p-0 sm:p-0' }">
               <template #header>
                 <div class="flex items-center justify-between">
-                  <h2 class="font-semibold text-highlighted">Your chats</h2>
+                  <h2 class="title-section">Your chats</h2>
                   <UButton variant="link" color="neutral" trailing-icon="i-lucide-message-circle" label="Open chat" size="sm" @click="openSupportChat()" />
                 </div>
               </template>
-              <div v-if="chatsFailed" class="flex flex-wrap items-center gap-3 px-4 py-6 text-sm text-muted sm:px-6" data-customer-chats="failed">
+              <div v-if="chatsFailed" class="flex flex-wrap items-center gap-3 px-4 py-6 text-sm text-muted sm:px-5" data-customer-chats="failed">
                 <UIcon name="i-lucide-cloud-off" class="size-4" /> Your chats couldn’t be loaded.
                 <UButton label="Try again" size="sm" color="neutral" variant="outline" class="max-sm:min-h-11" @click="refreshConversations()" />
               </div>
-              <p v-else-if="!conversations.length" class="px-4 py-6 text-center text-sm text-muted sm:px-6">No chats yet.</p>
+              <p v-else-if="!conversations.length" class="px-4 py-6 text-center text-sm text-muted sm:px-5">No chats yet.</p>
               <ul v-else class="divide-y divide-default">
                 <li v-for="c in conversations" :key="c.id">
-                  <button type="button" class="flex w-full items-center gap-3 px-4 py-2.5 text-left transition hover:bg-elevated/50 sm:px-6" @click="openSupportChat(c.id)">
+                  <button type="button" class="flex w-full items-center gap-3 px-4 py-2.5 text-left transition hover:bg-elevated/50 sm:px-5" @click="openSupportChat(c.id)">
                     <UChip :show="c.unread > 0" color="primary" inset>
                       <UIcon name="i-lucide-message-square" class="size-5 text-muted" />
                     </UChip>

@@ -96,20 +96,20 @@ function onPosted(comment: CommentDTO) {
 <template>
   <div :id="`comment-${comment.id}`" class="scroll-mt-24">
     <div
-      class="flex gap-3"
-      :class="comment.internal ? 'rounded-r-lg border-l-2 border-amber-400 bg-amber-50/80 py-3 pr-3 pl-3 dark:border-amber-500/70 dark:bg-amber-950/25' : ''"
+      class="group/comment flex gap-3"
+      :class="comment.internal ? 'rounded-[10px] bg-note p-4' : ''"
     >
       <UserAvatar :user="{ name: comment.authorName, avatarUrl: comment.authorAvatarUrl }" size="sm" class="mt-0.5 shrink-0" />
       <div class="min-w-0 flex-1">
         <div class="flex flex-wrap items-baseline gap-x-2">
-          <span class="text-sm font-medium text-highlighted">{{ comment.authorName }}</span>
+          <span class="text-[15px] font-semibold tracking-[-0.01em] text-highlighted">{{ comment.authorName }}</span>
           <span v-if="teamBadges && comment.authorIsInternal" class="self-center rounded-[4px] bg-elevated px-1.5 text-[11px] leading-5 font-medium text-muted">Team</span>
           <ULink v-if="comment.external" :to="comment.external.url ?? undefined" target="_blank" class="self-center" :aria-label="`${comment.authorName}'s comment on GitHub`">
             <UBadge label="via GitHub" size="sm" variant="soft" color="neutral" icon="i-lucide-github" />
           </ULink>
-          <span v-if="comment.internal" class="flex items-center gap-1 self-center rounded-[4px] bg-amber-100 px-1.5 text-[11px] leading-5 font-medium text-amber-800 dark:bg-amber-500/15 dark:text-amber-300">
+          <span v-if="comment.internal" class="flex items-center gap-1 self-center text-xs font-medium text-toned">
             <UIcon name="i-lucide-lock" class="size-3" />
-            Internal
+            Internal note
           </span>
           <!-- Posted from the other end of a ticket ↔ task link; the server only sends this to the team. -->
           <ULink
@@ -151,11 +151,11 @@ function onPosted(comment: CommentDTO) {
           </div>
         </div>
         <template v-else>
-          <MDC v-if="comment.body" :value="body" :parser-options="userMarkdown" class="[&>*:first-child]:mt-0 [&>*:last-child]:mb-0 mt-1 text-sm text-default" />
+          <MDC v-if="comment.body" :value="body" :parser-options="userMarkdown" class="[&>*:first-child]:mt-0 [&>*:last-child]:mb-0 mt-1 text-[15px] text-default" />
           <p v-else-if="removed" class="mt-1 text-sm text-dimmed italic">{{ comment.parentId ? 'This reply was removed.' : 'This comment was removed.' }}</p>
         </template>
         <AttachmentGrid v-if="comment.attachments.length" :attachments="comment.attachments" compact class="mt-2" />
-        <div v-if="!editing" class="mt-1 flex gap-1">
+        <div v-if="!editing" class="mt-1 flex gap-1 pointer-fine:opacity-0 pointer-fine:transition-opacity pointer-fine:group-hover/comment:opacity-100 pointer-fine:group-has-focus-visible/comment:opacity-100">
           <UButton v-if="!readonly && !removed && (!comment.internal || allowInternal) && (depth ?? 0) < 4" size="xs" variant="link" color="neutral" icon="i-lucide-reply" label="Reply" class="px-0" @click="replying = !replying" />
           <UButton v-if="canEdit" size="xs" variant="link" color="neutral" icon="i-lucide-pencil" label="Edit" class="px-2" @click="startEdit" />
           <UButton v-if="canDelete" size="xs" variant="link" color="neutral" icon="i-lucide-trash-2" label="Delete" class="px-2" @click="confirmDelete = true" />

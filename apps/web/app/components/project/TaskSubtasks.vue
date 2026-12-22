@@ -74,7 +74,7 @@ function cancel() {
 <template>
   <section class="space-y-2" aria-labelledby="subtasks-heading">
     <div class="flex items-center gap-3">
-      <h2 id="subtasks-heading" class="text-sm font-semibold text-highlighted">Subtasks</h2>
+      <h2 id="subtasks-heading" class="title-group">Subtasks</h2>
       <template v-if="total">
         <span class="text-xs text-muted tabular-nums">{{ doneCount }}/{{ total }}</span>
         <UProgress :model-value="doneCount" :max="total" size="xs" color="success" class="max-w-32" :aria-label="`${doneCount} of ${total} subtasks done`" />
@@ -91,7 +91,7 @@ function cancel() {
       />
     </div>
 
-    <ul v-if="total" class="divide-y divide-default overflow-hidden rounded-lg ring ring-default">
+    <ul v-if="total" class="divide-y divide-default panel">
       <li v-for="sub in task.subtasks" :key="sub.id" class="group flex items-center gap-2 px-2 py-1.5 text-sm hover:bg-elevated/50">
         <button
           type="button"

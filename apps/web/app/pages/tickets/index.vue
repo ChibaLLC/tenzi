@@ -204,15 +204,18 @@ function actionsFor(ticket: TicketDTO) {
   ]
 }
 
+// Everything but the search sits behind **Filter**; the views above cover the common ones.
+const filterCount = computed(() => summary.value.length - (filters.value.q ? 1 : 0) - (['mine', 'unassigned', 'public'].includes(activeView.value) ? 1 : 0))
+
 // Secondary columns step aside on phones; the issue and status stay.
 const desktopOnly = { class: { th: 'hidden md:table-cell', td: 'hidden md:table-cell' } }
 const wideOnly = { class: { th: 'hidden xl:table-cell', td: 'hidden xl:table-cell' } }
 const columns = computed<TableColumn<TicketDTO>[]>(() => [
+  { accessorKey: 'reference', header: 'Number', meta: wideOnly },
   { accessorKey: 'title', header: 'Ticket' },
   { accessorKey: 'creatorName', header: 'Reporter', meta: desktopOnly },
   { accessorKey: 'assigneeName', header: 'Assignee', meta: wideOnly },
   { accessorKey: 'status', header: 'Status' },
-  { accessorKey: 'urgency', header: 'Urgency', meta: wideOnly },
   { accessorKey: 'updatedAt', header: 'Updated', meta: desktopOnly },
   // Row actions from small tablets up; on phones, tapping the row opens the ticket.
   ...(staff.value ? [{ id: 'actions', header: () => h('span', { class: 'sr-only' }, 'Actions'), meta: { class: { th: 'hidden sm:table-cell', td: 'hidden sm:table-cell' } } } as TableColumn<TicketDTO>] : []),
@@ -297,32 +300,37 @@ const emptyText = computed(() => {
       </AppNavbar>
       <UDashboardToolbar :ui="{ left: 'min-w-0' }">
         <template #left>
-          <UTabs v-if="!internal" v-model="scope" :items="scopeTabs" :content="false" size="sm" variant="link" class="-mb-px max-w-full overflow-x-auto" :ui="viewTabsUi" />
-          <UTabs v-else v-model="activeView" :items="views" :content="false" size="sm" variant="link" class="-mb-px max-w-full overflow-x-auto" :ui="viewTabsUi" />
+          <UTabs v-if="!internal" v-model="scope" :items="scopeTabs" :content="false" size="sm" variant="link" class="-mb-px max-w-full row-scroll" :ui="viewTabsUi" />
+          <UTabs v-else v-model="activeView" :items="views" :content="false" size="sm" variant="link" class="-mb-px max-w-full row-scroll" :ui="viewTabsUi" />
         </template>
       </UDashboardToolbar>
     </template>
 
     <template #body>
       <div ref="listRoot" :data-ticket-list-ready="mounted && status === 'success' ? '' : undefined" class="space-y-4">
-        <div class="flex flex-wrap items-end gap-3">
-          <UInput v-model="searchText" icon="i-lucide-search" :maxlength="200" :placeholder="internal ? 'Search tickets or people…' : 'Search tickets…'" class="w-full sm:w-64" :ui="{ base: 'max-sm:min-h-11' }" aria-label="Search tickets" />
-          <template v-if="internal">
-            <USelect v-model="assigneeFilter" :items="assigneeFilterItems" icon="i-lucide-user" class="w-[calc(50%-0.375rem)] max-sm:min-h-11 sm:w-44" aria-label="Filter by assignee" />
-            <USelect v-model="visibilityFilter" :items="visibilityItems" class="w-[calc(50%-0.375rem)] max-sm:min-h-11 sm:w-44" aria-label="Filter by visibility" />
-            <USelect v-if="labels.length" v-model="labelFilter" :items="labelFilterItems" icon="i-lucide-tag" class="w-full max-sm:min-h-11 sm:w-44" aria-label="Filter by label" />
-            <UPopover>
-              <UButton label="Dates" icon="i-lucide-calendar" color="neutral" variant="outline" class="max-sm:min-h-11" />
-              <template #content>
-                <div class="space-y-2 p-3">
+        <div class="flex items-center gap-2">
+          <UInput v-model="searchText" icon="i-lucide-search" :maxlength="200" :placeholder="internal ? 'Search tickets or people…' : 'Search tickets…'" class="min-w-0 flex-1 sm:max-w-80" :ui="{ base: 'max-sm:min-h-11' }" aria-label="Search tickets" />
+          <UPopover v-if="internal" :content="{ align: 'start' }">
+            <UButton label="Filter" icon="i-lucide-list-filter" color="neutral" variant="outline" class="shrink-0 max-sm:min-h-11">
+              <template v-if="filterCount > 0" #trailing>
+                <span class="grid size-4.5 place-items-center rounded-full bg-primary text-[11px] font-semibold text-inverted tabular-nums">{{ filterCount }}</span>
+              </template>
+            </UButton>
+            <template #content>
+              <div class="w-[min(20rem,calc(100vw-2rem))] space-y-3 p-4">
+                <UFormField label="Status"><USelect v-model="statusFilter" :items="statusItems" class="w-full max-sm:min-h-11" aria-label="Filter by status" /></UFormField>
+                <UFormField label="Assignee"><USelect v-model="assigneeFilter" :items="assigneeFilterItems" class="w-full max-sm:min-h-11" aria-label="Filter by assignee" /></UFormField>
+                <UFormField v-if="labels.length" label="Label"><USelect v-model="labelFilter" :items="labelFilterItems" class="w-full max-sm:min-h-11" aria-label="Filter by label" /></UFormField>
+                <UFormField label="Visible to"><USelect v-model="visibilityFilter" :items="visibilityItems" class="w-full max-sm:min-h-11" aria-label="Filter by visibility" /></UFormField>
+                <div class="grid grid-cols-2 gap-3">
                   <UFormField label="From date"><UInput :model-value="filters.from" type="date" class="w-full max-sm:min-h-11" @update:model-value="(v) => setFilters({ from: String(v || '') || undefined })" /></UFormField>
                   <UFormField label="To date"><UInput :model-value="filters.to" type="date" class="w-full max-sm:min-h-11" @update:model-value="(v) => setFilters({ to: String(v || '') || undefined })" /></UFormField>
                 </div>
-              </template>
-            </UPopover>
-          </template>
-          <USelect v-model="statusFilter" :items="statusItems" class="w-40 max-sm:min-h-11" aria-label="Filter by status" />
-          <span v-if="status === 'success'" class="ml-auto text-sm text-muted tabular-nums">{{ data.total }} ticket{{ data.total === 1 ? '' : 's' }}</span>
+              </div>
+            </template>
+          </UPopover>
+          <USelect v-else v-model="statusFilter" :items="statusItems" class="w-40 shrink-0 max-sm:min-h-11" aria-label="Filter by status" />
+          <span v-if="status === 'success'" class="ml-auto shrink-0 text-sm text-muted tabular-nums max-sm:hidden">{{ data.total }} ticket{{ data.total === 1 ? '' : 's' }}</span>
         </div>
 
         <div v-if="hasFilters" class="flex flex-wrap items-center gap-2 text-sm" aria-label="Active filters">
@@ -340,27 +348,34 @@ const emptyText = computed(() => {
           :data="data.items"
           :columns="columns"
           class="flex-1"
-          :ui="{ tr: 'cursor-pointer', th: 'max-sm:px-2.5', td: 'py-2.5 max-sm:px-2.5' }"
+          :ui="{ root: 'rounded-none border-0', thead: 'bg-transparent', tr: 'cursor-pointer', th: 'px-2 first:pl-4 last:pr-4', td: 'px-2 py-2 first:pl-4 last:pr-4' }"
           @select="(_e, row) => openTicket(row.original.id)"
         >
           <template #title-cell="{ row }">
-            <div :data-ticket-row="row.original.id" class="max-w-[48vw] min-w-0 sm:max-w-[55vw] md:max-w-md md:min-w-48" :class="selected === row.original.id && 'border-s-2 border-primary ps-2'">
-              <p class="flex items-center gap-1.5 font-medium text-highlighted">
+            <div :data-ticket-row="row.original.id" class="max-w-[58vw] min-w-0 sm:max-w-[55vw] md:max-w-lg md:min-w-48 xl:max-w-2xl" :class="selected === row.original.id && 'border-s-2 border-primary ps-2'">
+              <p class="flex items-center gap-2 text-[15px] font-medium tracking-[-0.01em] text-highlighted">
+                <!-- In words as well as colour. -->
+                <span v-if="row.original.urgency !== 'Default'" class="inline-flex shrink-0 items-center gap-0.5 text-xs" :class="row.original.urgency === 'Emergency' ? 'text-error' : 'text-warning'">
+                  <UIcon name="i-lucide-flame" class="size-3.5" />{{ urgencyMeta[row.original.urgency].label }}
+                </span>
                 <UTooltip v-if="row.original.visibility === 'public'" text="Public">
                   <UIcon name="i-lucide-globe" class="size-4 shrink-0 text-info" aria-label="Public" />
                 </UTooltip>
                 <NuxtLink :to="ticketLocation(row.original.id)" class="truncate rounded-sm hover:underline focus-visible:outline-2 focus-visible:outline-primary max-sm:inline-block max-sm:min-h-11 max-sm:content-center" @click.stop="remember(row.original.id)">{{ row.original.title }}</NuxtLink>
+                <span v-if="row.original.labelIds.length" class="hidden shrink-0 gap-1 font-normal tracking-normal lg:flex">
+                  <template v-for="labelId in row.original.labelIds" :key="labelId">
+                    <LabelChip v-if="labelsById.get(labelId)" :label="labelsById.get(labelId)!" />
+                  </template>
+                </span>
               </p>
-              <span v-if="row.original.labelIds.length" class="mt-1 flex flex-wrap gap-1">
-                <template v-for="labelId in row.original.labelIds" :key="labelId">
-                  <LabelChip v-if="labelsById.get(labelId)" :label="labelsById.get(labelId)!" />
-                </template>
-              </span>
-              <p class="mt-0.5 flex flex-wrap items-center gap-x-1.5 gap-y-0.5 text-xs text-muted tabular-nums">
-                <span class="ref-chip">#{{ shortRef(row.original.reference) }}</span><span class="md:hidden"><NuxtTime :datetime="row.original.updatedAt ?? row.original.createdAt" relative /></span>
+              <p class="flex flex-wrap items-center gap-x-1.5 text-xs text-muted tabular-nums" :class="{ 'md:hidden': !row.original.sla?.length }">
+                <span class="truncate md:hidden">{{ row.original.creatorName ?? 'Unknown' }}</span><span aria-hidden="true" class="md:hidden">·</span><span class="shrink-0 md:hidden"><NuxtTime :datetime="row.original.updatedAt ?? row.original.createdAt" relative /></span>
                 <TicketSla v-if="row.original.sla?.length" :timers="row.original.sla" />
               </p>
             </div>
+          </template>
+          <template #reference-cell="{ row }">
+            <span class="font-mono text-xs text-dimmed">{{ shortRef(row.original.reference) }}</span>
           </template>
           <template #creatorName-cell="{ row }">
             <span class="text-sm">{{ row.original.creatorName ?? '—' }}</span>
@@ -374,9 +389,6 @@ const emptyText = computed(() => {
           </template>
           <template #status-cell="{ row }">
             <TicketStatusBadge :status="row.original.status" />
-          </template>
-          <template #urgency-cell="{ row }">
-            <TicketUrgencyBadge :urgency="row.original.urgency" />
           </template>
           <template #updatedAt-cell="{ row }">
             <NuxtTime
@@ -417,7 +429,7 @@ const emptyText = computed(() => {
 
         <!-- Outside the team: a simple list -->
         <template v-else>
-          <ul v-if="data.items.length" class="divide-y divide-default overflow-hidden rounded-lg ring ring-default">
+          <ul v-if="data.items.length" class="divide-y divide-default panel">
             <li v-for="t in data.items" :key="t.id" :data-ticket-row="t.id" :class="selected === t.id && 'border-s-2 border-primary'">
               <NuxtLink :to="ticketLocation(t.id)" @click="remember(t.id)" class="flex items-start gap-3 px-4 py-3 hover:bg-elevated/50 focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-primary">
                 <UIcon :name="statusMeta[t.status].icon" class="mt-0.5 size-5 shrink-0" :class="statusText[t.status]" />

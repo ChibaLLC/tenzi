@@ -205,7 +205,7 @@ useCreateIntent(openAdd, () => !!props.editable)
           },
         ]"
       />
-      <ul class="divide-y divide-default rounded-lg border border-default" data-channels-state="ready">
+      <ul class="divide-y divide-default panel" data-channels-state="ready">
         <li v-for="c in channels" :key="c.id" class="flex flex-wrap items-center gap-3 p-3" data-channel>
           <UIcon :name="alertChannelTypes[c.type].icon" class="size-5 text-muted" />
           <div class="min-w-0 flex-1">

@@ -37,25 +37,27 @@ const shown = computed(() => articleTree(found.value ?? articles.value))
 
 <template>
   <ArticlePublicPage>
-    <h1 class="title-page">Help centre</h1>
+    <template #hero="{ heading }">
+      <h1 :class="heading">Help centre</h1>
+      <UInput
+        v-if="!error && articles.length"
+        v-model="search"
+        icon="i-lucide-search"
+        size="xl"
+        placeholder="Search articles…"
+        class="mt-6 w-full"
+        aria-label="Search articles"
+      />
+    </template>
     <UAlert
       v-if="error"
       color="error"
       variant="subtle"
-      class="mt-6"
       title="Couldn’t load the articles"
       :actions="[{ label: 'Try again', onClick: () => void refresh() }]"
     />
     <template v-else-if="articles.length">
-      <UInput
-        v-model="search"
-        icon="i-lucide-search"
-        size="lg"
-        placeholder="Search articles…"
-        class="mt-6 mb-4 w-full"
-        aria-label="Search articles"
-      />
-      <ArticleLinks :nodes="shown" />
+      <ArticleLinks v-if="shown.length" :nodes="shown" />
       <p v-if="found && !found.length" class="text-sm text-muted" role="status">No articles match. Try other words.</p>
     </template>
     <UEmpty
@@ -64,7 +66,6 @@ const shown = computed(() => articleTree(found.value ?? articles.value))
       title="No articles yet"
       description="Answers appear here when the team publishes them."
       :actions="[{ label: 'Report an issue', to: '/tickets/new', color: 'neutral', variant: 'outline' }]"
-      class="mt-6"
     />
   </ArticlePublicPage>
 </template>
