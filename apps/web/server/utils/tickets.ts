@@ -231,6 +231,7 @@ export async function ticketDetail(ticket: TicketRow, viewer?: TicketViewer | nu
     // The team, and the customer of that conversation, can jump back to the chat.
     conversationId: conversation && (internal || conversation.customerId === viewer?.id) ? conversation.id : null,
     email: internal ? await ticketEmail(ticket) : null,
+    ...(internal && { sla: (await slaTimers([ticket.id])).get(ticket.id) ?? [] }),
     tasks: linked.map((t) => ({ id: t.id, ref: `${t.key}-${t.number}`, title: t.title, projectKey: t.key, number: t.number, status: t.status, isDone: t.isDone })),
   }
 }

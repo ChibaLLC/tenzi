@@ -1,11 +1,13 @@
 <script setup lang="ts">
 import type { DropdownMenuItem } from '@nuxt/ui'
+import { leavesNothing } from '#shared/utils/article/editor'
 
 /** An open article: written in place by admins and members, read by viewers. */
 const props = defineProps<{ id: number; editable: boolean; people: PublicUser[] }>()
 const emit = defineEmits<{ create: [parentId: number]; move: [id: number]; remove: [id: number] }>()
 
 const toast = useToast()
+const deleted = useDeletedArticles()
 const { items } = useArticles()
 const { url } = useSitePaths()
 const {
@@ -173,8 +175,9 @@ async function upload(file: File) {
 
 // Leaving saves first. What can't be saved is only given up knowingly.
 async function leave() {
-  // Deleted: there is nothing left to save.
-  if (!props.editable || !dirty.value || !items.value.some((item) => item.id === props.id)) return true
+  if (leavesNothing({ editable: props.editable, dirty: dirty.value, deletedHere: deleted.value.includes(props.id) })) {
+    return true
+  }
   if (await save()) return true
   // oxlint-disable-next-line no-alert -- the browser's own question, as when closing the tab
   return window.confirm('Your last changes aren’t saved. Leave without them?')

@@ -28,6 +28,8 @@ export interface ArticleChange {
   revision: number | null
   byId: string
   byName: string
+  /** The article as the list shows it, after a save or a publish: the list changes without loading it again. */
+  item?: ArticleItem
 }
 
 /** An article in the help centre. Never names who wrote it. */
@@ -89,10 +91,39 @@ export function articleIdFromSlug(slug: string) {
   return match ? Number(match[1]) : null
 }
 
-/** The words to search for: at most eight, without the ones too short to say anything. */
+/**
+ * The words to search for: at most eight, without the ones too short to say anything. `_` splits words, because the
+ * editor writes `ERR_TIMEOUT` as `ERR\_TIMEOUT`.
+ */
 export function searchWords(text: string) {
-  const words = text.toLowerCase().match(/[\p{L}\p{N}][\p{L}\p{N}'’_-]*/gu) ?? []
+  const words = text.toLowerCase().match(/[\p{L}\p{N}][\p{L}\p{N}'’-]*/gu) ?? []
   return [...new Set(words)].filter((word) => word.length > 1).slice(0, 8)
+}
+
+/** Cloudflare D1 refuses a LIKE pattern longer than 50 bytes. */
+const LIKE_PATTERN_BYTES = 50
+
+/**
+ * The LIKE patterns that find a word, any one of them enough. The database ignores case only for A to Z, so a word with
+ * other letters is also looked for with a capital and in capitals: `пароль`, `Пароль`, `ПАРОЛЬ`. A long word is cut to
+ * what the database accepts, which finds the same and a little more.
+ */
+export function wordPatterns(word: string) {
+  const forms = /\P{ASCII}/u.test(word)
+    ? [word, word.charAt(0).toUpperCase() + word.slice(1), word.toUpperCase()]
+    : [word]
+  return [...new Set(forms)].map((form) => {
+    let pattern = ''
+    let bytes = 2
+    for (const char of form) {
+      const escaped = /[%_\\]/.test(char) ? `\\${char}` : char
+      const size = new TextEncoder().encode(escaped).length
+      if (bytes + size > LIKE_PATTERN_BYTES) break
+      pattern += escaped
+      bytes += size
+    }
+    return `%${pattern}%`
+  })
 }
 
 /** Words that appear in any question, so they shouldn't bring up an article by themselves. */
@@ -105,9 +136,9 @@ export function questionWords(text: string) {
   return searchWords(text).filter((word) => word.length > 2 && !COMMON.has(word))
 }
 
-/** `@name`s in a text, outside code. */
+/** `@name`s in a text, outside code. The editor writes `@jane_doe` as `@jane\_doe`. */
 export function mentionedNames(text: string) {
-  const plain = text.replace(/```[\s\S]*?(```|$)|`[^`\n]*`/g, ' ')
+  const plain = text.replace(/```[\s\S]*?(```|$)|`[^`\n]*`/g, ' ').replaceAll('\\_', '_')
   return new Set(
     [...plain.matchAll(/(?:^|[\s([{>*_~])@([\w.-]{1,64})/g)].map((m) => m[1]!.replace(/[.-]+$/, '').toLowerCase()),
   )
@@ -129,4 +160,26 @@ export function dropPlace(
   if (place === 'inside') return { parentId: on.id, index: others.filter((item) => item.parentId === on.id).length }
   const siblings = others.filter((item) => item.parentId === on.parentId)
   return { parentId: on.parentId, index: siblings.indexOf(on) + (place === 'after' ? 1 : 0) }
+}
+
+/**
+ * The place one up (`-1`) or one down (`1`) among the articles with the same parent: its parent, and its order without
+ * the article itself. Null at either end.
+ */
+export function shiftPlace(items: { id: number; parentId: number | null }[], id: number, by: -1 | 1) {
+  const item = items.find((other) => other.id === id)
+  if (!item) return null
+  const siblings = items.filter((other) => other.parentId === item.parentId)
+  const index = siblings.indexOf(item) + by
+  return index < 0 || index >= siblings.length ? null : { parentId: item.parentId, index }
+}
+
+/**
+ * The list after a teammate's change, when the change says enough: a saved or published article that is already in it.
+ * Null when the list must be loaded again: an article added, moved or deleted.
+ */
+export function applyArticleChange(items: ArticleItem[], change: ArticleChange): ArticleItem[] | null {
+  const { item } = change
+  if (!item || !items.some((other) => other.id === item.id)) return null
+  return items.map((other) => (other.id === item.id ? item : other))
 }

@@ -14,4 +14,6 @@ accepted, its status changes to **Accepted** and the work is tracked in issues.
 | [0006](0006-website-chat.md) | A chat bubble for your own site | Implemented |
 | [0007](0007-email-tickets.md) | Email that turns into tickets | Implemented |
 | [0008](0008-knowledge-base.md) | A knowledge base | Implemented |
+| [0009](0009-sla-timers.md) | SLA timers | Implemented |
+| [0010](0010-importer.md) | An importer | Implemented |
 | [0011](0011-article-coediting.md) | Writing articles together | Implemented |

@@ -44,3 +44,19 @@ describe('an article as a shared document', () => {
     expect(outsideChange(saved, 'rich', { title: '', body: '<b>a</b>' })).toBeNull()
   })
 })
+
+describe('texts that would keep the server busy', () => {
+  const hostile = ['*a ', '[', '`', '```\n', '> ', '*a\n\n', 'w\n\n', '# a\n', '---\n', '- a\n+ a\n', 'www.', 'a@a.']
+  it('are written as plain Markdown, without reading them first', () => {
+    const start = Date.now()
+    for (const noise of hostile) expect(articleKind(noise.repeat(200_000 / noise.length)), noise).toBe('plain')
+    // Reading any one of them takes from many seconds to hours.
+    expect(Date.now() - start).toBeLessThan(5000)
+  })
+  it('leaves long ordinary articles in the editor', () => {
+    const page =
+      '## Part\n\nOpen **Settings** > **Integrations** and press [Add](https://tickets.example.com/a). *Wait* for `ok`.\n\n' +
+      '- One **thing**\n- Two\n  - Deep\n\n```\ncode\n```\n\n| A | B |\n| --- | --- |\n| 1 | 2 |\n\n'
+    expect(articleKind(page.repeat(500))).toBe('rich')
+  }, 20_000)
+})

@@ -366,6 +366,9 @@ importers:
       lib0:
         specifier: 0.2.120
         version: 0.2.120
+      marked:
+        specifier: 17.0.6
+        version: 17.0.6
       mermaid:
         specifier: ^12.4.1
         version: 12.4.1

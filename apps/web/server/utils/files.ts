@@ -63,7 +63,7 @@ function safeName(name: string) {
  * Stores files in blob storage under `folder/` and records them as attachments of `owner`. Blobs are written first;
  * if recording fails they are removed again so storage never holds orphans the database does not know about.
  */
-export async function storeAttachments(folder: string, files: File[], owner: Owner, uploaderId: string) {
+export async function storeAttachments(folder: string, files: File[], owner: Owner, uploaderId: string | null, extra: { importKey?: string; createdAt?: Date } = {}) {
   if (!files.length) return []
   const total = files.reduce((n, file) => n + file.size, 0)
   // Managed mode: the plan's storage (no limit when self-hosted).
@@ -73,7 +73,7 @@ export async function storeAttachments(folder: string, files: File[], owner: Own
     for (const file of files) {
       const contentType = file.type || 'application/octet-stream'
       const pathname = await putBlob(`${folder}/${ulid()}-${safeName(file.name)}`, file, { contentType })
-      stored.push({ pathname, name: file.name || 'file', contentType, size: file.size, uploaderId, ...owner })
+      stored.push({ pathname, name: file.name || 'file', contentType, size: file.size, uploaderId, ...owner, ...extra })
     }
     const rows = await inChunks(stored, rowsPerInsert(schema.attachments), (part) => db.insert(schema.attachments).values(part).returning())
     await addStorageUsage(total)

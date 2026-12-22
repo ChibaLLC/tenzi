@@ -125,6 +125,17 @@ export const AUDIT_ACTIONS = {
   },
   'settings.captcha.updated': { area: 'security', label: 'Changed bot protection', fields: ['provider', 'siteKey'] },
   'workspace.export_started': { area: 'security', label: 'Started a workspace export', fields: ['via'] },
+  'workspace.import_started': {
+    area: 'settings',
+    label: 'Started importing data',
+    // `via: api`: recorded by the server because rows came in without the page saying it started.
+    fields: ['format', 'people', 'tickets', 'comments', 'files', 'via'],
+  },
+  'workspace.import_finished': {
+    area: 'settings',
+    label: 'Finished importing data',
+    fields: ['format', 'people', 'tickets', 'comments', 'files'],
+  },
   'workspace.export_downloaded': { area: 'security', label: 'Downloaded a workspace export', fields: ['via'] },
 
   // Settings ----------------------------------------------------------------------------------------------------------
@@ -156,7 +167,7 @@ export const AUDIT_ACTIONS = {
   'settings.email_tickets.updated': {
     area: 'settings',
     label: 'Changed email tickets',
-    fields: ['enabled', 'address'],
+    fields: ['enabled', 'address', 'blockedSenders'],
   },
   'settings.email_tickets.secret_created': {
     area: 'settings',
@@ -170,6 +181,11 @@ export const AUDIT_ACTIONS = {
     area: 'settings',
     label: 'Changed due-date reminders',
     fields: ['enabled', 'hour', 'timeZone'],
+  },
+  'settings.sla.updated': {
+    area: 'settings',
+    label: 'Changed SLA timers',
+    fields: ['enabled', 'timeZone', 'hours', 'targets'],
   },
   'settings.push.updated': { area: 'settings', label: 'Changed what phone pushes contain', fields: ['content'] },
   'settings.reminders.sent': {

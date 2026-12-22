@@ -53,7 +53,7 @@ The export reads the workspace while people use it. Changes made while it runs m
 | Area                 | Tables                                                                                                                                                                                                                                        |
 | -------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | People               | `users` (without passwords), `companies`, `invites` (without their links), `user_identities`, `account_deletions`                                                                                                                             |
-| Support              | `tickets`, `comments` (internal notes included), `ticket_watchers`, `ticket_labels`, `ticket_duplicates`, `ticket_pages`, `conversations`, `conversation_messages`, `conversation_reads`, `chats`, `messages`, `articles`, `attachments`, `notifications` |
+| Support              | `tickets`, `comments` (internal notes included), `ticket_watchers`, `ticket_labels`, `ticket_duplicates`, `ticket_pages`, `ticket_sla`, `email_contacts`, `email_messages`, `conversations`, `conversation_messages`, `conversation_reads`, `chats`, `messages`, `articles`, `attachments`, `notifications` |
 | Projects             | `projects`, `project_statuses`, `project_fields`, `labels`, `tasks`, `task_comments`, `task_activity`, `task_relations`, `task_labels`, `task_watchers`, `task_field_values`, `external_links`                                                |
 | GitHub               | `github_installations`, `project_github`, `task_github`, `github_assignee_identities`                                                                                                                                                         |
 | Apps and automation  | `integration_apps`, `apps`, `webhooks`, `webhook_deliveries`, `events`, `agent_sessions`, `agent_activities`, `automations`                                                                                                                   |
@@ -93,6 +93,7 @@ again, and you enter the redacted secrets again.
 
 ## What's next
 
+- [Import data](/admin/import-data)
 - [Delete accounts and personal data](/admin/delete-accounts)
 - [Review the audit log](/admin/audit-log)
 - [Roles and permissions](/reference/roles)

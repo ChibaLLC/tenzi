@@ -129,6 +129,26 @@ test('one goes offline, keeps writing, and comes back', async ({ browser, baseUR
   await sam.close()
 })
 
+test('a teammate’s list follows a new title without loading again', async ({ browser, baseURL }) => {
+  const jane = await browser.newContext({ storageState: authFile('member') })
+  const sam = await browser.newContext({ storageState: authFile('admin') })
+  const id = await make(jane, baseURL!, 'Before', 'Text')
+  const list = await sam.newPage()
+  await list.goto('/articles')
+  await expect(list.getByRole('link', { name: `Before ${stamp}` })).toBeVisible()
+  const page = await open(jane, id)
+  const loads: string[] = []
+  list.on('request', (request) => {
+    if (new URL(request.url()).pathname === '/api/articles') loads.push(request.url())
+  })
+  await page.getByRole('textbox', { name: 'Title' }).fill(`After ${stamp}`)
+  await expect(list.getByRole('link', { name: `After ${stamp}` })).toBeVisible()
+  await expect(list.getByRole('link', { name: `Before ${stamp}` })).toHaveCount(0)
+  expect(loads).toEqual([])
+  await jane.close()
+  await sam.close()
+})
+
 test('two people change the same table and list while apart', async ({ browser, baseURL }) => {
   const jane = await browser.newContext({ storageState: authFile('member') })
   const sam = await browser.newContext({ storageState: authFile('admin') })

@@ -45,8 +45,10 @@ browser with unsaved changes asks the person, and if nobody is there, they go in
 happens, before anything is passed on: the role, a suspension, and the session or app sign-in. Tickets made with an API
 token aren't enough, because such a token may not be allowed to write. The server puts the name on each cursor.
 
-**Limits**: 2 MB for a message, 200 messages at once and 60 a second, 200,000 characters for an article. A document that
-nobody opened for a week, or that grew large, starts over from its text.
+**Limits**: 2 MB for a message, 200 messages at once and 60 a second, 200,000 characters for an article. Text that
+would take the server long to read, such as thousands of marks that are never closed, is written as plain Markdown, so
+one article can't make everyone wait. A document that nobody opened for a week, or that grew large, starts over from its
+text.
 
 **Tables** need every row to be as wide as the others, which isn't so after one person added a row and another a column
 while apart. Only the server repairs that. If each browser did, each would add the missing cells.

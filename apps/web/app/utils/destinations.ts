@@ -291,6 +291,14 @@ export function settingsSections(a: DestinationAccess): SettingsSection[] {
       'inbound incoming mail email support address forward reply',
     ),
     s(
+      'sla',
+      'Support',
+      'SLA timers',
+      'i-lucide-timer',
+      'How soon customers get an answer, and who is warned',
+      'sla targets response time first reply resolution business hours working hours deadline',
+    ),
+    s(
       'ai',
       'Support',
       'AI',
@@ -369,6 +377,14 @@ export function settingsSections(a: DestinationAccess): SettingsSection[] {
       'i-lucide-github',
       'Sync project tasks with GitHub issues',
       'issues sync repositories',
+    ),
+    s(
+      'import',
+      'Data',
+      'Import data',
+      'i-lucide-upload',
+      'Bring people and tickets from another help desk',
+      'zendesk csv migrate move restore upload',
     ),
     s(
       'export',

@@ -23,9 +23,10 @@ if (error.value || !article.value) {
   if (error.value && error.value.statusCode !== 404) throw error.value
   throw missing()
 }
-// The title changed since the link was made: go to today's address.
+// The title changed since the link was made: go to today's address. Not for good (301): the title may change back, and
+// a browser that kept the old redirect would then go round in circles.
 if (article.value.path !== decodeURI(route.path)) {
-  await navigateTo(article.value.path, { redirectCode: 301, replace: true })
+  await navigateTo(article.value.path, { redirectCode: 302, replace: true })
 }
 
 const parent = computed(() => all.value.find((item) => item.id === article.value?.parentId))

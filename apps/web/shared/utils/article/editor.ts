@@ -107,3 +107,31 @@ export const articleExtensions = [
 
 /** What `UEditor` turns off or on, also for the server, whose rules must be the same (server/utils/article-live). */
 export const ARTICLE_STARTER_KIT = { underline: false as const, heading: { levels: [1, 2, 3, 4] as (1 | 2 | 3 | 4)[] } }
+
+/**
+ * Tells what the editor wrote from another version of the text, such as a teammate's. Once another version arrives,
+ * what was written here is forgotten: the same words coming back later, say when a teammate undoes their change, are
+ * another version too, and must be shown.
+ */
+export function textOwner() {
+  let mine: string | null = null
+  return {
+    wrote(value: string) {
+      mine = value
+    },
+    /** Whether `value` is another version than what the editor last wrote. */
+    isOther(value: string) {
+      if (value === mine) return false
+      mine = null
+      return true
+    },
+  }
+}
+
+/**
+ * Whether an open article can be left without saving: nothing is unsaved, it can't be changed, or it was deleted from
+ * this tab. An article a teammate deleted still has words here that nobody saved: leaving asks first.
+ */
+export function leavesNothing(article: { editable: boolean; dirty: boolean; deletedHere: boolean }) {
+  return !article.editable || !article.dirty || article.deletedHere
+}

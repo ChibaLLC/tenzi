@@ -1,12 +1,13 @@
 import { MarkdownManager } from '@tiptap/markdown'
 import StarterKit from '@tiptap/starter-kit'
 import { describe, expect, it } from 'vitest'
-import { articleExtensions } from '../shared/utils/article/editor'
-import { keepsText } from '../shared/utils/article/text'
+import { articleExtensions, leavesNothing, textOwner } from '../../shared/utils/article/editor'
+import { keepsText } from '../../shared/utils/article/text'
 
 const manager = new MarkdownManager({
   markedOptions: { gfm: true },
-  extensions: [StarterKit.configure({ underline: false }), ...articleExtensions],
+  // As in the article's editor (TextEditor.vue).
+  extensions: [StarterKit.configure({ underline: false, heading: { levels: [1, 2, 3, 4] } }), ...articleExtensions],
 })
 /** What the editor writes after opening a text. */
 const reopen = (text: string) => manager.serialize(manager.parse(text))
@@ -61,6 +62,38 @@ describe('what a cell and a task can hold', () => {
 })
 
 describe('texts it can’t hold', () => {
+  it('notices a change only Markdown sees: spaces in code, a deep heading, an escape', () => {
+    for (const text of [
+      // TipTap reads code in a numbered list with one space too many, and adds another each time.
+      '1. one\n   ```sh\n   npm i\n   ```\n2. two',
+      '1. Install it\n\n   ```yaml\n   a:\n     b: 1\n   ```\n2. Run it',
+      '##### Five\n\nText',
+      '````md\n```js\nx\n```\n````\n\nAfter',
+      '\\# not a heading',
+      '\\- not a list',
+      '2024\\. A year',
+      'AT&T &copy; 2026',
+    ])
+      expect(keepsText(text, reopen(text)), text).toBe(false)
+  })
+
+  it('never changes a text it opened when something else is edited', () => {
+    const corpus = [
+      'Intro\n\n1. one\n2. two\n\n- a\n  - b\n\n> quote\n\n```js\nconst a = 1\n```\n\nAsk @jane_doe about snake_case.',
+      '| Plan | Price |\n| :--- | ---: |\n| S | 5 |\n\n- [ ] one\n- [x] two',
+      'Line one\nline two  \nline three',
+    ]
+    for (const text of corpus) {
+      const opened = manager.parse(text)
+      expect(keepsText(text, manager.serialize(opened)), text).toBe(true)
+      const edited = manager.serialize({
+        ...opened,
+        content: [...opened.content!, { type: 'paragraph', content: [{ type: 'text', text: 'Added' }] }],
+      })
+      expect(keepsText(`${text}\n\nAdded`, edited), text).toBe(true)
+    }
+  })
+
   it('notices what the editor itself changes', () => {
     for (const text of ['1. [ ] numbered\n2. [x] tasks', '1. a\n   - [ ] b\n   - [x] c\n2. d', 'Press <kbd>Ctrl</kbd>'])
       expect(keepsText(text, reopen(text)), text).toBe(false)
@@ -102,5 +135,24 @@ describe('texts it can’t hold', () => {
     for (const noise of ['- ', '| ', '`', '> ', '<a ', '|-', '- [ ] a\n', '```\n', '\\|'])
       keepsText(noise.repeat(40_000), noise.repeat(40_000))
     expect(Date.now() - start).toBeLessThan(5000)
+  })
+})
+
+describe('versions from elsewhere', () => {
+  it('shows a teammate’s version, even when it is the same as what was written here before it', () => {
+    const owner = textOwner()
+    owner.wrote('A')
+    expect(owner.isOther('A')).toBe(false)
+    expect(owner.isOther('B')).toBe(true)
+    // The teammate undoes their change.
+    expect(owner.isOther('A')).toBe(true)
+  })
+})
+
+describe('leaving an article', () => {
+  it('asks first when a teammate deleted it while words here weren’t saved', () => {
+    expect(leavesNothing({ editable: true, dirty: true, deletedHere: false })).toBe(false)
+    expect(leavesNothing({ editable: true, dirty: true, deletedHere: true })).toBe(true)
+    expect(leavesNothing({ editable: true, dirty: false, deletedHere: false })).toBe(true)
   })
 })

@@ -119,6 +119,9 @@ onRealtime('comment.created', addComment)
 onRealtime('comment.updated', updateComment)
 onRealtime('comment.deleted', ({ id: commentId, ticketId, kept }) => ticketId === id.value && removeComment(commentId, kept))
 onRealtime('ticket.updated', applyTicket)
+onRealtime('ticket.sla', ({ ticketId, sla }) => {
+  if (ticket.value?.id === ticketId) ticket.value.sla = sla
+})
 onRealtime('ticket.deleted', async ({ id: deleted }) => {
   if (deleted !== id.value) return
   toast.add({ title: 'This ticket was deleted', color: 'warning' })
@@ -563,6 +566,10 @@ const overflow = computed(() => [
                       {{ ticket.assigneeName ?? 'Not picked up yet' }}
                     </span>
                   </dd>
+                </div>
+                <div v-if="ticket.sla?.length">
+                  <dt class="text-muted">SLA</dt>
+                  <dd class="mt-0.5"><TicketSla :timers="ticket.sla" all /></dd>
                 </div>
                 <div v-if="internal">
                   <dt class="text-muted">Labels</dt>

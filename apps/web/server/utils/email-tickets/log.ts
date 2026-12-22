@@ -41,13 +41,17 @@ export async function pruneEmailMessages() {
     )
 }
 
-/** Deleting an account: their address and subjects leave the log; tickets that stay can no longer be answered by email. */
+/**
+ * Deleting an account: the addresses it wrote from and their subjects leave the log; tickets that stay can no longer be
+ * answered by email. Only the guest kept for an address owns it: a registered account's email isn't verified, so
+ * deleting one never erases someone else's messages.
+ */
 export async function forgetEmailAddresses(user: { id: string; email: string | null }) {
   const contacts = await db
     .delete(schema.emailContacts)
     .where(eq(schema.emailContacts.userId, user.id))
     .returning({ address: schema.emailContacts.address })
-  const addresses = [...contacts.map((c) => c.address), user.email?.toLowerCase()].filter((a): a is string => !!a)
+  const addresses = addressesToForget(contacts, user)
   if (!addresses.length) return
   await db
     .update(schema.emailMessages)

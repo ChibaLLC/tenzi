@@ -63,6 +63,7 @@ const channels = useFetch<AlertChannelDTO[]>('/api/alert-channels', opts)
 const paging = useFetch<PagingView>('/api/settings/paging', opts)
 const websiteChat = useFetch<{ enabled: boolean; sites: string[] }>('/api/settings/website-chat', opts)
 const emailTickets = useFetch<{ enabled: boolean; address: string }>('/api/settings/email-tickets', opts)
+const sla = useFetch<SlaSettings>('/api/settings/sla', opts)
 
 const signupLabel: Record<SignupMode, string> = {
   invite: 'Invitation only',
@@ -83,7 +84,7 @@ function from(reqs: Req<unknown>[], fn: (...xs: never[]) => Status): Status {
   if (reqs.some((r) => r.status.value !== 'success' || r.data.value == null)) return waiting
   return (fn as (...xs: unknown[]) => Status)(...reqs.map((r) => r.data.value))
 }
-const all = [settings, plan, mail, oidc, twoFactor, reminders, captcha, github, api, hooks, apps, autos, ai, push, channels, paging, websiteChat, emailTickets]
+const all = [settings, plan, mail, oidc, twoFactor, reminders, captcha, github, api, hooks, apps, autos, ai, push, channels, paging, websiteChat, emailTickets, sla]
 const settled = computed(() => all.every((r) => r.status.value === 'success' || r.status.value === 'error'))
 
 /** The state and one line of each section, by its key. */
@@ -134,6 +135,7 @@ const statuses = computed<Record<string, Status>>(() => ({
   'email-tickets': from([emailTickets], (e) =>
     e.enabled ? { state: 'ok', text: `On · ${e.address}` } : { state: 'optional', text: 'Off' },
   ),
+  sla: from([sla], (x) => (x.enabled ? { state: 'ok', text: `On (${x.timeZone})` } : { state: 'optional', text: 'Off' })),
   ai: from([ai], (a) =>
     !a.enabled
       ? { state: 'optional', text: 'Off' }
@@ -211,6 +213,7 @@ const statuses = computed<Record<string, Status>>(() => ({
         ? { state: 'attention', text: g.problem }
         : { state: 'ok', text: `${g.slug} · installed on ${g.installations.length} ${g.installations.length === 1 ? 'account' : 'accounts'}` },
   ),
+  import: { state: 'ok', text: 'CSV, Zendesk or another Tenzi' },
   export: { state: 'ok', text: 'Download everything in the workspace as a ZIP file' },
 }))
 

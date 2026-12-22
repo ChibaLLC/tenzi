@@ -9,7 +9,8 @@ export default defineEventHandler(async (event) => {
   const user = byId ? await db.query.users.findFirst({ where: eq(schema.users.id, byId) }) : null
   if (!user) return null
   const by = toPublicUser(user)
-  announceArticle(event, by, id, revision)
-  await notifyArticleMentions(event, by, before, await loadArticle(id))
+  const article = await loadArticle(id)
+  announceArticle(event, by, id, revision, await articleDTO(article))
+  await notifyArticleMentions(event, by, before, article)
   return null
 })

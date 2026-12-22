@@ -6,25 +6,36 @@ useSeoMeta({ title: 'Email tickets · Settings' })
 const toast = useToast()
 const { data, error, refresh } = await useFetch<EmailTicketsView>('/api/settings/email-tickets')
 
-const state = reactive({ enabled: false, address: '' })
+const state = reactive({ enabled: false, address: '', blocked: '' })
 watch(
   data,
   (value) => {
-    if (value) Object.assign(state, { enabled: value.enabled, address: value.address })
+    if (value)
+      Object.assign(state, { enabled: value.enabled, address: value.address, blocked: value.blocked.join('\n') })
   },
   { immediate: true },
 )
-const problem = computed(() => {
+const addressProblem = computed(() => {
   if (state.address.trim() && !normaliseInboundAddress(state.address)) return 'Enter an address without a +.'
   return state.enabled && !state.address.trim() ? 'Add the address messages arrive at.' : undefined
 })
+const blocked = computed(() => parseBlockedSenders(state.blocked))
+const blockedProblem = computed(() => {
+  const { entries, invalid } = blocked.value
+  if (invalid.length) return `Not an address or @domain: ${invalid.slice(0, 3).join(', ')}`
+  return entries.length > MAX_BLOCKED_SENDERS ? `Block at most ${MAX_BLOCKED_SENDERS} senders.` : undefined
+})
+const problem = computed(() => addressProblem.value ?? blockedProblem.value)
 
 const saving = ref(false)
 async function save() {
   if (problem.value) return
   saving.value = true
   try {
-    data.value = await $fetch<EmailTicketsView>('/api/settings/email-tickets', { method: 'PUT', body: { ...state } })
+    data.value = await $fetch<EmailTicketsView>('/api/settings/email-tickets', {
+      method: 'PUT',
+      body: { enabled: state.enabled, address: state.address, blocked: blocked.value.entries },
+    })
     toast.add({ title: 'Email tickets saved', color: 'success' })
   } catch (e) {
     toast.add({ title: errorMessage(e, 'Could not save'), color: 'error' })
@@ -81,7 +92,7 @@ const confirmation = computed(() => data.value?.messages.find((m) => m.text))
           :help="
             data.addressPinned ? 'Set by your deployment.' : 'Where messages arrive. Forward your support address here.'
           "
-          :error="problem"
+          :error="addressProblem"
         >
           <UInput
             v-model="state.address"
@@ -91,6 +102,22 @@ const confirmation = computed(() => data.value?.messages.find((m) => m.text))
             autocapitalize="off"
             spellcheck="false"
             :disabled="data.addressPinned"
+          />
+        </UFormField>
+
+        <UFormField
+          label="Blocked senders"
+          name="blocked"
+          help="Messages from these are ignored. One per line: an address, or @example.com for everyone at a domain."
+          :error="blockedProblem"
+        >
+          <UTextarea
+            v-model="state.blocked"
+            class="w-full"
+            :rows="3"
+            placeholder="spam@example.com"
+            autocapitalize="off"
+            spellcheck="false"
           />
         </UFormField>
 

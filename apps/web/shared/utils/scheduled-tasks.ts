@@ -5,7 +5,7 @@
 export const SCHEDULED_TASKS = {
   // Hourly; the reminders job itself only acts at the hour chosen in Settings → Reminders.
   '0 * * * *': ['reminders:due'],
-  '* * * * *': ['webhooks:deliver', 'monitors:check', 'exports:run'],
+  '* * * * *': ['webhooks:deliver', 'monitors:check', 'exports:run', 'sla:check'],
 } as const satisfies Record<string, readonly string[]>
 
 export type Schedule = keyof typeof SCHEDULED_TASKS

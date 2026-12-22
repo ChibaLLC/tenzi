@@ -61,31 +61,41 @@ export async function announceTicketComment(
   )
 
   // The team's public reply on a ticket that came by email goes out as an email, not as a notification about one.
-  const emailed = !internal && !outside && (await emailTicketReply(event, { ticket, comment, author }))
+  // Never an automation's reply (rfcs/0007-email-tickets.md): Tenzi doesn't write to an address by itself.
+  const actor = (event.context.eventActor as { type?: string } | undefined)?.type
+  const automated = !!event.context.automation || actor === 'automation' || actor === 'ai'
+  const emailed =
+    emailsComment({ internal, teamAuthor: !outside, automated }) &&
+    (await emailTicketReply(event, { ticket, comment, author }))
 
   const link = ticketLink(ticket, comment.id)
   const title = quotedTitle(ticket)
   // Everyone told below can read this comment (internal notes reach the team only), so phones may show its first line.
   const firstLine = plainFirstLine(comment.body)
-  await notify(event, mentioned, {
+  const mention = {
     type: 'mention',
     message: internal
       ? `${author.name} mentioned you in an internal note on ${title}`
       : `${author.name} mentioned you on ${title}`,
     link,
     firstLine,
-  })
+  }
+  // The reporter already has the reply itself by email: no email about it on top.
+  const mentions = emailCopies(mentioned, ticket.creatorId, emailed)
+  await notify(event, mentions.copied, mention)
+  await notify(event, mentions.uncopied, mention, { email: false })
   const audience = (internal ? followers.internal : followers.all).filter(
     (uid) => !skip.has(uid) && !mentioned.includes(uid),
   )
   const verb = internal ? 'added an internal note on' : 'replied on'
-  const yours = audience.filter((uid) => uid === ticket.creatorId)
-  await notify(
-    event,
-    yours,
-    { type: 'comment', message: `${author.name} ${verb} your ticket ${title}`, link, firstLine },
-    { email: !emailed },
+  const yours = emailCopies(
+    audience.filter((uid) => uid === ticket.creatorId),
+    ticket.creatorId,
+    emailed,
   )
+  const reply = { type: 'comment', message: `${author.name} ${verb} your ticket ${title}`, link, firstLine }
+  await notify(event, yours.copied, reply)
+  await notify(event, yours.uncopied, reply, { email: false })
   await notify(
     event,
     audience.filter((uid) => uid !== ticket.creatorId),

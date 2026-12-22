@@ -1,3 +1,5 @@
+import { Marked } from 'marked'
+
 const FENCE = /^ {0,3}(`{3,}|~{3,})/
 const ITEM = /^( *)([-+*]|\d{1,9}[.)])( +|$)(?:\[([ xX])\] +(?=\S))?/
 /** The line under a table's header: `| :--- | ---: |`. */
@@ -73,12 +75,53 @@ const withoutCode = (text: string) => text.replace(/^( *)(`{3,}|~{3,})[\s\S]*?^ 
 /** An HTML tag or comment, but not an address: `<https://example.com>`. */
 const HTML = /<(?:\/?[a-z][a-z0-9-]*(?:\s[^<>]*)?\/?>|!--)/i
 
+/** A Markdown reader of its own: the editor adds its extensions to the shared one. */
+const reader = new Marked({ gfm: true })
+/** Block elements: what is around them, such as the paragraph of a list item, doesn't change how a text reads. */
+const BLOCK_TAG = String.raw`<\/?(?:li|ul|ol|blockquote|pre|table|thead|tbody|tr|td|th|h[1-6]|hr)\b[^>]*>`
+/**
+ * The page a text makes, written the same way whatever the Markdown looked like. Code is kept to the letter; elsewhere a
+ * run of spaces is one space, a list item is the same with or without a paragraph around its text, and lists of bullets
+ * next to each other are one. Null when it can't be read.
+ */
+function page(text: string) {
+  let html: string
+  try {
+    html = reader.parse(text, { async: false })
+  } catch {
+    // Too deep to read, such as thousands of quotes inside each other.
+    return null
+  }
+  return html
+    .split(/(<pre>[\s\S]*?<\/pre>)/)
+    .map((part, i) =>
+      i % 2
+        ? part
+        : part
+            .replace(/<br>\s*/g, '\n')
+            .replace(/<\/?p>/g, '¶')
+            .replace(new RegExp(String.raw`\s*(${BLOCK_TAG})\s*`, 'g'), '$1')
+            .replace(new RegExp(String.raw`¶*(${BLOCK_TAG})¶*`, 'g'), '$1')
+            .replace(/[ \t]+/g, ' ')
+            .replace(/ ?\n ?/g, '\n')
+            .replace(/¶+/g, '¶')
+            // Two lists of bullets next to each other read as one.
+            .replace(/<\/ul><ul>/g, '')
+            .replace(/^[\s¶]+|[\s¶]+$/g, ''),
+    )
+    .join('')
+}
+
 /**
  * Whether `after`, what the editor made of `before`, still says the same. The editor drops or changes what it can't
- * hold, such as HTML and some lists inside each other.
+ * hold, such as HTML and some lists inside each other. Both are also read as Markdown, and must make the same page: a
+ * space added to code, a heading the editor has no level for or a lost escape is a change.
  */
 export function keepsText(before: string, after: string) {
   if (HTML.test(withoutCode(before))) return false
+  if (before === after) return true
+  const shown = page(before)
+  if (shown === null || shown !== page(after)) return false
   const words = (text: string) =>
     letters(
       text

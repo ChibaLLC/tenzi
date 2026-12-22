@@ -22,6 +22,8 @@ export interface EmailTicketsView {
   endpoint: string
   /** Whether Tenzi can send email, so replies reach the customer. */
   canSend: boolean
+  /** Addresses and @domains whose mail is ignored. */
+  blocked: string[]
   messages: EmailMessageView[]
 }
 
@@ -34,7 +36,7 @@ export const EMAIL_OUTCOMES: Record<string, string> = {
   automatic: 'Ignored: automatic message',
   loop: 'Ignored: sent by Tenzi',
   spam: 'Ignored: marked as spam',
-  blocked: 'Ignored: suspended sender',
+  blocked: 'Ignored: blocked sender',
   limited: 'Ignored: too many messages',
   unreadable: 'Ignored: no sender',
   sent: 'Reply sent',
@@ -47,4 +49,23 @@ const ADDRESS = /^[^\s@<>()",;:\\+]{1,40}@[a-z0-9](?:[a-z0-9-]*[a-z0-9])?(?:\.[a
 export function normaliseInboundAddress(value: string) {
   const address = value.trim().toLowerCase()
   return address.length <= 200 && ADDRESS.test(address) ? address : null
+}
+
+const BLOCKED = /^(?:[^\s@<>()",;:\\+]{1,64})?@[a-z0-9](?:[a-z0-9-]*[a-z0-9])?(?:\.[a-z0-9](?:[a-z0-9-]*[a-z0-9])?)+$/
+export const MAX_BLOCKED_SENDERS = 500
+
+/**
+ * Blocked senders as typed in Settings, one per line or separated by commas: `jane@example.com`, or `@example.com` for
+ * everyone at a domain. Lower case, without repeats; `invalid` lists what isn't either.
+ */
+export function parseBlockedSenders(value: string) {
+  const entries: string[] = []
+  const invalid: string[] = []
+  for (const item of value.split(/[\s,;]+/)) {
+    const entry = item.trim().toLowerCase()
+    if (!entry) continue
+    if (!BLOCKED.test(entry) || entry.length > 254) invalid.push(item.trim())
+    else if (!entries.includes(entry)) entries.push(entry)
+  }
+  return { entries, invalid }
 }

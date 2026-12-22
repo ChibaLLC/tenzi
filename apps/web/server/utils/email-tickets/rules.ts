@@ -45,14 +45,128 @@ export function senderOf(mail: ParsedMail): MailAddress | null {
 }
 
 /**
- * Whether the sender's address is in doubt: the receiving service says its domain didn't send this (only the top
- * result counts, the one the last server added; the sender may have written the others), or the address isn't the
- * From that was checked.
+ * The Authentication-Results the receiving server added: those above the first Received header. Anything below it was
+ * already in the message when it arrived, so the sender may have written it. None without a Received header.
+ */
+function receiverResults(mail: ParsedMail) {
+  const top = mail.headers.findIndex(([name]) => name === 'received')
+  if (top < 0) return []
+  return mail.headers
+    .slice(0, top)
+    .filter(([name]) => name === 'authentication-results')
+    .map(([, value]) => value)
+}
+
+/**
+ * Whether the sender's address is in doubt. It is verified only when the receiving server says the From domain sent
+ * this (DMARC passed, and nothing it added says it failed) and the address answers go to is that same From.
  */
 export function senderUnverified(mail: ParsedMail) {
-  if (/\bdmarc\s*=\s*fail\b/i.test(mailHeader(mail, 'authentication-results') ?? '')) return true
-  const domain = (address?: string) => address?.split('@')[1]
-  return domain(senderOf(mail)?.address) !== domain(mail.from?.address)
+  const results = receiverResults(mail)
+  const passed =
+    results.some((value) => /\bdmarc\s*=\s*pass\b/i.test(value)) &&
+    !results.some((value) => /\bdmarc\s*=\s*(?!pass\b)\w/i.test(value))
+  return !passed || senderOf(mail)?.address !== mail.from?.address
+}
+
+/**
+ * Whether the message comes from this workspace itself: its sender (who answers would go to) is the inbound address
+ * or Tenzi's own From. Only the sender counts: a Google Group or contact form may send as the support address while
+ * the customer is in X-Original-From or Reply-To.
+ */
+export function fromOwnAddress(sender: MailAddress, own: (string | null | undefined)[]) {
+  const mine = own.filter((a): a is string => !!a).map(withoutTag)
+  return mine.includes(withoutTag(sender.address))
+}
+
+/** A blocked sender: a listed address, or any address at a listed `@domain`. Entries are lower case. */
+export function isBlockedSender(address: string, blocked: string[]) {
+  const bare = withoutTag(address)
+  const domain = bare.slice(bare.lastIndexOf('@'))
+  return blocked.some((entry) => entry === bare || entry === domain)
+}
+
+/**
+ * Who a message on a ticket speaks as. The reporter, when the sender is the address the ticket was opened from and the
+ * reporter is still outside the team; else the guest kept for the sender's address. Never an account on the team, and
+ * never a registered account found by its email: sign-up doesn't prove the address, so it could be someone else's.
+ */
+export function emailAuthor(input: { reporter: { internal: boolean } | null; isContact: boolean }) {
+  return input.isContact && input.reporter && !input.reporter.internal ? 'reporter' : 'guest'
+}
+
+/**
+ * Whether a new comment is emailed to the person who opened the ticket by email: a public reply by someone on the
+ * team, written by a person. Automations (rules and AI) never send email to a customer, so a forged sender can't make
+ * Tenzi write to someone, and two help desks can't answer each other forever.
+ */
+export function emailsComment(input: { internal: boolean; teamAuthor: boolean; automated: boolean }) {
+  return !input.internal && input.teamAuthor && !input.automated
+}
+
+/**
+ * People to notify about a comment, split by whether the notification may be copied by email: the reporter's isn't
+ * when the comment itself was emailed to them.
+ */
+export function emailCopies(userIds: string[], reporterId: string | null, emailed: boolean) {
+  const skip = (id: string) => emailed && id === reporterId
+  return { copied: userIds.filter((id) => !skip(id)), uncopied: userIds.filter(skip) }
+}
+
+/** A failure that may pass: no HTTP status (a crash, a lost connection), a timeout, a limit, or a server error. */
+export function isTemporaryFailure(status: number | undefined) {
+  return status === undefined || status === 408 || status === 429 || status >= 500
+}
+
+/** Attempts in a row for a message Email Routing hands over, and the pause before each retry. */
+export const ROUTING_RETRY_MS = [1000, 4000]
+
+/**
+ * What to do after an attempt to receive a message from Cloudflare Email Routing, which can't be asked to deliver it
+ * again later: done; try again shortly; keep it and try again hourly (`hold`); or refuse it (a permanent SMTP error the
+ * sender sees) when it can never be received.
+ */
+export function routingStep(status: number | null | undefined, attempt: number) {
+  if (status === null) return 'done'
+  if (!isTemporaryFailure(status)) return 'reject'
+  return attempt < ROUTING_RETRY_MS.length ? 'retry' : 'hold'
+}
+
+/**
+ * The addresses to erase when an account is deleted: those of the email contacts it owns. Not the account's own email,
+ * which sign-up doesn't verify: deleting an account registered with someone else's address mustn't erase their mail.
+ */
+export function addressesToForget(contacts: { address: string }[], _account: { email: string | null }) {
+  return [...new Set(contacts.map((c) => c.address))]
+}
+
+/**
+ * Sends a message, then logs it. Only a failure to send counts as failed: a message that went out but couldn't be
+ * logged mustn't tell anyone it wasn't sent, or they would send it again.
+ */
+export async function sendThenLog<T>(steps: {
+  send: () => Promise<T>
+  sent: (result: T) => Promise<unknown>
+  failed: (error: unknown) => Promise<unknown>
+  unlogged: (error: unknown) => void
+}) {
+  let result: T
+  try {
+    result = await steps.send()
+  } catch (error) {
+    await steps.failed(error)
+    return false
+  }
+  await steps.sent(result).catch(steps.unlogged)
+  return true
+}
+
+/**
+ * What to do with a message whose key is already taken: a finished one is a duplicate; one still being read may yet
+ * fail, so the service is asked to deliver it again later rather than told it arrived.
+ */
+export function claimTaken(outcome: string) {
+  return outcome === 'receiving' ? 'retry-later' : 'duplicate'
 }
 
 /** Every address the message was delivered to, the envelope's first. */

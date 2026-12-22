@@ -86,9 +86,10 @@ export function articleStore(id: number, durable: DurableLike | undefined): Omit
     },
     async copy(text, byId) {
       const original = await db.query.articles.findFirst({ where: eq(a.id, id), columns: { parentId: true } })
+      const parentId = original?.parentId ?? null
       await db.insert(a).values({
-        parentId: original?.parentId ?? null,
-        position: 10_000,
+        parentId,
+        position: nextArticlePosition(parentId),
         title: `${text.title.slice(0, ARTICLE_TITLE_MAX - 20) || 'Untitled'} (other version)`,
         body: storedBody(text.body),
         creatorId: byId,

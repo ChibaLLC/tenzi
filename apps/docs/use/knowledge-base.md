@@ -38,16 +38,18 @@ change them.
 
 ### Text the editor can't show
 
-The editor can't show HTML, or numbered lists with tasks. An article that has them opens as plain Markdown, and you edit
-it as text. HTML isn't shown in the help centre either.
+The editor can't show HTML, numbered lists with tasks, code inside a numbered list, or headings smaller than the fourth
+level. Opening an article never changes it: when the editor would write any part of it differently, it opens as plain
+Markdown, and you edit it as text. HTML isn't shown in the help centre either.
 
 ## Arrange articles
 
 Any article can hold others. Drag an article onto another one to put it inside, or between two to change the order.
-Without a mouse, open the article's menu and select **Move…**. Articles can be 8 levels deep.
+Without a mouse, open the article's menu in the list: **Move up** and **Move down** change the order, and **Move…** puts
+the article inside another one, or at the top level. Articles can be 8 levels deep.
 
 To delete an article, open its menu and select **Delete…**. The articles inside it and their files are deleted too, and
-you can't bring them back.
+you can't bring them back. A picture or file that another article still shows stays, with that article.
 
 ## Publish an article
 
@@ -60,8 +62,9 @@ What you write afterwards stays with the team until you select **Publish changes
 centre, open its menu and select **Unpublish**. The same menu has **View in the help centre** and **Copy public link**.
 
 Each article is published by itself. If one is published inside an article that isn't, it appears one level up, and
-nothing shows that the other one exists. A picture or file is public only while a published text uses it. Mentions stay
-in the published text as `@name`, so remove the ones customers shouldn't see.
+nothing shows that the other one exists. A picture or file of an article is public only while a published text uses it,
+the article's own or another's. Mentions stay in the published text as `@name`, so remove the ones customers shouldn't
+see.
 
 ## Where people find published articles
 

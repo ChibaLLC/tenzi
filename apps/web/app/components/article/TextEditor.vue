@@ -2,7 +2,7 @@
 import type { Editor as CoreEditor } from '@tiptap/core'
 import { Collaboration } from '@tiptap/extension-collaboration'
 import { selectedRect } from '@tiptap/pm/tables'
-import { ARTICLE_STARTER_KIT, articleExtensions } from '#shared/utils/article/editor'
+import { ARTICLE_STARTER_KIT, articleExtensions, textOwner } from '#shared/utils/article/editor'
 import { keepsText } from '#shared/utils/article/text'
 import type { EditorCustomHandlers, EditorSuggestionMenuItem, EditorToolbarItem } from '@nuxt/ui'
 
@@ -27,7 +27,7 @@ const shown = ref(text.value)
 const plain = ref(props.live?.state.kind === 'plain')
 let original = text.value
 let untouched: string | null = null
-let mine: string | null = null
+const owner = textOwner()
 
 function settle() {
   const editor = editorOf.value?.editor as (Editor & { getMarkdown: () => string }) | undefined
@@ -38,12 +38,13 @@ function settle() {
 function written(value: string) {
   shown.value = value
   if (untouched === null) return
-  mine = value === untouched ? original : value
+  const mine = value === untouched ? original : value
+  owner.wrote(mine)
   text.value = mine
 }
 // Another version from the server.
 watch(text, async (value) => {
-  if (props.live || value === mine || plain.value) return
+  if (props.live || !owner.isOther(value) || plain.value) return
   untouched = null
   original = value
   shown.value = value

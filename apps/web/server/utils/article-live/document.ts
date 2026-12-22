@@ -50,9 +50,40 @@ function write(doc: JSONContent) {
   return blocks.length ? editor().markdown.serialize({ ...doc, content: blocks }) : ''
 }
 
-/** `plain` when opening the text in the editor would change it. */
+/**
+ * Whether a text can be read as Markdown in a moment. Marks that are never closed (`*a *a *a`), and thousands of tiny
+ * blocks or quotes inside each other, take the reader minutes. In a browser that is one person's tab; here everyone
+ * would wait. Ordinary text of the greatest length is far below these limits.
+ */
+function quickToRead(body: string) {
+  // Quotes inside quotes, and addresses that go on and on.
+  if (/^[ \t]*(?:>[ \t]*){30}/m.test(body) || /\S{10000}/.test(body)) return false
+  let blocks = 0
+  // Marks are matched within a block or a list item, so the work is about its marks times its length.
+  let work = 0
+  let [marks, length] = [0, 0]
+  let last = ''
+  for (const line of body.split('\n')) {
+    // What the line starts with: nothing, text, or the sign of a list, a heading, a quote, code, a rule or a table.
+    const kind = /^\s*$/.test(line)
+      ? ''
+      : (/^\s*(\d{1,9}[.)] |[-+*#=_>`~|])/.exec(line)?.[1]?.replace(/\d+/, '1') ?? 'a')
+    if (kind && (kind !== last || /[#=_`~]/.test(kind) || /^[\s*-]+$/.test(line))) blocks++
+    if (!kind || '-+*'.includes(kind)) {
+      work += marks * length
+      marks = length = 0
+    }
+    marks += line.match(/[*_~`[\]<!&\\]/g)?.length ?? 0
+    length += line.length + 1
+    last = kind
+  }
+  return blocks < 4000 && work + marks * length < 12_000_000
+}
+
+/** `plain` when opening the text in the editor would change it, or take too long. */
 export function articleKind(body: string): ArticleKind {
   try {
+    if (!quickToRead(body)) return 'plain'
     return keepsText(body, write(parse(body).toJSON())) ? 'rich' : 'plain'
   } catch {
     return 'plain'
