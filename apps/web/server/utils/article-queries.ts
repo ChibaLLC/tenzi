@@ -36,9 +36,10 @@ export function nextArticlePosition(parentId: number | null): SQL {
  * database in the same statement, so two moves at once can't make a circle. Answers whether it moved.
  */
 export async function setArticleParent(db: ArticleDatabase, id: number, parentId: number | null) {
-  const inside = parentId === null
-    ? sql`0`
-    : sql`exists (
+  const inside =
+    parentId === null
+      ? sql`0`
+      : sql`exists (
         with recursive up(id) as (
           select ${parentId} union select p.parent_id from articles p join up on p.id = up.id where p.parent_id is not null
         )

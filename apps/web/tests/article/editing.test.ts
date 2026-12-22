@@ -53,7 +53,16 @@ afterEach(() => vi.useRealTimers())
 
 it('saves one version at a time, so a slow save never looks like a teammate’s change', async () => {
   vi.useFakeTimers()
-  row = { id: 1, parentId: null, title: 'T', body: '', revision: 1, published: false, changed: false, updatedByName: 'Me' }
+  row = {
+    id: 1,
+    parentId: null,
+    title: 'T',
+    body: '',
+    revision: 1,
+    published: false,
+    changed: false,
+    updatedByName: 'Me',
+  }
   sent = []
   const { useArticleEditing } = await import('../../app/composables/articleEditing')
   const editing = useArticleEditing(1)

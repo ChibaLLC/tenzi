@@ -86,9 +86,15 @@ describe('the tree', () => {
       { id: 1, title: 'Third', position: 2 },
       { id: 2, title: 'Fourth', position: 3 },
     ])
-    const [added] = await db.insert(a).values({ title: 'New', position: nextArticlePosition(null) }).returning()
+    const [added] = await db
+      .insert(a)
+      .values({ title: 'New', position: nextArticlePosition(null) })
+      .returning()
     expect(added!.position).toBe(4)
-    const [inside] = await db.insert(a).values({ title: 'In', parentId: 1, position: nextArticlePosition(1) }).returning()
+    const [inside] = await db
+      .insert(a)
+      .values({ title: 'In', parentId: 1, position: nextArticlePosition(1) })
+      .returning()
     expect(inside!.position).toBe(0)
   })
 })
@@ -115,7 +121,10 @@ describe('files of articles', () => {
     ])
     await db.insert(schema.attachments).values([file(7, 1), file(8, 1)])
     expect(await keepFilesInUse(db, [1])).toBe(1)
-    const rows = await db.select({ id: schema.attachments.id, articleId: schema.attachments.articleId }).from(schema.attachments).orderBy(schema.attachments.id)
+    const rows = await db
+      .select({ id: schema.attachments.id, articleId: schema.attachments.articleId })
+      .from(schema.attachments)
+      .orderBy(schema.attachments.id)
     expect(rows).toEqual([
       { id: 7, articleId: 2 },
       { id: 8, articleId: 1 },
