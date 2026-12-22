@@ -27,6 +27,11 @@ import taskLinks from '../api/tasks/[id]/links.get'
 import taskLinkCreate from '../api/tasks/[id]/links.post'
 import linkDelete from '../api/links/[id].delete'
 import labelList from '../api/labels/index.get'
+import reportGet, { query as reportQuery } from '../api/reports/index.get'
+import reportAsk, { query as reportAskQuery } from '../api/reports/query.get'
+import { body as articleCreateBody } from '../api/articles/index.post'
+import { body as articlePatchBody } from '../api/articles/[id]/index.patch'
+import * as articles from './articles'
 import notificationsCreate from './notifications'
 import notificationPromptGet from './notification-prompt.get'
 import { agentNotifyBody } from '../../shared/utils/agent-notify'
@@ -43,7 +48,7 @@ export interface Endpoint {
   /** OpenAPI style: `/tickets/{id}`. */
   path: string
   scope: ApiScope | null
-  tag: 'Account' | 'Tickets' | 'Support chats' | 'Projects' | 'Tasks' | 'People' | 'Agents' | 'Events' | 'Notifications'
+  tag: 'Account' | 'Tickets' | 'Support chats' | 'Projects' | 'Tasks' | 'Reports' | 'Knowledge base' | 'People' | 'Agents' | 'Events' | 'Notifications'
   summary: string
   description?: string
   params?: Record<string, 'integer' | 'string'>
@@ -308,6 +313,90 @@ export const endpoints: Endpoint[] = [
     params: { id: 'integer' },
     body: taskCommentFields,
     handler: taskCommentCreate,
+  },
+
+  // Reports --------------------------------------------------------------------------------------------------------------
+  {
+    method: 'GET',
+    path: '/reports',
+    tool: { name: 'get_report', title: 'Get the report', readOnly: true },
+    scope: 'reports:read',
+    tag: 'Reports',
+    summary: 'How support is going: tickets opened and resolved, reply times, labels, people and busy hours',
+    description:
+      'Team only. The last `days` days, compared with as many days before. Times are medians in minutes; `busy` is seven days from Monday, each with 24 hours.',
+    query: reportQuery,
+    handler: reportGet,
+  },
+  {
+    method: 'GET',
+    path: '/reports/query',
+    tool: { name: 'query_report', title: 'Ask a question about the numbers', readOnly: true },
+    scope: 'reports:read',
+    tag: 'Reports',
+    summary: 'One measure of tickets or chats, over any days, grouped and filtered as you like',
+    description:
+      'Team only. For example `measure=first_reply&by=assignee`, or `measure=opened&by=week&label=Billing`. Answers with the total, a row for each group and a few examples. Use it instead of counting listed tickets.',
+    query: reportAskQuery,
+    handler: reportAsk,
+  },
+
+  // Knowledge base -----------------------------------------------------------------------------------------------------
+  // Nothing here publishes, moves or deletes an article: a person does that, after reading it.
+  {
+    method: 'GET',
+    path: '/articles',
+    tool: { name: 'search_articles', title: 'Search the knowledge base', readOnly: true },
+    scope: 'articles:read',
+    tag: 'Knowledge base',
+    summary: 'Search or list the knowledge base’s articles, without their text',
+    description:
+      'Team only. `status` says whether an article is `published` (customers can read it, at `publicUrl`) or `internal` (only the team can). With `status=published`, only the published text is searched.',
+    query: articles.query,
+    handler: articles.list,
+    shape: 'list',
+  },
+  {
+    method: 'GET',
+    path: '/articles/{id}',
+    tool: { name: 'get_article', title: 'Get an article', readOnly: true },
+    scope: 'articles:read',
+    tag: 'Knowledge base',
+    summary: 'Get an article with its text',
+    description:
+      'Team only. `publishedTitle` and `publishedBody` are what customers can read, at `publicUrl`; they are null while the article is `internal`. `title` and `body` are the team’s text, which may have changes that aren’t published: never quote those to a customer.',
+    params: { id: 'integer' },
+    handler: articles.get,
+  },
+  {
+    method: 'POST',
+    path: '/articles',
+    tool: { name: 'create_article_draft', title: 'Write a new article draft' },
+    scope: 'articles:write',
+    tag: 'Knowledge base',
+    summary: 'Create an article as a draft that only the team sees',
+    description: 'Admins and members only. A person publishes it, in the knowledge base.',
+    body: asJson(articleCreateBody, {
+      parentId: articleCreateBody.shape.parentId.describe('The article to put it in; null for the top level'),
+      body: articleCreateBody.shape.body.describe('Markdown. HTML isn’t shown'),
+    }),
+    handler: articles.create,
+  },
+  {
+    method: 'PATCH',
+    path: '/articles/{id}',
+    tool: { name: 'update_article_draft', title: 'Change an article’s draft' },
+    scope: 'articles:write',
+    tag: 'Knowledge base',
+    summary: 'Replace the title and text of an article’s draft',
+    description:
+      'Admins and members only. Get the article first, and send its whole new text with the `revision` you read: if someone changed it since, nothing is saved and the answer is 409. What customers read stays the same until a person publishes the changes.',
+    params: { id: 'integer' },
+    body: asJson(articlePatchBody, {
+      body: articlePatchBody.shape.body.describe('The whole text, in Markdown: it replaces the draft'),
+      revision: articlePatchBody.shape.revision.describe('The `revision` of the text you changed'),
+    }),
+    handler: articles.update,
   },
 
   // Links to things elsewhere --------------------------------------------------------------------------------------------

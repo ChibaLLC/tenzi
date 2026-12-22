@@ -1,7 +1,7 @@
 import { z } from 'zod'
 import { db, schema } from 'hub:db'
 
-const body = z.object({
+export const body = z.object({
   parentId: z.number().int().positive().nullable().default(null),
   title: z.string().trim().max(ARTICLE_TITLE_MAX).default(''),
   body: z.string().max(ARTICLE_BODY_MAX).default(''),

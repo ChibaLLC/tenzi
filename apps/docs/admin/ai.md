@@ -1,7 +1,7 @@
 # Set up AI
 
-This page shows admins how to turn on AI in Tenzi: triage that labels new tickets, summaries of long tickets, and
-writing help in the reply box. It covers choosing a provider, the classifier, each feature, and the daily limits.
+This page shows admins how to turn on AI in Tenzi: triage that labels new tickets, summaries of long tickets,
+writing help in the reply box, and answers about your reports. It covers choosing a provider, the classifier, each feature, and the daily limits.
 
 AI is off until you turn it on. Ticket text is sent to the provider you choose, so check that this fits your privacy
 commitments first.
@@ -56,6 +56,7 @@ anything else. Clef runs on Workers AI, so from Node it needs the Cloudflare acc
    | **Triage new tickets** | When a ticket is opened, proposes labels and urgency, and flags possible spam. |
    | **Summaries** | Adds **Summarise** under each ticket title. The team can reopen and update the saved summary. |
    | **Writing help** | Adds draft actions under the title and draft and **Rewrite** controls in the comment box. Staff preview changes before inserting them. |
+   | **Report insights** | Sums up [reports](/use/reports) and answers questions about them. Sends counts, ticket titles, and the names of labels, companies and teammates. Never sends descriptions or replies. |
 
 The main switch turns everything off at once; the feature switches stay as they are.
 
@@ -84,7 +85,7 @@ person who handles billing.
 - **Tokens a day, for everyone**: past this, AI stops until midnight UTC. Triage on tickets from the public counts
   here too, so a flood of tickets can't run up your bill. Posting limits for people outside the team apply as well; see
   [Protect forms from bots](/admin/bot-protection#limits-on-how-fast-people-post).
-- **Requests a day, per person**: how many summaries and writing requests each person can make.
+- **Requests a day, per person**: how many summaries, writing requests and report questions each person can make.
 - **Last 30 days** shows calls, failures and tokens per feature, and how many suggestions were accepted or dismissed.
 
 Tenzi records counts only, never what was sent or answered. Summaries are kept on the ticket until it changes.
@@ -95,13 +96,24 @@ Tenzi records counts only, never what was sent or answered. Summaries are kept o
 | --- | --- |
 | Triage | The ticket's title and description; for duplicates, also the title and start of each similar open ticket |
 | Summaries | The ticket, its replies and internal notes |
-| Drafting a reply or asking for missing details | The ticket and its replies, without internal notes |
-| Drafting an internal note or handoff | The ticket, its replies and internal notes |
+| Drafting a reply | The ticket and its replies, without internal notes, and the published text of up to three knowledge base articles that fit |
+| Asking for missing details | The ticket and its replies, without internal notes |
+| Drafting an internal note | The ticket, its replies and internal notes, and up to three articles that fit, internal ones too |
+| Drafting a handoff | The ticket, its replies and internal notes |
 | Rewrite | The text in the box and the same ticket context as drafting in that mode |
 
-Attachments are never sent. Text longer than about 8,000 characters is cut. People outside the team never see AI
+Attachments are never sent. Text longer than about 8,000 characters is cut. Of a long article, about 2,400 characters
+are sent: the part that fits the ticket best. People outside the team never see AI
 output: suggestions, summaries and writing previews are for the team only, and a draft is only sent when someone
 posts it.
+
+### Articles in drafts
+
+**Draft a reply** and **Draft a note** look in the [knowledge base](/use/knowledge-base) by themselves, on your server,
+for articles that share words with the ticket. The preview lists them under **Articles the AI read**. If none fits, the
+draft is made from the ticket alone.
+
+Drafts for customers never get internal articles, or changes to a published article that aren't published yet.
 
 ## On a hosted service
 
@@ -116,3 +128,4 @@ your own API key don't use credits. See [Run Tenzi as a hosted service](/guide/m
 - [Automate routine work](/admin/automations)
 - [Protect forms from bots](/admin/bot-protection)
 - [Work with tickets](/use/tickets)
+- [Write in the knowledge base](/use/knowledge-base)

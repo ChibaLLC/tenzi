@@ -76,6 +76,15 @@ see.
 
 The help centre never shows who wrote an article.
 
+## How AI uses articles
+
+- If an admin has turned on [writing help](/admin/ai), **Draft a reply** and **Draft a note** on a ticket look for
+  articles that fit. A draft for a customer only uses what you published; a note for the team can use every article.
+  Clear titles with the words customers use make articles easier to find.
+- An [AI assistant you connect](/integrate/mcp) can search and read articles, and write drafts if you let it. It can't
+  publish, move or delete them: read its draft, then select **Publish** yourself. If you have the article open, its
+  changes join yours as you write.
+
 ## Write together
 
 Several people can write in the same article at once. Everyone sees the others' changes as they type, a cursor with the
@@ -110,4 +119,5 @@ There's no history of earlier versions.
 
 - [See who may do what](/reference/roles)
 - [Add chat to your website](/admin/website-chat)
+- [Connect an AI assistant](/integrate/mcp)
 - [Export your data](/admin/export-data)

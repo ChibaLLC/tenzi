@@ -282,6 +282,8 @@ If an admin has [turned on AI](/admin/ai), look under the ticket title. The tool
 
 1. As an admin or member, select **Draft a reply** or **Draft a note**. This takes you to the comment box in its
    current mode. A draft for a reply never uses internal notes.
+   - The draft can use [knowledge base](/use/knowledge-base) articles that fit the ticket. **Articles the AI read** under
+     the preview links to them, so you can check. A reply only uses published articles; a note can use internal ones.
    - In **Reply**, **Ask for missing details** suggests follow-up questions based on the public thread.
    - In **Internal note**, **Draft handoff** outlines the issue, what you've tried and the next step for a teammate.
 2. To edit your own text, select **Rewrite** > **Improve**, **Shorter**, **Friendlier**, **More formal** or **Fix spelling**.

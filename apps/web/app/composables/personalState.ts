@@ -9,14 +9,14 @@ export function useOperationsCounts() {
 
 export function clearPersonalState() {
   useNotifications().clear()
-  clearNuxtState('ticket-list-return')
+  clearNuxtState(['ticket-list-return', 'report-chat'])
   useOperationsCounts().value = { down: 0, pages: 0 }
   useState<ProjectDTO[]>('projects').value = []
   useState<string>('projects-status').value = 'idle'
   useState<unknown[]>('direct-chats').value = []
   useState<string | null>('direct-chats-for').value = null
   useState<ConversationStats>('support-inbox-stats').value = { open: 0, unassigned: 0, mine: 0, unread: 0 }
-  clearNuxtData((key) => key === 'settings-plan' || key.startsWith('home-queue'))
+  clearNuxtData((key) => key === 'settings-plan' || key.startsWith('home-queue') || key.startsWith('report'))
 }
 
 /** Call from the shell: clears the state when it belongs to another account than the one signed in now. */

@@ -27,7 +27,7 @@ export default defineEventHandler(async (event) => {
   const now = new Date()
   const patch: Partial<typeof schema.tickets.$inferInsert> = {}
   if (input.status !== undefined && input.status !== ticket.status) {
-    Object.assign(patch, { status: input.status, resolvedAt: input.status === 'Resolved' || input.status === 'Closed' ? now : null })
+    Object.assign(patch, { status: input.status, resolvedAt: input.status === 'Resolved' || input.status === 'Closed' ? (ticket.resolvedAt ?? now) : null })
   }
   if (input.assigneeId !== undefined && input.assigneeId !== ticket.assigneeId) {
     if (input.assigneeId) {

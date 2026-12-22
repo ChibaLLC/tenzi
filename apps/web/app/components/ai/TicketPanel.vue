@@ -11,7 +11,7 @@ const { data: status } = useFetch<AiStatusDTO>('/api/ai/status', {
   lazy: true,
   key: 'ai-status',
   getCachedData: keepAcrossPages,
-  default: () => ({ summaries: false, writing: false, triage: false }),
+  default: () => ({ summaries: false, writing: false, triage: false, insights: false }),
 })
 const {
   data: suggestions,

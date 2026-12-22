@@ -13,7 +13,7 @@ const body = z.object({
     .optional(),
   cloudflareAccountId: z.string().trim().regex(/^[0-9a-f]{32}$|^$/, 'A Cloudflare account ID is 32 hex characters').optional(),
   classifier: z.enum(AI_CLASSIFIERS).optional(),
-  features: z.object({ summaries: z.boolean(), writing: z.boolean(), triage: z.boolean() }).partial().optional(),
+  features: z.object({ summaries: z.boolean(), writing: z.boolean(), triage: z.boolean(), insights: z.boolean() }).partial().optional(),
   triage: z
     .object({ labels: z.enum(['suggest', 'apply']), urgency: z.enum(['suggest', 'apply']), spam: z.boolean(), duplicates: z.enum(['off', 'suggest', 'reply']), guide: z.string().max(2000) })
     .partial()

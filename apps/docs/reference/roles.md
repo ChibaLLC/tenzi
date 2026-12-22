@@ -55,6 +55,9 @@ which task a reply was posted from.
 
 People without any session can read published articles too.
 
+Access tokens and AI assistants follow the same roles for reading and writing drafts, but can't publish, move or delete
+articles, whoever they act for.
+
 ## Support chats
 
 | Action                                  | Admin | Member | Viewer | External | Guest |
@@ -67,6 +70,13 @@ People without any session can read published articles too.
 | **Take** an unassigned chat on **Home** | Yes   | Yes    | No     | No       | No    |
 | Be assigned                             | Yes   | Yes    | No     | No       | No    |
 | Direct messages with teammates          | Yes   | Yes    | Yes    | No       | No    |
+
+## Reports
+
+| Action                                       | Admin | Member | Viewer | External | Guest |
+| -------------------------------------------- | ----- | ------ | ------ | -------- | ----- |
+| Read reports                                 | Yes   | Yes    | Yes    | No       | No    |
+| Sum them up and ask questions, with AI on    | Yes   | Yes    | Yes    | No       | No    |
 
 ## Projects and tasks
 

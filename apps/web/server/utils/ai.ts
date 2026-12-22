@@ -36,8 +36,8 @@ export const aiSettingsShape = z.object({
   classifier: z.enum(AI_CLASSIFIERS).default('clef-flash'),
   openrouterApiKey: z.string().max(4000).nullable().default(null),
   features: z
-    .object({ summaries: z.boolean().default(false), writing: z.boolean().default(false), triage: z.boolean().default(false) })
-    .default({ summaries: false, writing: false, triage: false }),
+    .object({ summaries: z.boolean().default(false), writing: z.boolean().default(false), triage: z.boolean().default(false), insights: z.boolean().default(false) })
+    .default({ summaries: false, writing: false, triage: false, insights: false }),
   triage: z
     .object({
       labels: triageMode.default('suggest'),
@@ -155,7 +155,7 @@ export async function checkAiBudget(config: AiConfig, userId: string | null, eve
   }
 }
 
-export async function recordAiUsage(entry: { feature: 'summary' | 'writing' | 'triage' | 'test'; model: string; inputTokens?: number; outputTokens?: number; userId?: string | null; subject?: { type: string; id: number }; ok?: boolean }) {
+export async function recordAiUsage(entry: { feature: 'summary' | 'writing' | 'triage' | 'insights' | 'test'; model: string; inputTokens?: number; outputTokens?: number; userId?: string | null; subject?: { type: string; id: number }; ok?: boolean }) {
   await db.insert(schema.aiUsage).values({
     feature: entry.feature,
     model: entry.model,
