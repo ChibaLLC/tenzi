@@ -104,7 +104,10 @@ test('a visitor opens it with the keyboard and starts a chat', async () => {
   await chat(page).getByRole('textbox', { name: 'Subject' }).fill(`Shop question ${stamp}`)
   const message = chat(page).getByRole('textbox', { name: 'Message' })
   await message.fill('Do you ship to Kisumu?')
+  const first = page.waitForRequest((r) => r.method() === 'POST' && r.url().endsWith('/api/conversations'))
   await message.press('Enter')
+  // Cloudflare drops empty headers, so a visitor without a token yet must still send something.
+  expect((await first).headers()['x-tenzi-visitor']).toBeTruthy()
   await expect(chat(page).getByText('Do you ship to Kisumu?')).toBeVisible()
   // The visitor is known by a token in the iframe, never by a cookie.
   expect(await visitor.cookies()).toEqual([])
