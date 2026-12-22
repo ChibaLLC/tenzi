@@ -1,4 +1,5 @@
 import remarkBreaks from 'remark-breaks'
+import { stripBasePath } from '../../shared/utils/base-path'
 
 interface Node {
   tagName?: string
@@ -52,4 +53,12 @@ export function boldMentions(text: string, names: string[]) {
     .split(/(```[\s\S]*?```|`[^`\n]*`)/)
     .map((part, i) => (i % 2 ? part : part.replace(pattern, '**$&**')))
     .join('')
+}
+
+/**
+ * Whether a link in a text is a stored file (`/files/12/guide.pdf`, with or without the base path). The app has no page
+ * there: the link must leave the app, or the router shows "Page not found".
+ */
+export function isFileLink(href: string | undefined, base: string) {
+  return !!href && /^\/files\/\d+\//.test(stripBasePath(base, href))
 }
