@@ -181,6 +181,37 @@ describe('writing an article together', () => {
     expect([a.saved, b.saved]).toEqual([a.count, b.count])
   })
 
+  it('keeps the last words of somebody who closes the page at once', async () => {
+    const { db, store } = database()
+    const host = server(store)
+    const [a, b] = [browser(host, 'a'), browser(host, 'b')]
+    await a.connect()
+    await b.connect()
+    a.write(0, ' last')
+    // The connection is gone before the server gets to what it just received.
+    await a.disconnect()
+    await everyone(a, b)
+    expect(b.text()).toBe('One last\n\nTwo\n\nThree')
+    b.write(1, ' too')
+    await b.disconnect()
+    await everyone(b)
+    expect(db.article!.body).toBe('One last\n\nTwo too\n\nThree')
+  })
+
+  it('takes nothing more from somebody who may not write any more, though they left', async () => {
+    const { db, store } = database()
+    const host = server(store)
+    const [a, b] = [browser(host, 'a'), browser(host, 'b')]
+    await a.connect()
+    await b.connect()
+    db.denied.add('user-a')
+    a.write(0, ' last')
+    await a.disconnect()
+    await everyone(a, b)
+    await later()
+    expect(db.article!.body).toBe('One\n\nTwo\n\nThree')
+  })
+
   it('keeps edits made offline, by a server that forgot everything meanwhile', async () => {
     const { db, store } = database()
     const host = server(store)

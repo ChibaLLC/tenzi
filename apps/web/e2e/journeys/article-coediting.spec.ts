@@ -366,8 +366,14 @@ test('nothing is lost when the server dies while two people write', async ({ bro
     expect((await read(jane, baseURL, id)).body.trim()).toBe('First before during\n\nLast meanwhile')
 
     // Everyone closes the page: it is still there after another restart.
-    await write(a, 'Last meanwhile', ' and closed')
-    await a.close({ runBeforeUnload: false })
+    await paragraph(a, 'Last meanwhile').click()
+    await a.keyboard.press('End')
+    // At the very moment of writing, before the browser had time to send it by itself.
+    a.on('dialog', (dialog) => dialog.accept())
+    const closed = a.waitForEvent('close')
+    await a.keyboard.insertText(' and closed')
+    await a.close({ runBeforeUnload: true })
+    await closed
     await b.close()
     await expect.poll(async () => (await read(jane, baseURL, id)).body.trim()).toMatch(/and closed$/)
     await kill()

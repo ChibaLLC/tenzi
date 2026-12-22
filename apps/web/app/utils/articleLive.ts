@@ -82,6 +82,8 @@ export class ArticleLive {
     this.firstWait = setTimeout(() => this.state.status === 'connecting' && this.stop('alone'), FIRST_WAIT_MS)
     window.addEventListener('online', this.online)
     window.addEventListener('offline', this.offline)
+    window.addEventListener('pagehide', this.leaving)
+    document.addEventListener('visibilitychange', this.leaving)
     this.connect()
   }
 
@@ -154,6 +156,7 @@ export class ArticleLive {
       this.socket.send(encodeArticleMessage(message) as Uint8Array<ArrayBuffer>)
   }
   private send() {
+    clearTimeout(this.sending)
     this.sending = undefined
     // What isn't sent now is compared and sent after connecting again.
     if (this.together && this.outbox.length) {
@@ -291,6 +294,10 @@ export class ArticleLive {
   private offline = () => {
     if (this.socket) this.lost(this.socket)
   }
+  /** Closing the page, or putting it away on a phone: the last words go now, as there may be no later. */
+  private leaving = () => {
+    if (this.outbox.length) this.send()
+  }
   private stop(status: ArticleLiveState['status']) {
     this.state.status = status
     this.close()
@@ -307,6 +314,8 @@ export class ArticleLive {
     clearTimeout(this.telling)
     window.removeEventListener('online', this.online)
     window.removeEventListener('offline', this.offline)
+    window.removeEventListener('pagehide', this.leaving)
+    document.removeEventListener('visibilitychange', this.leaving)
     for (const done of this.waiting) done(false)
     this.awareness.destroy()
   }

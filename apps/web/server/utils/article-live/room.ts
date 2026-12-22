@@ -111,7 +111,7 @@ export class ArticleRoom {
 
   receive(peer: LivePeer, message: ArticleMessage) {
     return this.run(async () => {
-      if (!(await this.stillAllowed()).some((other) => other.id === peer.id)) return
+      if (!(await this.maySay(peer))) return
       if (message.type === 'people') return this.all(message, peer.id)
       if (!(await this.open())) return
       if (message.type === 'have') {
@@ -319,6 +319,13 @@ export class ArticleRoom {
   }
   private tell(revision: number) {
     for (const peer of this.peers()) peer.send({ type: 'saved', count: this.counts.get(peer.id) ?? 0, revision })
+  }
+
+  private async maySay(peer: LivePeer) {
+    const here = await this.stillAllowed()
+    if (here.some((other) => other.id === peer.id)) return true
+    // Closed the page, or was sent away, before this was read. Last words count when they may still write.
+    return !this.peers().some((other) => other.id === peer.id) && (await this.store.allowed([peer])).has(peer.id)
   }
 
   /** Everyone who may still write; the others are sent away, before they hear or say anything more. */
