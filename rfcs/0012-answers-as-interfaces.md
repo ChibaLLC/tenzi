@@ -124,17 +124,32 @@ Workers AI model, `glm-4.7-flash`.
 | Length of an answer         | 92 to 377 tokens                                        | 31 to 303 tokens                       |
 
 A larger model would do better with the first. But a help desk can't show a ticket that doesn't exist because someone
-chose a small model. Six questions, asked once, are a hint and not proof; phase 1 starts with a proper set.
+chose a small model. Six questions, asked once, are a hint and not proof, so the next step was the real thing.
 
 **Proposal:** the second, as our own small module. **A block takes a question, never a value.** That one rule makes the
 rest simple: the layout is short JSON checked with zod, and a block fetches its own numbers.
 
 Loading a component only when a layout first names it works with Vue's own async components; we tried that too.
 
+### What the real model taught us
+
+Phase 1 then ran inside Tenzi with the same model. Four things for the library to do on its own:
+
+- **No model text with numbers.** Asked to sum up results it was given, the model misquoted them. The code that counted
+  now writes the sentence too.
+- **Work the dates out first.** "This month" came back as the last seven weeks until the instructions listed what this
+  week, last month and so on are.
+- **Decisions in the right order.** A small model fills a schema in from top to bottom. The view got better when it came
+  after the question, and topics got better names when the tickets came before the headline.
+- **Repair, don't refuse.** Drop repeats and impossible questions, and turn a label that doesn't exist into a search.
+
+Typical time to an answer: 3 seconds. Some calls wait 20 to 30 seconds in Workers AI's queue.
+
 ## Phases
 
-1. Layouts in **Ask**: number, bars, line, table and tickets, loaded on demand. Checked against a set of questions, with
-   small models and large ones. If it isn't clearly better than today's answers, we stop here.
+1. Layouts in **Ask**: number, bars, line, table and tickets, loaded on demand
+   ([#160](https://github.com/ChibaLLC/tenzi/pull/160)). A fixed set of questions to check models against comes with
+   phase 2.
 2. **AI** in the sidebar, with Tenzi's own tools: reading first, then changes that ask.
 3. The module as `packages/answers`, used by Tenzi. Pinning, boards, filters that everything on a board follows.
 4. Published for others, with its own docs. Changing a board by asking, the MCP tool, and other MCP servers.
