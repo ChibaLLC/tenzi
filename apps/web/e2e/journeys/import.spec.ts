@@ -126,3 +126,50 @@ test('only admins can import, and what is sent is checked', async () => {
     (await post('admin', 'people', { source: 'CSV', people: Array.from({ length: 21 }, () => person) })).status(),
   ).toBe(400)
 })
+
+test('a file that can’t be read says why', async () => {
+  await page.goto('/settings/import')
+  await page
+    .locator('input[type=file]')
+    .setInputFiles([csv('tickets.csv', ['id,created_at', '1,2024-01-02T10:00:00Z'])])
+  await expect(page.getByText('tickets.csv has no column title')).toBeVisible()
+  // It stays until other files are chosen.
+  await page.waitForTimeout(500)
+  await expect(page.getByText('tickets.csv has no column title')).toBeVisible()
+})
+
+test('another file under the same name is refused, not mixed in', async () => {
+  const post = (path: string, data: unknown) =>
+    roles.admin.request.post(`/api/settings/import/${path}`, { headers: { origin }, data })
+  const ticket = {
+    key: '1',
+    title: 'Other',
+    body: '',
+    status: 'Open',
+    urgency: 'Default',
+    requester: null,
+    assignee: null,
+    labels: [],
+  }
+  // Ticket 1 of the first file was made on 2024-01-02.
+  const refused = await post('tickets', {
+    source: 'CSV',
+    tickets: [{ ...ticket, createdAt: Date.UTC(2025, 0, 1), updatedAt: null }],
+  })
+  expect(refused.status()).toBe(400)
+  expect((await refused.json()).message).toContain('Give this import another name')
+})
+
+test('an import sent without the page is still in the audit log', async () => {
+  const source = `API ${stamp}`
+  const response = await roles.admin.request.post('/api/settings/import/people', {
+    headers: { origin },
+    data: {
+      source,
+      people: [{ key: '1', name: 'Api Person', email: mail('api'), team: false, company: null, createdAt: null }],
+    },
+  })
+  expect(response.ok()).toBe(true)
+  const log = await get('admin', '/api/settings/audit?action=workspace.import_started')
+  expect(log.items.map((e: { target: { id: string } | null }) => e.target?.id)).toContain(source)
+})

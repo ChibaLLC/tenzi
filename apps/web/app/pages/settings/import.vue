@@ -6,7 +6,7 @@ import type { ImportData } from '~/utils/import/read'
 definePageMeta({ middleware: ['auth', 'admin'] })
 useSeoMeta({ title: 'Import data' })
 
-const { running, kind, done, added, error, run, stop } = useDataImport()
+const { running, kind, done, added, error, skipped, run, stop } = useDataImport()
 const KINDS: Record<ImportKind, string> = {
   people: 'People',
   tickets: 'Tickets',
@@ -35,10 +35,11 @@ const finished = ref(false)
 
 watch(chosen, async (files) => {
   data.value = null
-  problem.value = ''
   started.value = false
   finished.value = false
+  // Emptied after a file couldn't be read: that message stays until other files are chosen.
   if (!files?.length) return
+  problem.value = ''
   reading.value = true
   try {
     const { readImport } = await import('~/utils/import/read')
@@ -75,6 +76,7 @@ async function start() {
   await check()
 }
 function reset() {
+  problem.value = ''
   chosen.value = null
   data.value = null
   started.value = false
@@ -159,6 +161,16 @@ const touch = 'max-sm:min-h-11'
         title="The import stopped"
         :description="`${error} Nothing is lost: it goes on where it stopped.`"
       />
+      <section v-if="skipped.length" class="space-y-2" aria-labelledby="skipped">
+        <h2 id="skipped" class="text-sm font-semibold text-highlighted">Attachments left out</h2>
+        <ul
+          class="max-h-48 list-disc space-y-1 overflow-y-auto ps-5 text-sm text-muted"
+          tabindex="0"
+          aria-labelledby="skipped"
+        >
+          <li v-for="(text, i) in skipped" :key="i" class="break-words">{{ text }}</li>
+        </ul>
+      </section>
       <p v-if="finished" class="text-sm text-highlighted" role="status">
         Imported {{ number(added.tickets) }} new {{ added.tickets === 1 ? 'ticket' : 'tickets' }} and
         {{ number(added.people) }} new {{ added.people === 1 ? 'person' : 'people' }}.

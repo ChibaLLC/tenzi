@@ -95,7 +95,7 @@ export function timeOf(value: string): number | null {
   if (!match) return null
   const zone = !match[3] || /^(z|utc)$/i.test(match[3]) ? 'Z' : match[3].replace(/^(...)(\d\d)$/, '$1:$2')
   const time = Date.parse(`${match[1]}T${match[2] ?? '00:00'}${zone}`)
-  return time >= 0 ? time : null
+  return time >= 0 && time <= IMPORT_LIMITS.latest ? time : null
 }
 
 const STATUSES: Record<string, TicketStatus> = {
@@ -127,18 +127,46 @@ const word = (value: string) =>
     .toLowerCase()
     .replace(/[\s-]+/g, '_')
 
+/**
+ * A text file's characters. UTF-8 (with or without a BOM) and UTF-16 with a BOM are read as they are. Anything else is
+ * what Excel's "CSV (Comma delimited)" writes on Windows, Windows-1252: read as that, and said, so accents can be
+ * checked before anything is imported.
+ */
+export async function textOf(file: Blob, name: string, reading: Pick<Reading, 'problem'>) {
+  const bytes = new Uint8Array(await file.arrayBuffer())
+  if (bytes[0] === 0xff && bytes[1] === 0xfe) return new TextDecoder('utf-16le').decode(bytes)
+  if (bytes[0] === 0xfe && bytes[1] === 0xff) return new TextDecoder('utf-16be').decode(bytes)
+  try {
+    return new TextDecoder('utf-8', { fatal: true }).decode(bytes)
+  } catch {
+    reading.problem(`${name} isn’t UTF-8: it’s read as Windows-1252. Check the accents, or save it as CSV UTF-8`)
+    return new TextDecoder('windows-1252').decode(bytes)
+  }
+}
+
 // --- choosing the format -------------------------------------------------------------------------------------------------
 
 export async function readImport(files: File[]): Promise<ImportData> {
   const entries = new Map<string, ZipEntry>()
+  // A name in two of the chosen files: Zendesk's exports may repeat one, so both are kept; elsewhere it's a mistake.
+  const twice = new Set<string>()
+  const add = (from: File, entry: ZipEntry) => {
+    if (!entries.has(entry.name)) return void entries.set(entry.name, entry)
+    twice.add(entry.name)
+    entries.set(`${from.name}/${entry.name}`, { ...entry, name: `${from.name}/${entry.name}` })
+  }
   for (const file of files) {
-    if (await isZip(file)) for (const [name, entry] of await readZip(file)) entries.set(name, entry)
-    else entries.set(file.name, { name: file.name, size: file.size, read: async () => file })
+    if (await isZip(file)) for (const entry of (await readZip(file)).values()) add(file, entry)
+    else add(file, { name: file.name, size: file.size, read: async () => file })
   }
   const names = [...entries.keys()]
+  const zendesk = !names.some((n) => csvKind(n)) && names.some((n) => /\.(json|ndjson|jsonl)$/i.test(n))
+  if (twice.size && !zendesk) {
+    throw new Error(`${[...twice].join(', ')} ${twice.size === 1 ? 'is' : 'are'} in more than one of the files`)
+  }
   if (entries.has('manifest.json') && names.some((n) => n.startsWith('tables/'))) return readTenzi(entries)
   if (names.some((n) => csvKind(n))) return readCsvFiles(entries)
-  if (names.some((n) => /\.(json|ndjson|jsonl)$/i.test(n))) return readZendesk(entries)
+  if (zendesk) return readZendesk(entries)
   if (names.some((n) => /\.csv$/i.test(n))) {
     throw new Error('Name the CSV files people.csv, tickets.csv, comments.csv and attachments.csv')
   }
@@ -164,15 +192,17 @@ function csvKind(path: string) {
 async function readCsvFiles(entries: Map<string, ZipEntry>) {
   const reading = new Reading()
   const tables: Partial<Record<CsvKind, CsvRow[]>> = {}
+  const columnsOf: Partial<Record<CsvKind, string[]>> = {}
   let folder = ''
   for (const [path, entry] of entries) {
     const kind = csvKind(path)
     if (!kind || tables[kind]) continue
     folder = path.slice(0, path.length - baseName(path).length)
-    const { columns, rows } = parseCsv(await (await entry.read()).text())
+    const { columns, rows } = parseCsv(await textOf(await entry.read(), `${kind}.csv`, reading))
     const missing = NEEDED[kind].filter((c) => !columns.includes(c))
     if (missing.length) throw new Error(`${kind}.csv has no column ${missing.join(', ')}`)
     tables[kind] = rows
+    columnsOf[kind] = columns
   }
   type Get = (column: string) => string
   const each = (kind: CsvKind, add: (get: Get, where: string) => void) => {
@@ -202,17 +232,21 @@ async function readCsvFiles(entries: Map<string, ZipEntry>) {
       if (!get('email')) reading.problem(`${where}: no email address or ID`)
       return
     }
+    if (key.length > IMPORT_LIMITS.key) return reading.problem(`${where}: the ID is too long`)
     if (get('id')) byId.set(get('id'), key)
     if (reading.people.has(key)) return reading.problem(`${where}: ${email ?? get('id')} is there twice`)
     reading.people.set(key, {
       key,
       email,
-      name: get('name') || email?.split('@')[0] || get('id'),
+      name: (get('name') || email?.split('@')[0] || get('id')).slice(0, 200),
       team: ['team', 'agent', 'admin', 'staff', 'member'].includes(word(get('role'))),
+      suspended: false,
       company: get('company').slice(0, 200) || null,
       createdAt: timeOf(get('created_at')),
     })
   })
+  /** People only named in the other files: on the team once they're seen working there (an assignee, a note). */
+  const named = new Set<string>()
   const person = (value: string, where: string, team = false) => {
     if (!value) return null
     const known = byId.get(value)
@@ -222,9 +256,12 @@ async function readCsvFiles(entries: Map<string, ZipEntry>) {
       reading.problem(`${where}: ${value} isn’t in people.csv`)
       return null
     }
-    if (!reading.people.has(email)) {
-      reading.people.set(email, { key: email, email, name: email.split('@')[0]!, team, company: null, createdAt: null })
-    }
+    const found = reading.people.get(email)
+    if (!found) {
+      named.add(email)
+      const name = email.split('@')[0]!
+      reading.people.set(email, { key: email, email, name, team, suspended: false, company: null, createdAt: null })
+    } else if (team && named.has(email)) found.team = true
     return email
   }
 
@@ -250,10 +287,19 @@ async function readCsvFiles(entries: Map<string, ZipEntry>) {
       updatedAt: timeOf(get('updated_at')),
     })
   })
+  // Without the column nobody said which comments the customer may read: they all stay with the team.
+  const noColumn = !!tables.comments?.length && !columnsOf.comments?.includes('internal')
+  if (noColumn) {
+    reading.problem(
+      `comments.csv has no column internal: all ${tables.comments!.length.toLocaleString('en')} comments become internal notes`,
+    )
+  }
   each('comments', (get, where) => {
     const found = basics(get, where, reading.comments)
     if (!found) return
-    const internal = ['true', 'yes', 'y', '1', 'internal'].includes(word(get('internal')))
+    // Only a note marked as one says its author worked there.
+    const marked = ['true', 'yes', 'y', '1', 'internal'].includes(word(get('internal')))
+    const internal = noColumn || marked
     // When in doubt, keep it from the customer.
     const unclear = !internal && !['', 'false', 'no', 'n', '0', 'public'].includes(word(get('internal')))
     if (unclear) reading.problem(`${where}: internal ${get('internal')} becomes yes`)
@@ -261,11 +307,22 @@ async function readCsvFiles(entries: Map<string, ZipEntry>) {
       ...found,
       ticket: get('ticket'),
       parent: null,
-      author: person(get('author'), where, internal),
+      author: person(get('author'), where, marked),
       internal: internal || unclear,
       body: reading.text(get('body'), where),
     })
   })
+  const authors = new Set([...reading.comments.values()].flatMap((c) => (c.author ? [c.author] : [])))
+  for (const email of named) {
+    const p = reading.people.get(email)!
+    if (p.team || !authors.has(email)) continue
+    const theirs = [...reading.tickets.values()].some((t) => t.requester === email)
+    if (!theirs) {
+      reading.problem(
+        `${email} wrote replies but isn’t in people.csv: added as a customer. If they worked in support, add them to people.csv with the role team`,
+      )
+    }
+  }
   each('attachments', (get, where) => {
     const path = get('file')
       .replaceAll('\\', '/')
@@ -384,6 +441,7 @@ async function readZendesk(entries: Map<string, ZipEntry>) {
   const companies = new Map<string, string>()
   const companyOf = new Map<string, string>()
   let withoutComments = 0
+  const unseen = new Map<string, { requester: string; createdAt: number }>()
   for (const entry of entries.values()) {
     if (!/\.(json|ndjson|jsonl)$/i.test(entry.name)) continue
     for await (const { kind, row } of zendeskObjects(entry)) {
@@ -398,13 +456,31 @@ async function readZendesk(entries: Map<string, ZipEntry>) {
           email,
           name: oneLine(str(row.name)).slice(0, 200) || email?.split('@')[0] || `Zendesk ${key}`,
           team: row.role === 'agent' || row.role === 'admin',
+          suspended: row.suspended === true,
           company: null,
           createdAt: time(row.created_at),
         })
-      } else if (row.status !== 'deleted' && addZendeskTicket(reading, key, row)) withoutComments++
+      } else if (row.status !== 'deleted' && addZendeskTicket(reading, key, row, unseen)) withoutComments++
     }
   }
-  for (const [person, company] of companyOf) reading.people.get(person)!.company = companies.get(company) || null
+  for (const [person, company] of companyOf) {
+    const found = reading.people.get(person)
+    if (found) found.company = companies.get(company) || null
+  }
+  // Tickets the requester never saw there: who asked is kept in a note for the team.
+  for (const [ticket, { requester, createdAt }] of unseen) {
+    const p = reading.people.get(requester)
+    const who = p ? [p.name, p.email && `(${p.email})`].filter(Boolean).join(' ') : `Zendesk user ${requester}`
+    reading.comments.set(`${ticket} requester`, {
+      key: `${ticket} requester`,
+      ticket,
+      parent: null,
+      author: null,
+      internal: true,
+      body: `In Zendesk this ticket’s requester was ${who}, who never saw it there. It isn’t shown to them here.`,
+      createdAt,
+    })
+  }
   if (reading.tickets.size && !reading.people.size) {
     throw new Error('Choose Zendesk’s export of users together with the one of tickets')
   }
@@ -414,8 +490,16 @@ async function readZendesk(entries: Map<string, ZipEntry>) {
   return reading.done('zendesk')
 }
 
-/** Answers whether the comments were left out of the export. */
-function addZendeskTicket(reading: Reading, key: string, row: Json) {
+/**
+ * Answers whether the comments were left out of the export. A ticket without a public comment was never shown to its
+ * requester in Zendesk, so here it has none either (`unseen` keeps who it was).
+ */
+function addZendeskTicket(
+  reading: Reading,
+  key: string,
+  row: Json,
+  unseen: Map<string, { requester: string; createdAt: number }>,
+) {
   const where = `Ticket ${key}`
   const createdAt = time(row.created_at)
   if (createdAt === null) {
@@ -424,8 +508,14 @@ function addZendeskTicket(reading: Reading, key: string, row: Json) {
   }
   const comments = Array.isArray(row.comments) ? row.comments.filter(isObject) : null
   const sorted = (comments ?? []).sort((a, b) => (time(a.created_at) ?? 0) - (time(b.created_at) ?? 0))
-  // The first comment is the description. When it's an internal note, the customer must not see it.
-  const hidden = sorted.length ? sorted[0]!.public !== true : row.is_public === false
+  // The first comment is the description. When it's an internal note, the customer must not see it. Without the
+  // comments, the description is public only when the requester wrote it and the ticket was public.
+  const hidden = sorted.length
+    ? sorted[0]!.public !== true
+    : row.is_public !== true || !str(row.submitter_id) || str(row.submitter_id) !== str(row.requester_id)
+  const seen = comments ? sorted.some((c) => c.public === true) : row.is_public === true
+  const requester = str(row.requester_id) || null
+  if (!seen && requester) unseen.set(key, { requester, createdAt })
   const replies = hidden ? sorted : sorted.slice(1)
   if (hidden && !sorted.length && str(row.description)) {
     const note = { id: `${key} description`, author_id: row.submitter_id, body: row.description }
@@ -439,7 +529,7 @@ function addZendeskTicket(reading: Reading, key: string, row: Json) {
     body,
     status: STATUSES[word(str(row.status))] ?? 'Open',
     urgency: row.priority === 'urgent' ? 'Emergency' : (URGENCIES[word(str(row.priority))] ?? 'Default'),
-    requester: str(row.requester_id) || null,
+    requester: seen ? requester : null,
     assignee: str(row.assignee_id) || null,
     labels: [],
     createdAt,
@@ -507,9 +597,10 @@ async function readTenzi(entries: Map<string, ZipEntry>) {
     reading.people.set(key, {
       key,
       email: emailOf(str(row.email) || contacts.get(key)),
-      name: str(row.display_name) || str(row.name) || 'Guest',
+      name: (str(row.display_name) || str(row.name) || 'Guest').slice(0, 200),
       team: row.role !== 'external' && row.is_guest !== true,
-      company: companies.get(str(row.company_id)) || null,
+      suspended: !!row.suspended_at,
+      company: oneLine(companies.get(str(row.company_id)) ?? '').slice(0, 200) || null,
       createdAt: time(row.created_at),
     })
   })

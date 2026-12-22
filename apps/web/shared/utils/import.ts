@@ -8,6 +8,8 @@ export interface ImportPerson {
   email: string | null
   /** Worked for the team there. They never get access here (see server/utils/import.ts). */
   team: boolean
+  /** Suspended there: comes in suspended. */
+  suspended: boolean
   company: string | null
   createdAt: number | null
 }
@@ -59,5 +61,10 @@ export const IMPORT_LIMITS = {
   title: 140,
   body: 100_000,
   labels: 20,
-  key: 200,
+  /** Longer than any email address, which is how CSV files name people. */
+  key: 300,
+  /** Files asked about at once: which are here already. */
+  knownFiles: 200,
+  /** The latest date taken: the start of 2100. Anything later is a mistake in the file. */
+  latest: 4_102_444_800_000,
 } as const

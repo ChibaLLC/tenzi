@@ -1,8 +1,10 @@
-import { describe, expect, it } from 'vitest'
+import { describe, expect, it, vi } from 'vitest'
+import { ref } from 'vue'
 import { z } from 'zod'
 import { parseCsv } from '../app/utils/import/csv'
 import { jsonLines, readImport, timeOf } from '../app/utils/import/read'
 import { isZip, readZip } from '../app/utils/import/zip'
+import { IMPORT_LIMITS } from '../shared/utils/import'
 import { centralDirectory, concatBytes, entryBytes, type ZipRecord } from '../server/utils/export/zip'
 
 const bytes = (text: string) => new TextEncoder().encode(text)
@@ -252,7 +254,9 @@ describe('Zendesk', () => {
       ['102', true],
       ['103', false],
       ['201', true],
+      ['2 requester', true],
       ['4 description', true],
+      ['4 requester', true],
     ])
     expect(data!.problems).toEqual(['1 tickets come without their comments: Zendesk leaves them out above 1 MB'])
   })
@@ -365,5 +369,246 @@ describe('a Tenzi export', () => {
     )
     const newer = JSON.stringify({ format: 'ticketer-workspace-export', formatVersion: 2 })
     await expect(readImport([await zip({ ...EXPORT, 'manifest.json': newer })])).rejects.toThrow('newer Tenzi')
+  })
+})
+
+// --- what a file can't do (fixes from the review of #143) --------------------------------------------------------------
+
+const lines = (rows: object[]) => rows.map((r) => JSON.stringify(r)).join('\n')
+const zendeskUsers = [
+  { id: 10, name: 'Jane', email: 'jane@example.com', role: 'end-user' },
+  { id: 11, name: 'Ada', email: 'ada@example.com', role: 'agent' },
+]
+const zendesk = (tickets: object[], users: object[] = zendeskUsers) =>
+  readImport([file('t.json', lines(tickets)), file('u.json', lines(users))])
+
+describe('Zendesk tickets the requester never saw', () => {
+  const at = '2026-01-01T10:00:00Z'
+  it('have no requester here, and say who it was in a note', async () => {
+    const data = await zendesk([
+      {
+        id: 1,
+        subject: 'Suspected fraud by Jane',
+        status: 'open',
+        requester_id: 10,
+        created_at: at,
+        comments: [{ id: 5, author_id: 11, public: false, body: 'Check her orders', created_at: at }],
+      },
+      {
+        id: 2,
+        subject: 'Printer',
+        status: 'open',
+        requester_id: 10,
+        created_at: at,
+        comments: [
+          { id: 6, author_id: 11, public: false, body: 'Note', created_at: at },
+          { id: 7, author_id: 11, public: true, body: 'Hello Jane', created_at: '2026-01-01T11:00:00Z' },
+        ],
+      },
+      { id: 3, subject: 'Huge and private', is_public: false, status: 'open', requester_id: 10, created_at: at },
+    ])
+    expect(data.tickets.map((t) => [t.key, t.requester])).toEqual([
+      ['1', null],
+      ['2', '10'],
+      ['3', null],
+    ])
+    const note = data.comments.find((c) => c.key === '1 requester')!
+    expect(note).toMatchObject({ ticket: '1', internal: true })
+    expect(note.body).toContain('Jane (jane@example.com)')
+  })
+
+  it('without their comments keep the description from the customer unless the requester wrote it', async () => {
+    const big = { status: 'open', requester_id: 10, is_public: true, created_at: at }
+    const data = await zendesk([
+      { ...big, id: 1, subject: 'Agent first', description: 'INTERNAL FIRST NOTE', submitter_id: 11 },
+      { ...big, id: 2, subject: 'No submitter', description: 'UNKNOWN' },
+      { ...big, id: 3, subject: 'Customer first', description: 'My printer smokes', submitter_id: 10 },
+    ])
+    const shown = JSON.stringify([data.tickets, data.comments.filter((c) => !c.internal)])
+    expect(shown).not.toContain('INTERNAL')
+    expect(shown).not.toContain('UNKNOWN')
+    expect(data.tickets.find((t) => t.key === '3')!.body).toBe('My printer smokes')
+    expect(data.comments.filter((c) => c.internal).map((c) => c.body)).toEqual(['INTERNAL FIRST NOTE', 'UNKNOWN'])
+  })
+})
+
+describe('comments.csv without a column internal', () => {
+  it('makes every comment an internal note, and says so', async () => {
+    const data = await readImport([
+      file('tickets.csv', 'id,title,requester,created_at\n1,A,jane@example.com,2026-01-01'),
+      file(
+        'comments.csv',
+        'id,ticket,author,Internal note,public,body,created_at\n1,1,jane@example.com,yes,false,Secret,2026-01-02\n2,1,,,,Hi,2026-01-03',
+      ),
+    ])
+    expect(data.comments.map((c) => c.internal)).toEqual([true, true])
+    // Nobody marked a note, so writing one doesn't make anyone a teammate.
+    expect(data.people.map((p) => [p.email, p.team])).toEqual([['jane@example.com', false]])
+    expect(data.problems).toContain('comments.csv has no column internal: all 2 comments become internal notes')
+  })
+})
+
+describe('text that isn’t UTF-8', () => {
+  const bytesOf = (...parts: (string | number[])[]) =>
+    new Uint8Array(parts.flatMap((p) => (typeof p === 'string' ? [...bytes(p)] : p)))
+  it('is read as Excel writes it on Windows, and said', async () => {
+    const csv = bytesOf('id,title,created_at\n1,Caf', [0xe9], ',2026-01-01')
+    const data = await readImport([new File([csv], 'tickets.csv')])
+    expect(data.tickets[0]!.title).toBe('Café')
+    expect(data.problems[0]).toMatch(/^tickets\.csv isn’t UTF-8/)
+  })
+  it('is read as UTF-16 with its mark', async () => {
+    const text = 'id\ttitle\tcreated_at\n1\tZoë\t2026-01-01'
+    const utf16 = new Uint8Array([0xff, 0xfe, ...new Uint8Array(Uint16Array.from(text, (c) => c.charCodeAt(0)).buffer)])
+    const data = await readImport([new File([utf16], 'tickets.csv')])
+    expect(data.tickets[0]!.title).toBe('Zoë')
+    expect(data.problems).toEqual([])
+  })
+})
+
+describe('rows the server would refuse', () => {
+  it('are fitted or left out while reading', async () => {
+    const long = `${'a'.repeat(240)}@example.com`
+    const data = await readImport([
+      file('people.csv', `email,name\n${long},${'x'.repeat(300)}`),
+      file('tickets.csv', 'id,title,created_at\n1,A,9999-12-31\n2,B,2026-01-01'),
+    ])
+    expect(data.people[0]!.name).toHaveLength(200)
+    expect(data.people[0]!.key).toBe(long)
+    expect(data.tickets.map((t) => t.key)).toEqual(['2'])
+    expect(data.problems).toEqual(['tickets.csv, line 2: write the date as 2026-01-31T09:30:00Z'])
+  })
+})
+
+describe('people suspended in the old system', () => {
+  it('stay suspended', async () => {
+    const zd = await zendesk(
+      [],
+      [...zendeskUsers, { id: 12, name: 'Spammer', email: 'spam@example.com', suspended: true }],
+    )
+    expect(zd.people.map((p) => [p.key, p.suspended])).toEqual([
+      ['10', false],
+      ['11', false],
+      ['12', true],
+    ])
+    const rows = (...list: object[]) => list.map((r) => JSON.stringify(r)).join('\n')
+    const tenzi = await readImport([
+      await zip({
+        'manifest.json': JSON.stringify({ format: 'ticketer-workspace-export', formatVersion: 1 }),
+        'tables/users.ndjson': rows(
+          { id: 'u1', email: 'jane@example.com', role: 'external', suspended_at: '2026-01-01T00:00:00.000Z' },
+          { id: 'u2', email: 'max@example.com', role: 'external', suspended_at: null },
+        ),
+        'tables/tickets.ndjson': '',
+      }),
+    ])
+    expect(tenzi.people.map((p) => [p.key, p.suspended])).toEqual([
+      ['u1', true],
+      ['u2', false],
+    ])
+  })
+})
+
+describe('people only named in comments.csv and tickets.csv', () => {
+  it('are on the team once seen working there, and named when they might be', async () => {
+    const data = await readImport([
+      file(
+        'tickets.csv',
+        'id,title,requester,assignee,created_at\n1,A,jane@example.com,,2026-01-01\n2,B,ada@example.com,,2026-01-01\n3,C,max@example.com,ada@example.com,2026-01-01',
+      ),
+      file(
+        'comments.csv',
+        'id,ticket,author,internal,body,created_at\n1,1,bob@example.com,no,Hi,2026-01-02\n2,1,jane@example.com,no,Thanks,2026-01-03',
+      ),
+    ])
+    expect(data.people.map((p) => [p.email, p.team])).toEqual([
+      ['jane@example.com', false],
+      ['ada@example.com', true],
+      ['max@example.com', false],
+      ['bob@example.com', false],
+    ])
+    expect(data.problems).toEqual([
+      'bob@example.com wrote replies but isn’t in people.csv: added as a customer. If they worked in support, add them to people.csv with the role team',
+    ])
+  })
+})
+
+describe('the same name in two of the chosen files', () => {
+  it('is refused for CSV files, and kept for Zendesk’s exports', async () => {
+    const csv = 'id,title,created_at\n1,A,2026-01-01'
+    await expect(
+      readImport([await zip({ 'tickets.csv': csv }, 'a.zip'), await zip({ 'tickets.csv': csv }, 'b.zip')]),
+    ).rejects.toThrow('tickets.csv is in more than one of the files')
+    const at = '2026-01-01T10:00:00Z'
+    const one = (id: number) =>
+      lines([{ id, subject: `T${id}`, status: 'open', requester_id: 10, created_at: at, comments: [] }])
+    const data = await readImport([
+      await zip({ 'export.json': one(1) }, 'a.zip'),
+      await zip({ 'export.json': one(2) }, 'b.zip'),
+      file('u.json', lines(zendeskUsers)),
+    ])
+    expect(data.tickets.map((t) => t.key)).toEqual(['1', '2'])
+  })
+})
+
+describe('sending the files', () => {
+  /** The page's composable against a fake server: `refuse` answers with these statuses for these files. */
+  async function send(refuse: Record<string, number>, known: string[] = []) {
+    const sent: string[] = []
+    const fake = vi.fn(async (path: string, options: { body: Record<string, unknown> | FormData }) => {
+      if (path.endsWith('/known')) {
+        const keys = (options.body as { keys: string[] }).keys
+        return { keys: keys.filter((k) => known.includes(k)) }
+      }
+      if (path.endsWith('/file')) {
+        const name = ((options.body as FormData).get('files') as File).name
+        if (refuse[name])
+          throw Object.assign(new Error('refused'), { statusCode: refuse[name], data: { message: 'Too large' } })
+        sent.push(name)
+        return { created: true }
+      }
+      return path.endsWith('/people') ? { ids: {}, created: 0 } : { created: 0 }
+    })
+    vi.stubGlobal('ref', ref)
+    vi.stubGlobal('$fetch', fake)
+    vi.stubGlobal('IMPORT_LIMITS', IMPORT_LIMITS)
+    vi.stubGlobal('errorMessage', (e: { data?: { message?: string } }) => e.data?.message ?? 'Failed')
+    const { useDataImport } = await import('../app/composables/dataImport')
+    const importer = useDataImport()
+    const files = ['a.txt', 'b.txt', 'c.txt'].map((name) => ({
+      key: `t 1 ${name}`,
+      ticket: '1',
+      comment: null,
+      uploader: null,
+      name,
+      type: 'text/plain',
+      size: 1,
+      createdAt: null,
+      read: async () => new Blob(['x']),
+    }))
+    const ok = await importer.run('CSV', {
+      format: 'csv',
+      people: [],
+      tickets: [],
+      comments: [],
+      files,
+      problems: [],
+      problemCount: 0,
+    })
+    vi.unstubAllGlobals()
+    return { ok, sent, skipped: importer.skipped.value, error: importer.error.value, calls: fake.mock.calls.length }
+  }
+
+  it('leaves out the ones the server won’t take, and goes on', async () => {
+    const result = await send({ 'b.txt': 413 })
+    expect(result).toMatchObject({ ok: true, sent: ['a.txt', 'c.txt'], skipped: ['b.txt: Too large'] })
+  })
+  it('stops when the server can’t go on, such as a full plan', async () => {
+    const result = await send({ 'b.txt': 402 })
+    expect(result).toMatchObject({ ok: false, sent: ['a.txt'], error: 'Too large' })
+  })
+  it('doesn’t send again the ones that are here', async () => {
+    const result = await send({}, ['t 1 a.txt', 't 1 c.txt'])
+    expect(result).toMatchObject({ ok: true, sent: ['b.txt'] })
   })
 })

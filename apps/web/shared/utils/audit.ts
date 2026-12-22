@@ -128,7 +128,8 @@ export const AUDIT_ACTIONS = {
   'workspace.import_started': {
     area: 'settings',
     label: 'Started importing data',
-    fields: ['format', 'people', 'tickets', 'comments', 'files'],
+    // `via: api`: recorded by the server because rows came in without the page saying it started.
+    fields: ['format', 'people', 'tickets', 'comments', 'files', 'via'],
   },
   'workspace.import_finished': {
     area: 'settings',

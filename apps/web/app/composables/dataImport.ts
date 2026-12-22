@@ -12,6 +12,8 @@ export function useDataImport() {
   const done = ref(none())
   const added = ref(none())
   const error = ref('')
+  /** Files the server couldn't take (too large for it, or refused), with why. The import goes on without them. */
+  const skipped = ref<string[]>([])
   let stopping = false
 
   /** Tries again when the connection or the server hiccups, for about a minute. */
@@ -42,6 +44,7 @@ export function useDataImport() {
     error.value = ''
     done.value = none()
     added.value = none()
+    skipped.value = []
     const step = (name: 'started' | 'finished', counts: ImportCounts) =>
       send('', { source, format: data.format, step: name, counts })
     try {
@@ -62,7 +65,15 @@ export function useDataImport() {
         const comments = batch.map((c) => ({ ...c, author: account(c.author) }))
         return (await send<{ created: number }>('/comments', { source, comments })).created
       })
+      // Files sent before (going on with an import) aren't read or sent again.
+      const here = new Set<string>()
+      for (const batch of batchesOf(data.files, IMPORT_LIMITS.knownFiles)) {
+        if (stopping) break
+        const answer = await send<{ keys: string[] }>('/known', { source, keys: batch.map((f) => f.key) })
+        for (const key of answer.keys) here.add(key)
+      }
       await each('files', batchesOf(data.files, 1), async ([file]) => {
+        if (here.has(file!.key)) return 0
         const form = new FormData()
         const fields = {
           source,
@@ -74,7 +85,15 @@ export function useDataImport() {
         }
         for (const [name, value] of Object.entries(fields)) if (value !== null) form.set(name, String(value))
         form.set('files', new File([await file!.read()], file!.name, { type: file!.type }))
-        return (await send<{ created: boolean }>('/file', form)).created ? 1 : 0
+        try {
+          return (await send<{ created: boolean }>('/file', form)).created ? 1 : 0
+        } catch (e) {
+          // One file the server won't take (too large for a proxy, a type it refuses) doesn't hold up the rest.
+          const status = (e as { statusCode?: number }).statusCode ?? 0
+          if (stopping || (status !== 400 && status !== 413 && status !== 415)) throw e
+          skipped.value.push(`${file!.name}: ${errorMessage(e, 'the server didn’t take it')}`)
+          return 0
+        }
       })
       if (!stopping) await step('finished', added.value)
       return !stopping
@@ -86,7 +105,7 @@ export function useDataImport() {
     }
   }
 
-  return { running, kind, done, added, error, run, stop: () => void (stopping = true) }
+  return { running, kind, done, added, error, skipped, run, stop: () => void (stopping = true) }
 }
 
 export const countsOf = (data: ImportData): ImportCounts => ({
