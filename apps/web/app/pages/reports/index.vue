@@ -87,7 +87,7 @@ const day = (d: string) => formatCalendarDay(d, { day: 'numeric', month: 'long' 
             description="The oldest ones in these days are left out. Choose a shorter period to count them all."
           />
 
-          <dl class="panel grid grid-cols-2 gap-px bg-(--ui-border) lg:grid-cols-4">
+          <dl class="panel grid grid-cols-2 gap-px bg-(--ui-border)! lg:grid-cols-4">
             <ReportStat label="Tickets opened" :value="report.opened.now" :before="report.opened.before" unit="count" />
             <ReportStat
               label="Typical first reply"
@@ -131,7 +131,7 @@ const day = (d: string) => formatCalendarDay(d, { day: 'numeric', month: 'long' 
             class="space-y-3"
           >
             <h2 id="chats-heading" class="title-group">Support chats</h2>
-            <dl class="panel grid grid-cols-2 gap-px bg-(--ui-border)">
+            <dl class="panel grid grid-cols-2 gap-px bg-(--ui-border)!">
               <ReportStat
                 label="Chats started"
                 :value="report.chats.started.now"
