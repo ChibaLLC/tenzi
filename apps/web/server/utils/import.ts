@@ -303,14 +303,23 @@ export async function importTickets(
   await database.batch([
     inserts[0]!,
     ...inserts.slice(1),
-    database.run(sql`insert into ${schema.ticketLabels} (ticket_id, label_id)
-      select t.id, json_extract(j.value, '$.l') from json_each(${JSON.stringify(links)}) j
+    // Built with the query builder: D1's batch can't take a raw `run`.
+    database
+      .insert(schema.ticketLabels)
+      .select(
+        sql`select t.id, json_extract(j.value, '$.l') from json_each(${JSON.stringify(links)}) j
       join ${t} t on t.import_key = json_extract(j.value, '$.k') and t.id > ${above}
-      where true on conflict do nothing`),
-    database.run(sql`insert into ${schema.ticketWatchers} (ticket_id, user_id)
-      select t.id, t.creator_id from ${t} t
+      where true`,
+      )
+      .onConflictDoNothing(),
+    database
+      .insert(schema.ticketWatchers)
+      .select(
+        sql`select t.id, t.creator_id, unixepoch() * 1000 from ${t} t
       where t.import_key in (select value from json_each(${JSON.stringify(followed)})) and t.id > ${above}
-      and t.creator_id is not null on conflict do nothing`),
+      and t.creator_id is not null`,
+      )
+      .onConflictDoNothing(),
   ])
   const [added] = await database
     .select({ n: count() })

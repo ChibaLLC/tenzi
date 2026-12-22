@@ -4,6 +4,7 @@ import { fileURLToPath } from 'node:url'
 import { createClient } from '@libsql/client'
 import { eq, sql } from 'drizzle-orm'
 import { drizzle } from 'drizzle-orm/libsql'
+import { SQLiteRaw } from 'drizzle-orm/sqlite-core/query-builders/raw'
 import { describe, expect, it } from 'vitest'
 import * as tables from '../server/db/schema.ts'
 import {
@@ -117,6 +118,22 @@ describe('tickets', () => {
       .from(tables.ticketLabels)
       .innerJoin(tables.labels, eq(tables.labels.id, tables.ticketLabels.labelId))
     expect(labels).toEqual([{ name: 'Billing' }])
+  })
+
+  it('are written with statements Cloudflare D1 can batch: libsql also takes a raw `run`, D1 fails on it', async () => {
+    const db = await database()
+    let raw = -1
+    const spy = new Proxy(db, {
+      get: (target, name) =>
+        name === 'batch'
+          ? (queries: Parameters<ImportDatabase['batch']>[0]) => {
+              raw = queries.filter((q: unknown) => q instanceof SQLiteRaw).length
+              return target.batch(queries)
+            }
+          : Reflect.get(target, name, target),
+    })
+    expect(await importTickets(spy, { source: 'CSV', tickets: [ticket('1', day(1))] })).toEqual({ created: 1 })
+    expect(raw).toBe(0)
   })
 
   it('leave labels and followers of tickets imported before alone', async () => {
