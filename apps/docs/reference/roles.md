@@ -78,6 +78,15 @@ articles, whoever they act for.
 | Read reports                                 | Yes   | Yes    | Yes    | No       | No    |
 | Sum them up and ask questions, with AI on    | Yes   | Yes    | Yes    | No       | No    |
 
+## Assistant
+
+With **Assistant** on in [AI](/admin/ai). It looks things up with the role of the person asking.
+
+| Action                                                        | Admin | Member | Viewer | External | Guest |
+| ------------------------------------------------------------- | ----- | ------ | ------ | -------- | ----- |
+| Ask it to find things and answer questions                    | Yes   | Yes    | Yes    | No       | No    |
+| Have it prepare a reply, note, change, task or article        | Yes   | Yes    | No     | No       | No    |
+
 ## Projects and tasks
 
 | Action                                            | Admin | Member | Viewer | External | Guest |

@@ -1,7 +1,7 @@
 # Read reports
 
 This page shows you how to see how support is going: how many tickets come in, how fast people hear back, and what
-they ask about. It also covers asking questions in your own words.
+they ask about.
 
 **Before you begin**
 
@@ -38,36 +38,20 @@ the ones about the same thing, up to four topics. Select a topic to see its tick
 
 ## Ask a question
 
-1. Select **Ask** at the top of **Reports**.
-2. Type a question, such as "How fast did we reply last week, compared with the week before?", and press **Enter**.
-3. Read the answer: a sentence, and what was counted under it. **Look at some of them** lists tickets or chats behind
-   the numbers.
-
-You can ask how many, how fast, by whom, when and about what: tickets and support chats by day, urgency, status, label,
-assignee, company or words in the title. A follow-up such as "and only for Billing?" works too.
-
-An answer looks the way that suits it: one number, bars, a line, a table or a list of tickets. For more at once, ask for
-an overview: "Give me an overview of this month" answers with up to six of them. More than 92 days by day are shown by
-week.
-
-AI only works out what to count and how to show it. The counting and the sentence above it are Tenzi's, so a number is
-never made up. AI can misread a question, so check that the title and the days above the numbers are what you meant.
-
-The conversation stays in this browser tab until you select **New chat**, reload the page or sign out. It isn't saved,
-and nobody else sees it.
+Select **Ask a question** at the top right to ask in your own words, such as "How fast did we reply last week, compared
+with the week before?". It opens the **AI** page: see [Ask the assistant](/use/assistant#ask-about-numbers).
 
 ## Limits
 
-| What                              | Limit                                                                  |
-| --------------------------------- | ---------------------------------------------------------------------- |
-| Days in one question              | 366                                                                    |
-| Tickets, and chats, in one report | The latest 20,000                                                      |
-| Questions a day                   | The **Requests a day, per person** in [AI](/admin/ai#limits-and-usage) |
+| What                              | Limit             |
+| --------------------------------- | ----------------- |
+| Tickets, and chats, in one report | The latest 20,000 |
 
 A deleted ticket is gone from reports too.
 
 ## What's next
 
+- [Ask the assistant](/use/assistant)
 - [Set up AI](/admin/ai)
 - [Set SLA timers](/admin/sla-timers)
 - [Ask from your own AI assistant](/integrate/mcp)

@@ -24,6 +24,8 @@ export interface DestinationAccess {
   admin: boolean
   /** Hosted service: the workspace has a plan (Settings > Plan). */
   managed?: boolean
+  /** An admin turned on the assistant, or questions about reports. */
+  assistant?: boolean
 }
 
 export function placesFor(a: DestinationAccess): Destination[] {
@@ -94,6 +96,17 @@ export function placesFor(a: DestinationAccess): Destination[] {
       to: '/articles',
       aliases: 'articles wiki docs notes guides help centre',
     },
+    ...(a.assistant
+      ? [
+          {
+            id: 'ai',
+            label: 'AI',
+            icon: 'i-lucide-sparkles',
+            to: '/ai',
+            aliases: 'assistant ask chat question',
+          },
+        ]
+      : []),
     {
       id: 'monitoring',
       label: 'Monitoring',
@@ -120,7 +133,7 @@ export function placesFor(a: DestinationAccess): Destination[] {
       label: 'Reports',
       icon: 'i-lucide-chart-column',
       to: '/reports',
-      aliases: 'analytics statistics numbers metrics insights reply times ask',
+      aliases: 'analytics statistics numbers metrics insights reply times',
     },
     {
       id: 'projects',
