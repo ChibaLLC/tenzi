@@ -9,6 +9,7 @@ import {
   uniqueIndex,
   type AnySQLiteColumn,
 } from 'drizzle-orm/sqlite-core'
+import type { SlaBusinessHours, SlaClock } from '../../shared/utils/sla'
 
 const createdAt = () =>
   integer('created_at', { mode: 'timestamp_ms' })
@@ -1936,4 +1937,30 @@ export const articles = sqliteTable(
       .default(sql`(unixepoch() * 1000)`),
   },
   (t) => [index('articles_parent_idx').on(t.parentId, t.position)],
+)
+
+// ---------------------------------------------------------------------------------------------------------------------
+// SLA timers (rfcs/0009-sla-timers.md)
+// ---------------------------------------------------------------------------------------------------------------------
+
+/** The clocks of a ticket (shared/utils/sla.ts). Tickets opened while SLA timers were off have none. */
+export const ticketSla = sqliteTable(
+  'ticket_sla',
+  {
+    ticketId: integer('ticket_id')
+      .primaryKey()
+      .references(() => tickets.id, { onDelete: 'cascade' }),
+    /** Urgency and status the clocks were last set for. */
+    urgency: text('urgency', { enum: ['Default', 'Urgent', 'Emergency'] }).notNull(),
+    status: text('status', { enum: ['Open', 'Pending', 'Resolved', 'Closed'] }).notNull(),
+    firstReply: text('first_reply', { mode: 'json' }).$type<SlaClock | null>(),
+    resolution: text('resolution', { mode: 'json' }).$type<SlaClock | null>(),
+    /** Business hours as they were when the ticket was opened: later changes to the settings don't move its timers. */
+    calendar: text('calendar', { mode: 'json' }).$type<SlaBusinessHours>().notNull(),
+    /** When the team should be told something next. Null: nothing to say. */
+    nextNoticeAt: integer('next_notice_at', { mode: 'timestamp_ms' }),
+    /** Goes up with every change, so two servers never overwrite each other or tell people twice. */
+    revision: integer('revision').notNull().default(1),
+  },
+  (t) => [index('ticket_sla_next_idx').on(t.nextNoticeAt)],
 )

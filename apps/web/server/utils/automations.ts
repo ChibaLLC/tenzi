@@ -28,6 +28,8 @@ export const AUTOMATION_FIELDS: Record<AutomationTrigger, Record<string, { label
     authorIsInternal: { label: 'Written by the team', kind: 'boolean' },
     authorId: { label: 'Author', kind: 'person' },
   },
+  'ticket.sla.warning': slaFields(),
+  'ticket.sla.missed': slaFields(),
   'task.created': taskFields(),
   'task.updated': taskFields(),
   'task.comment.created': { body: { label: 'Text', kind: 'text' }, authorId: { label: 'Author', kind: 'person' } },
@@ -42,6 +44,9 @@ function ticketFields() {
     assigneeId: { label: 'Assignee', kind: 'person' as const },
     labelIds: { label: 'Labels', kind: 'label' as const },
   }
+}
+function slaFields() {
+  return { timer: { label: 'Target', kind: 'enum' as const, options: SLA_TIMERS }, ...ticketFields() }
 }
 function taskFields() {
   return {

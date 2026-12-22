@@ -27,6 +27,8 @@ across retries), `webhook-timestamp` (Unix seconds) and `webhook-signature` (`v1
 `actor.type` is `user`, `app` (an integration or GitHub sync) or `system`. `changes` is set on `*.updated` events.
 Events: `ticket.created|updated|deleted`, `ticket.comment.created|updated|deleted` (`data.internal` marks notes;
 on `*.comment.deleted`, `data.kept` is true when the comment had replies and stays as an empty placeholder),
+`ticket.sla.warning|missed` (an SLA target is nearly or just missed: `data` is the ticket with `timer`, `first_reply` or
+`resolution`, and `dueAt`),
 `conversation.created|updated`, `conversation.message.created`, `project.updated|deleted`,
 `task.created|updated|deleted`, `task.comment.created|updated|deleted`, and `webhook.test`.
 

@@ -30,7 +30,9 @@ export default defineEventHandler(async (event) => {
       .from(schema.tasks)
       .innerJoin(schema.projects, eq(schema.tasks.projectId, schema.projects.id))
       .where(inList(schema.tasks.ticketId, rows.map((r) => r.id)))
+    const sla = await slaTimers(rows.map((r) => r.id))
     for (const item of items) {
+      item.sla = sla.get(item.id) ?? []
       item.tasks = linked.filter((l) => l.ticketId === item.id).map((l) => ({ ref: `${l.key}-${l.number}`, projectKey: l.key, number: l.number }))
     }
   }

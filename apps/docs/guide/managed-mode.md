@@ -301,11 +301,12 @@ The answer holds counts only: no names, emails or content.
 
 ### Run the scheduled jobs
 
-Tenzi has jobs that run every minute (webhook retries, uptime checks, workspace exports in progress) and every hour (due-date reminders and
+Tenzi has jobs that run every minute (webhook retries, uptime checks, workspace exports in progress, SLA warnings) and every hour (due-date reminders and
 tidying up). On Node, and on a Worker with cron triggers, they run by themselves. On **Workers for Platforms**, user
 Workers in a dispatch namespace have no cron triggers, so **the dispatch Worker or the control plane must call
 `POST /api/managed/cron` for every workspace every minute (`* * * * *`) and every hour (`0 * * * *`)**. Without these
-calls, monitors aren't checked, failed webhooks aren't retried and reminders aren't sent.
+calls, monitors aren't checked, failed webhooks aren't retried, nobody is warned about SLA targets and reminders aren't
+sent.
 
 Send a token whose `aud` is `cron`, with the `schedule` to run, and no body:
 

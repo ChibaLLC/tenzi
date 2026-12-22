@@ -18,6 +18,8 @@ the conditions you set hold, it does the actions you choose, such as assigning t
    | **A ticket is opened** | Every new ticket, from any source. |
    | **A ticket changes** | A change to a ticket's status, assignee, title, urgency or visibility. |
    | **A ticket gets a reply or internal note** | Every reply and internal note. |
+   | **A ticket is about to miss an SLA target** | A fifth of the target is left. See [Set SLA timers](/admin/sla-timers). |
+   | **A ticket missed an SLA target** | The target has passed. Check **Target** to tell a first reply from a resolution. |
    | **A task is created** | Every new task, including tasks from GitHub. |
    | **A task changes** | A change to a task, such as its column, assignee or priority. |
    | **A task gets a comment** | Every task comment. |

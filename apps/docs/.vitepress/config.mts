@@ -47,6 +47,7 @@ export default defineConfig({
           { text: 'Brand your site', link: '/admin/branding' },
           { text: 'Add chat to your website', link: '/admin/website-chat' },
           { text: 'Turn email into tickets', link: '/admin/email-tickets' },
+          { text: 'Set SLA timers', link: '/admin/sla-timers' },
           { text: 'Set up email', link: '/admin/email' },
           { text: 'Require two-factor sign-in', link: '/admin/two-factor' },
           { text: 'Set up single sign-on', link: '/admin/single-sign-on' },
