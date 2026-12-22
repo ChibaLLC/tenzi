@@ -63,6 +63,10 @@ const refreshSoon = useDebounceFn(() => refresh(), 200)
 onRealtime('ticket.created', refreshSoon)
 onRealtime('ticket.deleted', refreshSoon)
 onRealtime('ticket.updated', refreshSoon)
+onRealtime('ticket.sla', ({ ticketId, sla }) => {
+  const row = data.value.items.find((t) => t.id === ticketId)
+  if (row) row.sla = sla
+})
 onRealtimeResync(() => refresh())
 
 const views = [
@@ -364,8 +368,9 @@ const emptyText = computed(() => {
                   </template>
                 </span>
               </p>
-              <p class="flex items-center gap-x-1.5 text-xs text-muted tabular-nums md:hidden">
-                <span class="truncate">{{ row.original.creatorName ?? 'Unknown' }}</span><span aria-hidden="true">·</span><span class="shrink-0"><NuxtTime :datetime="row.original.updatedAt ?? row.original.createdAt" relative /></span>
+              <p class="flex flex-wrap items-center gap-x-1.5 text-xs text-muted tabular-nums" :class="{ 'md:hidden': !row.original.sla?.length }">
+                <span class="truncate md:hidden">{{ row.original.creatorName ?? 'Unknown' }}</span><span aria-hidden="true" class="md:hidden">·</span><span class="shrink-0 md:hidden"><NuxtTime :datetime="row.original.updatedAt ?? row.original.createdAt" relative /></span>
+                <TicketSla v-if="row.original.sla?.length" :timers="row.original.sla" />
               </p>
             </div>
           </template>

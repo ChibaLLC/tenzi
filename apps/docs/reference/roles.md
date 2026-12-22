@@ -45,6 +45,16 @@ A role change applies immediately, without the person signing out.
 People outside the team never receive internal notes, other people's user IDs, or tasks linked to a ticket, including
 which task a reply was posted from.
 
+## Knowledge base
+
+| Action                                   | Admin | Member | Viewer | External | Guest |
+| ---------------------------------------- | ----- | ------ | ------ | -------- | ----- |
+| Read published articles                  | Yes   | Yes    | Yes    | Yes      | Yes   |
+| Read drafts and unpublished articles     | Yes   | Yes    | Yes    | No       | No    |
+| Write, move, publish and delete articles | Yes   | Yes    | No     | No       | No    |
+
+People without any session can read published articles too.
+
 ## Support chats
 
 | Action                                  | Admin | Member | Viewer | External | Guest |
@@ -87,6 +97,7 @@ which task a reply was posted from.
 | Revoke anyone's access token                                                                                                                     | Yes                                             | No                                              | No             | No                        | No    |
 | See and export the **Audit log**                                                                                                                 | Yes                                             | No                                              | No             | No                        | No    |
 | Export and download all the workspace's data (**Settings** > **Export data**)                                                                    | Yes                                             | No                                              | No             | No                        | No    |
+| Import people, tickets and comments from other help desks (**Settings** > **Import data**)                                                       | Yes                                             | No                                              | No             | No                        | No    |
 | Add, install, turn off and uninstall apps                                                                                                        | Yes                                             | No                                              | No             | No                        | No    |
 | Add, change and turn off automations                                                                                                             | Yes                                             | No                                              | No             | No                        | No    |
 | Set up and turn on AI                                                                                                                            | Yes                                             | No                                              | No             | No                        | No    |

@@ -148,6 +148,7 @@ const mainLinks = computed<NavigationMenuItem[]>(() =>
         },
         { label: 'Tickets', icon: 'i-lucide-life-buoy', to: '/tickets', active: under('/tickets') },
         { label: 'My tasks', icon: 'i-lucide-circle-check-big', to: '/my-tasks', active: path.value === '/my-tasks' },
+        { label: 'Knowledge base', icon: 'i-lucide-book-open', to: '/articles', active: under('/articles') },
       ]
     : [
         { label: 'Home', icon: 'i-lucide-house', to: '/', active: path.value === '/' },

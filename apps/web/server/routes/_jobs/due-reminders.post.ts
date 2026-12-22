@@ -16,5 +16,10 @@ export default defineEventHandler(async (event) => {
   await prunePages()
   await prunePagingCodes()
   await pruneWorkspaceExports()
+  await pruneEmailMessages()
+  // Messages from Email Routing that couldn't be received when they came (utils/email-tickets/held.ts).
+  if (onCloudflare(event)) await retryHeldEmail(event).catch((error) =>
+    useLogger('email-tickets').error('kept messages not retried', error instanceof Error ? error.message : String(error)),
+  )
   return sendDueReminders(event)
 })

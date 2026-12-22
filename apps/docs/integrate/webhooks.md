@@ -58,6 +58,7 @@ webhook-signature: v1,K5oZfzN95Z9UVu1EsfQmfVNQhnkZ2pj9o9NDN/H/pI4=
 | `ticket.comment.created` | A reply or internal note is added to a ticket. `data.internal` says which. |
 | `ticket.comment.updated` | Its author edits a reply or internal note. `data` is the comment; `changes.body` has the old and new text. |
 | `ticket.comment.deleted` | A reply or internal note is deleted. `data` has its `id`, `ticketId`, `internal`, and `kept`: `true` when it had replies, so it stays as an empty "removed" placeholder and the replies stay. |
+| `ticket.sla.warning`, `ticket.sla.missed` | An [SLA target](/admin/sla-timers) is about to be missed, or was. `data` is the ticket, with `timer` (`first_reply` or `resolution`) and `dueAt`. |
 | `conversation.created` | A support chat starts. |
 | `conversation.updated` | A chat is assigned, closed or reopened. |
 | `conversation.message.created` | A message or internal note is sent in a chat. |

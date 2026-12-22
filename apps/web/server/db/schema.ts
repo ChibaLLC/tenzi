@@ -9,6 +9,7 @@ import {
   uniqueIndex,
   type AnySQLiteColumn,
 } from 'drizzle-orm/sqlite-core'
+import type { SlaBusinessHours, SlaClock } from '../../shared/utils/sla'
 
 const createdAt = () =>
   integer('created_at', { mode: 'timestamp_ms' })
@@ -59,6 +60,8 @@ export const users = sqliteTable('users', {
    * added. Null: off. Kept here so the session check and the Members page need no extra query.
    */
   twoFactorAt: integer('two_factor_at', { mode: 'timestamp_ms' }),
+  /** Set for imported rows (rfcs/0010-importer.md): the import's name and the row's ID there. */
+  importKey: text('import_key').unique(),
   createdAt: createdAt(),
 })
 
@@ -228,6 +231,8 @@ export const tickets = sqliteTable(
       .notNull()
       .default('private'),
     publishedAt: integer('published_at', { mode: 'timestamp_ms' }),
+    /** Set for imported rows (rfcs/0010-importer.md): the import's name and the row's ID there. */
+    importKey: text('import_key').unique(),
     createdAt: createdAt(),
     updatedAt: integer('updated_at', { mode: 'timestamp_ms' }),
     resolvedAt: integer('resolved_at', { mode: 'timestamp_ms' }),
@@ -267,6 +272,8 @@ export const comments = sqliteTable(
     body: text('body').notNull().default(''),
     /** Internal notes are only ever shown to internal people. */
     internal: integer('internal', { mode: 'boolean' }).notNull().default(false),
+    /** Set for imported rows (rfcs/0010-importer.md): the import's name and the row's ID there. */
+    importKey: text('import_key').unique(),
     createdAt: createdAt(),
     /** Last time the author changed the text; null when never edited. */
     editedAt: integer('edited_at', { mode: 'timestamp_ms' }),
@@ -398,6 +405,9 @@ export const attachments = sqliteTable(
       (): AnySQLiteColumn => conversationMessages.id,
       { onDelete: 'cascade' },
     ),
+    articleId: integer('article_id').references((): AnySQLiteColumn => articles.id, { onDelete: 'cascade' }),
+    /** Set for imported rows (rfcs/0010-importer.md): the import's name and the row's ID there. */
+    importKey: text('import_key').unique(),
     createdAt: createdAt(),
   },
   (t) => [
@@ -408,6 +418,7 @@ export const attachments = sqliteTable(
     index('attachments_task_idx').on(t.taskId),
     index('attachments_task_comment_idx').on(t.taskCommentId),
     index('attachments_conversation_message_idx').on(t.conversationMessageId),
+    index('attachments_article_idx').on(t.articleId),
   ],
 )
 
@@ -1850,4 +1861,114 @@ export const agentPrompts = sqliteTable(
     index('agent_prompts_notification_idx').on(t.notificationId),
     index('agent_prompts_page_idx').on(t.pageId),
   ],
+)
+
+// ---------------------------------------------------------------------------------------------------------------------
+// Email that turns into tickets (rfcs/0007-email-tickets.md)
+// ---------------------------------------------------------------------------------------------------------------------
+
+/** The address of a guest who wrote by email. For the team only; never in `users.email`, which is for signing in. */
+export const emailContacts = sqliteTable(
+  'email_contacts',
+  {
+    /** Lower case. */
+    address: text('address').primaryKey(),
+    userId: text('user_id')
+      .notNull()
+      .references(() => users.id, { onDelete: 'cascade' }),
+    createdAt: createdAt(),
+  },
+  (t) => [index('email_contacts_user_idx').on(t.userId)],
+)
+
+/** Every message received or sent for tickets: finds duplicates and threads, and shows admins what happened. */
+export const emailMessages = sqliteTable(
+  'email_messages',
+  {
+    id: integer('id').primaryKey({ autoIncrement: true }),
+    /** Unique per message, so one delivered twice is handled once. */
+    key: text('key').notNull().unique(),
+    direction: text('direction', { enum: ['in', 'out'] }).notNull(),
+    /** The Message-ID header, with its angle brackets. */
+    messageId: text('message_id'),
+    /** The person outside the team: the sender of a message received, the recipient of one sent. */
+    address: text('address').notNull(),
+    subject: text('subject').notNull().default(''),
+    /**
+     * in: receiving, ticket, reply, confirmation, automatic, loop, spam, blocked, limited, unreadable. out: sent,
+     * failed.
+     */
+    outcome: text('outcome').notNull(),
+    ticketId: integer('ticket_id').references(() => tickets.id, { onDelete: 'cascade' }),
+    commentId: integer('comment_id').references(() => comments.id, { onDelete: 'set null' }),
+    /** The sender's address is in doubt; shown to the team. */
+    unverified: integer('unverified', { mode: 'boolean' }).notNull().default(false),
+    /** Only for a forwarding confirmation: its text, which an admin needs to finish the setup. */
+    text: text('text'),
+    createdAt: createdAt(),
+  },
+  (t) => [
+    index('email_messages_ticket_idx').on(t.ticketId),
+    index('email_messages_message_idx').on(t.messageId),
+    index('email_messages_created_idx').on(t.createdAt),
+  ],
+)
+
+// ---------------------------------------------------------------------------------------------------------------------
+// Knowledge base (rfcs/0008-knowledge-base.md)
+// ---------------------------------------------------------------------------------------------------------------------
+
+/** Nested articles. The team works on `title` and `body`; people outside only ever get the `published*` copies. */
+export const articles = sqliteTable(
+  'articles',
+  {
+    id: integer('id').primaryKey({ autoIncrement: true }),
+    /** The article it is in. Deleting an article deletes those in it (server/utils/articles.ts). */
+    parentId: integer('parent_id').references((): AnySQLiteColumn => articles.id, { onDelete: 'cascade' }),
+    /** Order among articles with the same parent. */
+    position: integer('position').notNull().default(0),
+    title: text('title').notNull().default(''),
+    /** Markdown. */
+    body: text('body').notNull().default(''),
+    /** Goes up with every change of the title or text; saving names the one it started from. */
+    revision: integer('revision').notNull().default(1),
+    /** What the help centre shows. Null text: not published. */
+    publishedTitle: text('published_title'),
+    publishedBody: text('published_body'),
+    /** The last time it was published. */
+    publishedAt: integer('published_at', { mode: 'timestamp_ms' }),
+    creatorId: text('creator_id').references(() => users.id, { onDelete: 'set null' }),
+    updatedById: text('updated_by_id').references(() => users.id, { onDelete: 'set null' }),
+    createdAt: createdAt(),
+    updatedAt: integer('updated_at', { mode: 'timestamp_ms' })
+      .notNull()
+      .default(sql`(unixepoch() * 1000)`),
+  },
+  (t) => [index('articles_parent_idx').on(t.parentId, t.position)],
+)
+
+// ---------------------------------------------------------------------------------------------------------------------
+// SLA timers (rfcs/0009-sla-timers.md)
+// ---------------------------------------------------------------------------------------------------------------------
+
+/** The clocks of a ticket (shared/utils/sla.ts). Tickets opened while SLA timers were off have none. */
+export const ticketSla = sqliteTable(
+  'ticket_sla',
+  {
+    ticketId: integer('ticket_id')
+      .primaryKey()
+      .references(() => tickets.id, { onDelete: 'cascade' }),
+    /** Urgency and status the clocks were last set for. */
+    urgency: text('urgency', { enum: ['Default', 'Urgent', 'Emergency'] }).notNull(),
+    status: text('status', { enum: ['Open', 'Pending', 'Resolved', 'Closed'] }).notNull(),
+    firstReply: text('first_reply', { mode: 'json' }).$type<SlaClock | null>(),
+    resolution: text('resolution', { mode: 'json' }).$type<SlaClock | null>(),
+    /** Business hours as they were when the ticket was opened: later changes to the settings don't move its timers. */
+    calendar: text('calendar', { mode: 'json' }).$type<SlaBusinessHours>().notNull(),
+    /** When the team should be told something next. Null: nothing to say. */
+    nextNoticeAt: integer('next_notice_at', { mode: 'timestamp_ms' }),
+    /** Goes up with every change, so two servers never overwrite each other or tell people twice. */
+    revision: integer('revision').notNull().default(1),
+  },
+  (t) => [index('ticket_sla_next_idx').on(t.nextNoticeAt)],
 )

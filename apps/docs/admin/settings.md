@@ -16,11 +16,11 @@ admins see **Settings**.
 | **Workspace**           | **Branding**, **Email**, **Push notifications**                                              |
 | **People & access**     | **People** (its own page), **Who can sign up**, **Sign-in**                                  |
 | **Security**            | **Bot protection**, **Audit log**                                                            |
-| **Support**             | **Website chat**, **AI**, **Automations**                                                    |
+| **Support**             | **Website chat**, **Email tickets**, **SLA timers**, **AI**, **Automations**                 |
 | **Projects**            | **Due-date reminders**                                                                       |
 | **Monitoring & paging** | **Alert channels**, **Paging settings**                                                      |
 | **Integrations**        | **Apps**, **Launch links**, **Webhooks**, **API access**, **GitHub**                         |
-| **Data**                | **Export data**                                                                              |
+| **Data**                | **Import data**, **Export data**                                                             |
 
 On a phone or tablet, choose the section from the menu at the top instead of the list on the side.
 

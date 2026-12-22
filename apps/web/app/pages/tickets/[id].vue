@@ -65,6 +65,11 @@ const isReporter = computed(() => !!ticket.value?.creatorId && ticket.value.crea
 const isPublic = computed(() => ticket.value?.visibility === 'public')
 /** Mirrors the server: staff anywhere, the reporter on their own ticket, registered outside people on public tickets. */
 const canReply = computed(() => staff.value || isReporter.value || (isPublic.value && registered.value && !internal.value))
+/** Who reads the team's reply, in the comment box. */
+const audience = computed(() => {
+  const readers = isPublic.value ? 'everyone — this issue is public' : 'the person who reported it and anyone following'
+  return ticket.value?.email ? `${readers}, and emailed to ${ticket.value.email.address}` : readers
+})
 const canFollow = computed(() => registered.value || isReporter.value)
 const publicLink = computed(() => (ticket.value ? sitePaths.url(`/issues/${ticket.value.reference}`) : ''))
 
@@ -114,6 +119,9 @@ onRealtime('comment.created', addComment)
 onRealtime('comment.updated', updateComment)
 onRealtime('comment.deleted', ({ id: commentId, ticketId, kept }) => ticketId === id.value && removeComment(commentId, kept))
 onRealtime('ticket.updated', applyTicket)
+onRealtime('ticket.sla', ({ ticketId, sla }) => {
+  if (ticket.value?.id === ticketId) ticket.value.sla = sla
+})
 onRealtime('ticket.deleted', async ({ id: deleted }) => {
   if (deleted !== id.value) return
   toast.add({ title: 'This ticket was deleted', color: 'warning' })
@@ -411,6 +419,10 @@ const overflow = computed(() => [
               <UAvatar :text="initials(ticket.creatorName ?? '?')" size="2xs" />
               <span class="font-medium text-default">{{ isReporter ? 'You' : (ticket.creatorName ?? 'Someone') }}</span>
               opened this <NuxtTime :datetime="ticket.createdAt" relative :title="formatDateTime(ticket.createdAt)" />
+              <span v-if="ticket.email" class="flex flex-wrap items-center gap-x-1.5 break-all">
+                <span aria-hidden="true">·</span>{{ ticket.email.address }}
+                <UBadge v-if="ticket.email.unverified" label="Sender not verified" color="warning" variant="subtle" size="sm" />
+              </span>
             </p>
 
             <AiTicketPanel
@@ -484,7 +496,7 @@ const overflow = computed(() => [
               :ai-ticket-id="ticket.id"
               :mirror="mirror"
               :allow-internal="staff"
-              :audience="isPublic ? 'everyone — this issue is public' : 'the person who reported it and anyone following'"
+              :audience="audience"
               :submit-label="staff ? 'Reply' : 'Comment'"
               :placeholder="staff && isPublic ? 'Reply publicly… anyone with the link can read this' : undefined"
               @posted="addComment"
@@ -539,6 +551,10 @@ const overflow = computed(() => [
                       {{ ticket.assigneeName ?? 'Not picked up yet' }}
                     </span>
                   </dd>
+                </div>
+                <div v-if="ticket.sla?.length">
+                  <dt class="text-muted">SLA</dt>
+                  <dd class="mt-0.5"><TicketSla :timers="ticket.sla" all /></dd>
                 </div>
                 <div v-if="internal">
                   <dt class="text-muted">Labels</dt>

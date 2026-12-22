@@ -93,4 +93,5 @@ A reverse proxy in front of Tenzi adds an `X-Frame-Options` header, or its own `
 
 - [Answer chats](/use/support-inbox)
 - [Protect forms from bots](/admin/bot-protection)
+- [Turn email into tickets](/admin/email-tickets)
 - [Brand your site](/admin/branding)

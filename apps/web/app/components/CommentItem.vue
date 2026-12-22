@@ -121,6 +121,12 @@ function onPosted(comment: CommentDTO) {
             <UIcon :name="comment.origin.type === 'task' ? 'i-lucide-square-kanban' : 'i-lucide-life-buoy'" class="size-3" />
             from {{ comment.origin.type }} {{ comment.origin.ref }}
           </ULink>
+          <!-- Written by email; the server only sends this to the team. -->
+          <span v-if="comment.email" class="flex items-center gap-1 self-center text-xs text-muted">
+            <UIcon name="i-lucide-mail" class="size-3" />
+            {{ comment.email.address }}
+            <span v-if="comment.email.unverified" class="text-warning">Sender not verified</span>
+          </span>
           <NuxtTime v-if="comment.createdAt" :datetime="comment.createdAt" relative :title="formatDateTime(comment.createdAt)" class="text-xs text-muted" />
           <UTooltip v-if="comment.editedAt && !removed" :text="`Edited ${formatDateTime(comment.editedAt)}`">
             <span class="text-xs text-dimmed">(edited)</span>
