@@ -16,13 +16,12 @@ export function shownBody(body: string) {
   return files === '/files/' ? body : body.replaceAll('](/files/', `](${files}`)
 }
 
-const changed = sql<number>`(${a.publishedBody} is not null and (${a.publishedBody} <> ${a.body} or ${a.publishedTitle} <> ${a.title}))`
 const itemColumns = {
   id: a.id,
   parentId: a.parentId,
   title: a.title,
   published: sql<number>`${a.publishedBody} is not null`,
-  changed,
+  changed: articleChanged,
 }
 const toItem = (row: { id: number; parentId: number | null; title: string; published: number; changed: number }) => ({
   ...row,

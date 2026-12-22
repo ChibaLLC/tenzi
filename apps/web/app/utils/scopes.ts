@@ -12,6 +12,7 @@ export const SCOPE_GROUPS: readonly ScopeGroup[] = [
   { label: 'Support chats', read: 'conversations:read', write: 'conversations:write' },
   { label: 'Projects', read: 'projects:read', write: null },
   { label: 'Tasks', read: 'tasks:read', write: 'tasks:write' },
+  { label: 'Knowledge base articles', read: 'articles:read', write: 'articles:write', writeLabel: 'Draft' },
   { label: 'People (names and email addresses)', read: 'people:read', write: null },
   { label: 'Notifications', read: 'notifications:read', write: 'notifications:write', writeLabel: 'Send' },
 ]

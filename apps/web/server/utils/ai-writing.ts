@@ -5,7 +5,7 @@ import { db, schema } from 'hub:db'
 
 /**
  * Summaries and writing help for the team (rfcs/0002-ai.md, phase 2). Only on request, never sent by themselves.
- * A draft for a public reply never sees internal notes; summaries are for the team and may.
+ * A draft for a public reply never sees internal notes or unpublished articles; summaries are for the team and may.
  */
 
 /** The thread as plain text, newest kept when it's long. */
@@ -17,7 +17,9 @@ async function threadText(ticket: typeof schema.tickets.$inferSelect, includeNot
     .map((c) => `${c.authorId ? (people.get(c.authorId) ?? 'Someone') : 'Someone'}${c.internal ? ' (internal note)' : ''}: ${c.body}`)
   let thread = lines.join('\n\n')
   if (thread.length > AI_INPUT_LIMIT) thread = `[…earlier messages left out]\n${thread.slice(-AI_INPUT_LIMIT)}`
-  return { thread }
+  // What the person who asked for help wrote last: a draft answers that.
+  const latest = visible.findLast((c) => !c.internal && c.authorId && c.authorId === ticket.creatorId)?.body ?? ''
+  return { thread, latest }
 }
 
 /** Hash the actual model input so edits and removed comments invalidate earlier summaries too. */
@@ -79,10 +81,14 @@ export const writingBody = z
 export async function write(event: H3Event, user: PublicUser, input: z.output<typeof writingBody>) {
   const config = await requireAiFeature(event, 'writing')
   let context = ''
+  let articles: ArticleReference | null = null
   if (input.ticketId) {
     const ticket = await loadTicketFor(user, input.ticketId)
-    const { thread } = await threadText(ticket, input.internal)
+    const { thread, latest } = await threadText(ticket, input.internal)
     context = untrusted('ticket', `Title: ${ticketTitle(ticket)}\n\n${ticket.info}\n\n--- Replies${input.internal ? ' and notes' : ''} ---\n${thread || '(none yet)'}`)
+    if (input.mode === 'draft') {
+      articles = await articlesForDraft(db, [ticketTitle(ticket), latest, ticket.info], input.internal, (path) => publicUrl(event, path))
+    }
   }
   await checkAiBudget(config, user.id, event)
   const answer = await askModel(event, config, {
@@ -90,14 +96,15 @@ export async function write(event: H3Event, user: PublicUser, input: z.output<ty
       `You help ${user.name}, on a support team, write ${input.internal ? 'an internal note for colleagues' : 'a reply to the person who asked for help'}.`,
       UNTRUSTED_RULE,
       MODE_INSTRUCTIONS[input.mode],
+      ...(articles?.rule ? [articles.rule] : []),
       'Answer with the text only, in Markdown, in the language of the conversation. No preamble, no quotes around it.',
     ].join('\n'),
-    prompt: [context, input.text?.trim() ? untrusted('draft', input.text) : ''].filter(Boolean).join('\n\n'),
+    prompt: [context, ...(articles?.texts ?? []).map((text) => untrusted('article', text)), input.text?.trim() ? untrusted('draft', input.text) : ''].filter(Boolean).join('\n\n'),
     maxTokens: 800,
   }).catch(async (error) => {
     await recordAiUsage({ feature: 'writing', model: config.model, userId: user.id, ok: false })
     throw createError({ status: 502, message: `The AI provider didn’t answer: ${error instanceof Error ? error.message : String(error)}` })
   })
   await recordAiUsage({ feature: 'writing', model: answer.model, inputTokens: answer.inputTokens, outputTokens: answer.outputTokens, userId: user.id, subject: input.ticketId ? { type: 'ticket', id: input.ticketId } : undefined })
-  return { text: answer.value }
+  return { text: answer.value, articles: articles?.shown ?? [] }
 }

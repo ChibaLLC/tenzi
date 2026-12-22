@@ -95,13 +95,24 @@ Tenzi records counts only, never what was sent or answered. Summaries are kept o
 | --- | --- |
 | Triage | The ticket's title and description; for duplicates, also the title and start of each similar open ticket |
 | Summaries | The ticket, its replies and internal notes |
-| Drafting a reply or asking for missing details | The ticket and its replies, without internal notes |
-| Drafting an internal note or handoff | The ticket, its replies and internal notes |
+| Drafting a reply | The ticket and its replies, without internal notes, and the published text of up to three knowledge base articles that fit |
+| Asking for missing details | The ticket and its replies, without internal notes |
+| Drafting an internal note | The ticket, its replies and internal notes, and up to three articles that fit, internal ones too |
+| Drafting a handoff | The ticket, its replies and internal notes |
 | Rewrite | The text in the box and the same ticket context as drafting in that mode |
 
-Attachments are never sent. Text longer than about 8,000 characters is cut. People outside the team never see AI
+Attachments are never sent. Text longer than about 8,000 characters is cut. Of a long article, about 2,400 characters
+are sent: the part that fits the ticket best. People outside the team never see AI
 output: suggestions, summaries and writing previews are for the team only, and a draft is only sent when someone
 posts it.
+
+### Articles in drafts
+
+**Draft a reply** and **Draft a note** look in the [knowledge base](/use/knowledge-base) by themselves, on your server,
+for articles that share words with the ticket. The preview lists them under **Articles the AI read**. If none fits, the
+draft is made from the ticket alone.
+
+Drafts for customers never get internal articles, or changes to a published article that aren't published yet.
 
 ## On a hosted service
 
@@ -116,3 +127,4 @@ your own API key don't use credits. See [Run Tenzi as a hosted service](/guide/m
 - [Automate routine work](/admin/automations)
 - [Protect forms from bots](/admin/bot-protection)
 - [Work with tickets](/use/tickets)
+- [Write in the knowledge base](/use/knowledge-base)
