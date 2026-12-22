@@ -30,6 +30,7 @@ export async function emailTicketsView(event: H3Event): Promise<EmailTicketsView
     secretSet: !!config.secret,
     endpoint: publicUrl(event, '/api/email/inbound'),
     canSend: !!mail.from && mail.transport !== 'none',
+    blocked: config.settings.blocked,
     messages,
   }
 }

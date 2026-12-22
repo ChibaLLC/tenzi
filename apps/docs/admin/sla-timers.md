@@ -27,28 +27,37 @@ Until you change them, the targets are:
 | Urgent    | 2 hours     | 16 hours   | Business hours |
 | Emergency | 30 minutes  | 4 hours    | Day and night  |
 
-Timers start on tickets opened by people outside the team after you save. Earlier tickets don't get one, and a change to
-the settings doesn't move timers that are already running.
+Timers start on tickets opened by people outside the team after you save. Earlier tickets don't get one. A ticket keeps
+the business hours and time zone it was opened with, so changing them doesn't move timers that are already running.
+
+When you turn **Use SLA timers** off, new tickets get no timers and nobody is told anything, but running timers keep
+following their tickets. When you turn it on again, you're only told about tickets that are still waiting.
 
 ## How the timers run
 
-| Timer       | Starts                    | Stops                                                                               | Waits                                          |
-| ----------- | ------------------------- | ----------------------------------------------------------------------------------- | ---------------------------------------------- |
-| First reply | When the ticket is opened | With the first public reply by the team. Internal notes and automations don't count | While the ticket is **Resolved** or **Closed** |
-| Resolution  | When the ticket is opened | When the ticket is **Resolved** or **Closed**                                       | While the ticket is **Pending**                |
+| Timer       | Starts                    | Stops                                                                                                                           | Waits                                          |
+| ----------- | ------------------------- | ------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------- |
+| First reply | When the ticket is opened | With the first public reply by the team, from Tenzi, by email or from a linked task. Internal notes and automations don't count | While the ticket is **Resolved** or **Closed** |
+| Resolution  | When the ticket is opened | When the ticket is **Resolved** or **Closed**                                                                                   | While the ticket is **Pending**                |
 
 A ticket becomes **Pending** when the team replies and **Open** when the customer does, so the resolution timer waits
-while you wait for the customer.
+while you wait for the customer. An automation's public reply makes a ticket **Pending** too, even though it doesn't count
+as the first reply. To keep the resolution timer running after an automatic acknowledgement, add the action
+**Set the ticket’s status** with **Open** after its reply.
 
 - **Reopening** a ticket starts its resolution timer again from where it stopped. If it was late, it stays late.
-- **Changing the urgency** uses the new target, minus the time already used.
+- **Changing the urgency** uses the new urgency's target, and whether it counts **Day and night**, minus the time already
+  used. A ticket that was late stays as late as it was. A first reply timer the old urgency didn't have doesn't start
+  when the team already answered, and a **Resolved** or **Closed** ticket gets no new timers.
+- A ticket made from a support chat with **Copy the messages as comments** counts the team's replies in the chat as its
+  first reply.
 
 ## Who is told
 
-| When                          | Who                                                             | What                                            |
-| ----------------------------- | --------------------------------------------------------------- | ----------------------------------------------- |
-| A fifth of the target is left | The assignee, or every admin and member when nobody is assigned | A notification such as "First reply due in 25m" |
-| The target is missed          | The same people                                                 | "First reply late"                              |
+| When                          | Who                                                                                                                       | What                                            |
+| ----------------------------- | ------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------- |
+| A fifth of the target is left | The assignee, or every admin and member when nobody is assigned or the assignee is an app or no longer an admin or member | A notification such as "First reply due in 25m" |
+| The target is missed          | The same people                                                                                                           | "First reply late"                              |
 
 Tenzi checks every minute. These are ordinary notifications, so each person's
 [notification preferences](/use/notifications) apply.

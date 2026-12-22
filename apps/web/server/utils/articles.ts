@@ -1,5 +1,5 @@
 import type { H3Event } from 'h3'
-import { and, asc, desc, eq, inArray, isNotNull, or, sql, type SQL } from 'drizzle-orm'
+import { and, asc, desc, eq, inArray, isNotNull, sql, type SQL } from 'drizzle-orm'
 import { db, schema } from 'hub:db'
 
 /** The knowledge base (rfcs/0008-knowledge-base.md). */
@@ -60,8 +60,24 @@ export async function articleDTO(row: ArticleRow): Promise<ArticleDTO> {
 }
 
 /** Tells everyone on the team who has the knowledge base open. */
-export function announceArticle(event: H3Event, by: PublicUser, id: number, revision: number | null) {
-  publish(event, channels.members, { type: 'article.updated', body: { id, revision, byId: by.id, byName: by.name } })
+export function announceArticle(
+  event: H3Event,
+  by: PublicUser,
+  id: number,
+  revision: number | null,
+  article?: ArticleDTO,
+) {
+  const item = article && {
+    id: article.id,
+    parentId: article.parentId,
+    title: article.title,
+    published: article.published,
+    changed: article.changed,
+  }
+  publish(event, channels.members, {
+    type: 'article.updated',
+    body: { id, revision, byId: by.id, byName: by.name, ...(item && { item }) },
+  })
 }
 
 /** Refuses a place that is inside the article itself, gone, or too deep. */
@@ -80,7 +96,10 @@ export function checkArticlePlace(items: ArticleItem[], parentId: number | null,
 export async function placeArticle(items: ArticleItem[], id: number, parentId: number | null, index: number) {
   const siblings = items.filter((item) => item.parentId === parentId && item.id !== id).map((item) => item.id)
   siblings.splice(Math.min(index, siblings.length), 0, id)
-  await db.update(a).set({ parentId }).where(eq(a.id, id))
+  // Checked again as it is written: a teammate may have moved the other article inside this one meanwhile.
+  if (!(await setArticleParent(db, id, parentId))) {
+    throw createError({ status: 400, message: 'An article can’t go inside itself' })
+  }
   // One statement per group of rows, so a long list stays within D1's limits.
   for (const [start, group] of chunk(siblings, 30).entries()) {
     const order = sql.join(
@@ -120,6 +139,8 @@ export async function notifyArticleMentions(event: H3Event, by: PublicUser, befo
 /** Deletes an article and everything in it. Returns how many. */
 export async function deleteArticle(id: number) {
   const ids = [...articleFamily(await articleList(), id)]
+  // Pictures another article still shows stay, with that article.
+  await keepFilesInUse(db, ids)
   const files = await takeAttachments(inList(schema.attachments.articleId, ids))
   // Those deepest down go first, so nothing is left pointing at a parent that is gone.
   for (const group of chunk(ids.toReversed(), 80)) await db.delete(a).where(inArray(a.id, group))
@@ -133,22 +154,10 @@ type Fields = { title: typeof a.title | typeof a.publishedTitle; body: typeof a.
 const DRAFT: Fields = { title: a.title, body: a.body }
 const PUBLISHED: Fields = { title: a.publishedTitle, body: a.publishedBody }
 
-/** Best match first: a word in the title counts three times as much as one in the text. */
-function matching(fields: Fields, words: string[], every: boolean) {
-  const hit = (word: string) => or(likeText(fields.title, word), likeText(fields.body, word))
-  const score = sql.join(
-    words.map(
-      (w) => sql`(case when ${likeText(fields.title, w)} then 3 when ${likeText(fields.body, w)} then 1 else 0 end)`,
-    ),
-    sql` + `,
-  )
-  return { where: every ? and(...words.map(hit)) : or(...words.map(hit)), score }
-}
-
 export async function searchArticles(q: string, limit: number): Promise<ArticleItem[]> {
   const words = searchWords(q)
   if (!words.length) return []
-  const { where, score } = matching(DRAFT, words, true)
+  const { where, score } = articleMatch(DRAFT, words, true)
   const rows = await db.select(itemColumns).from(a).where(where).orderBy(desc(score), desc(a.updatedAt)).limit(limit)
   return rows.map(toItem)
 }
@@ -199,7 +208,7 @@ export async function searchPublicArticles(
   every: boolean,
 ): Promise<PublicArticleItem[]> {
   if (!words.length) return []
-  const { where, score } = matching(PUBLISHED, words, every)
+  const { where, score } = articleMatch(PUBLISHED, words, every)
   // A long question that shares one word of its text with an article isn't about it.
   const enough: SQL | undefined = every ? undefined : sql`(${score}) >= ${Math.min(3, words.length + 1)}`
   const rows = await db
@@ -211,12 +220,10 @@ export async function searchPublicArticles(
   return rows.map((row) => ({ ...toPublicItem(row), parentId: null }))
 }
 
-/** Whether a file of an article is used in its published text. */
+/**
+ * Whether a file of the knowledge base is used in a published text, its own article's or another's. Only files stored
+ * for an article count: an address of any other file, pasted into an article, gives nobody that file.
+ */
 export async function publishedFile(file: { id: number; articleId: number | null }) {
-  if (!file.articleId) return false
-  const row = await db.query.articles.findFirst({
-    where: eq(a.id, file.articleId),
-    columns: { publishedBody: true },
-  })
-  return !!row?.publishedBody?.includes(`](/files/${file.id}/`)
+  return !!file.articleId && (await inPublishedArticle(db, file.id))
 }

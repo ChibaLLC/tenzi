@@ -35,7 +35,12 @@ watch(
   { immediate: true },
 )
 
-onRealtime('article.updated', () => refresh())
+// A teammate's save or publish changes one row; anything else loads the list again.
+onRealtime('article.updated', (change) => {
+  const next = applyArticleChange(items.value, change)
+  if (next) items.value = next
+  else refresh()
+})
 onRealtimeResync(refresh)
 
 const search = ref('')
@@ -75,6 +80,11 @@ async function place(moved: number, parentId: number | null, index: number) {
     toast.add({ title: errorMessage(error, 'Couldn’t move the article'), color: 'error' })
   }
 }
+/** One up or down, from the row's menu: the keyboard's way to change the order. */
+function shift(moved: number, by: -1 | 1) {
+  const to = shiftPlace(items.value, moved, by)
+  if (to) place(moved, to.parentId, to.index)
+}
 function drop(moved: number, target: number, where: ArticleDropPlace) {
   const to = dropPlace(items.value, moved, target, where)
   if (to) place(moved, to.parentId, to.index)
@@ -88,6 +98,7 @@ function dropLast() {
 }
 
 const removing = ref<number | null>(null)
+const deleted = useDeletedArticles()
 const removal = computed(() => {
   const article = items.value.find((item) => item.id === removing.value)
   if (!article) return null
@@ -105,6 +116,7 @@ async function remove() {
   try {
     await $fetch(`/api/articles/${target}`, { method: 'DELETE' })
     const gone = articleFamily(items.value, target)
+    deleted.value = [...deleted.value, ...gone]
     items.value = items.value.filter((item) => !gone.has(item.id))
     removing.value = null
     if (id.value && gone.has(id.value)) await navigateTo('/articles')
@@ -192,6 +204,7 @@ async function remove() {
               @move="moving = $event"
               @remove="removing = $event"
               @drop="drop"
+              @shift="shift"
             />
             <div
               class="min-h-8 flex-1"

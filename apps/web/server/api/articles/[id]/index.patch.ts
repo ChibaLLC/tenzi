@@ -30,14 +30,18 @@ export default defineEventHandler(async (event) => {
     .where(and(eq(schema.articles.id, id), eq(schema.articles.revision, input.revision)))
     .returning()
   if (!saved) {
-    const latest = await articleDTO(await loadArticle(id))
+    const row = await loadArticle(id)
+    const latest = await articleDTO(row)
+    // The same words already went in, from another save of the same version: nothing is lost.
+    if (row.title === input.title && row.body === text) return latest
     throw createError({
       status: 409,
       message: `${latest.updatedByName ?? 'Someone'} changed this article`,
       data: { code: 'article_changed', article: latest },
     })
   }
-  announceArticle(event, user, id, saved.revision)
+  const dto = await articleDTO(saved)
+  announceArticle(event, user, id, saved.revision, dto)
   await notifyArticleMentions(event, user, current.body, saved)
-  return articleDTO(saved)
+  return dto
 })
