@@ -31,7 +31,8 @@ export default defineNuxtPlugin(async () => {
     const path = stripBasePath(base, url.pathname)
     if (url.origin !== location.origin || !/^\/(api|_realtime)\//.test(path)) return plainFetch(input, init)
     const headers = new Headers(init?.headers ?? (input instanceof Request ? input.headers : undefined))
-    headers.set(VISITOR_HEADER, token)
+    // Never empty: Cloudflare drops empty headers, and the server would take a new visitor for an ordinary guest.
+    headers.set(VISITOR_HEADER, token || 'new')
     const response = await plainFetch(input, { ...init, headers, credentials: 'omit' })
     const next = response.headers.get(VISITOR_HEADER)
     if (next) keep(next)

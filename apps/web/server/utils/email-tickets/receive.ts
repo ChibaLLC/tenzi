@@ -37,19 +37,32 @@ export interface InboundResult {
   ticketId?: number
 }
 
-export async function receiveEmail(event: H3Event, message: InboundMessage): Promise<InboundResult> {
+/**
+ * `limitAll: false` skips the limit on all mail together: for Cloudflare Email Routing, which limits mail itself and
+ * can't be asked to deliver again later (plugins/inbound-email.ts).
+ */
+export async function receiveEmail(
+  event: H3Event,
+  message: InboundMessage,
+  options: { limitAll?: boolean } = {},
+): Promise<InboundResult> {
   const config = await emailTicketsConfig(event)
   if (!config.enabled) throw createError({ status: 404, message: 'Email tickets are off' })
   if (message.raw.byteLength > MAX_MESSAGE_BYTES)
     throw createError({ status: 413, message: 'The message is too large' })
-  await limitAttempts(event, [{ key: 'email:all', ...LIMITS.all }])
+  if (options.limitAll !== false) await limitAttempts(event, [{ key: 'email:all', ...LIMITS.all }])
 
   const mail = await parseMail(message.raw).catch(() => {
     throw createError({ status: 422, message: 'The message can’t be read' })
   })
   const sender = senderOf(mail)
   const claim = await claimMessage(mail, sender?.address ?? '', message.raw)
-  if (!claim) return { outcome: 'duplicate' }
+  if (claim === 'duplicate') return { outcome: 'duplicate' }
+  if (claim === 'retry-later') {
+    // The same message is still being read: it may yet fail, so this delivery mustn't count as done.
+    setResponseHeader(event, 'Retry-After', 60)
+    throw createError({ status: 503, message: 'The same message is still being received. Try again later.' })
+  }
   try {
     const result = await handle(event, config, mail, sender, message)
     await db
@@ -74,7 +87,10 @@ export async function receiveEmail(event: H3Event, message: InboundMessage): Pro
   }
 }
 
-/** Records the message, or answers null when it was already received. */
+/**
+ * Records the message. When its key is taken: `duplicate` once it was handled, `retry-later` while another delivery
+ * of it is still being read (a stalled one is forgotten first).
+ */
 async function claimMessage(mail: ParsedMail, address: string, raw: Uint8Array) {
   const digest = new Uint8Array(await crypto.subtle.digest('SHA-256', raw as Uint8Array<ArrayBuffer>))
   const identity = mail.messageId
@@ -103,7 +119,13 @@ async function claimMessage(mail: ParsedMail, address: string, raw: Uint8Array) 
     })
     .onConflictDoNothing()
     .returning({ id: schema.emailMessages.id })
-  return row ?? null
+  if (row) return row
+  const taken = await db.query.emailMessages.findFirst({
+    where: eq(schema.emailMessages.key, key),
+    columns: { outcome: true },
+  })
+  // Gone in between: the other delivery failed and let go of it.
+  return taken ? claimTaken(taken.outcome) : 'retry-later'
 }
 
 interface Handled {
@@ -125,10 +147,10 @@ async function handle(
   if (isForwardingConfirmation(mail)) return { outcome: 'confirmation', text: bodyText(mail).slice(0, 4000) }
   if (!sender) return { outcome: isAutomatic(mail, message.from) ? 'automatic' : 'unreadable' }
   const ownFrom = parseAddress((await mailConfig(event)).from)?.address
-  const own = [withoutTag(config.address), ownFrom]
-  if ([sender.address, mail.from?.address].some((a) => a && own.includes(withoutTag(a)))) return { outcome: 'loop' }
+  if (fromOwnAddress(sender, [config.address, ownFrom])) return { outcome: 'loop' }
   if (isAutomatic(mail, message.from)) return { outcome: 'automatic' }
   if (isMarkedSpam(mail)) return { outcome: 'spam' }
+  if (isBlockedSender(sender.address, config.settings.blocked)) return { outcome: 'blocked' }
 
   const existing = await findTicket(mail, sender.address, message.to)
   const who = await emailKey(sender.address)
@@ -138,10 +160,14 @@ async function handle(
 
   // The person the ticket is with writes as its reporter; anyone else holding the reply address as themselves.
   const contact = existing && (await ticketEmail(existing))
-  const reporterId = contact?.address === sender.address ? existing!.creatorId : null
-  const author = reporterId
-    ? await db.query.users.findFirst({ where: eq(schema.users.id, reporterId) })
-    : await senderAccount(sender)
+  const isContact = !!contact && contact.address === sender.address && !!existing!.creatorId
+  const reporter = isContact
+    ? await db.query.users.findFirst({ where: eq(schema.users.id, existing!.creatorId!) })
+    : undefined
+  const author =
+    emailAuthor({ reporter: reporter ? { internal: isInternal(reporter) } : null, isContact }) === 'reporter'
+      ? reporter
+      : await senderAccount(sender)
   if (!author || author.suspendedAt) return { outcome: 'blocked' }
   const by = toPublicUser(author)
   setEventActor(event, { type: 'user', id: by.id, name: by.name })
@@ -169,11 +195,11 @@ async function findTicket(mail: ParsedMail, sender: string, envelopeTo?: string 
   return null
 }
 
-/** The account behind an address: someone registered outside the team, or the guest kept for it. Never a teammate. */
+/**
+ * The guest kept for an address, made on its first message. Never a registered account with that email, which sign-up
+ * doesn't verify, and so never a teammate either.
+ */
 async function senderAccount(sender: MailAddress) {
-  const registered = await db.query.users.findFirst({ where: eq(schema.users.email, sender.address) })
-  if (registered && !registered.isGuest && !isInternal(registered)) return registered
-
   const find = async () => {
     const contact = await db.query.emailContacts.findFirst({ where: eq(schema.emailContacts.address, sender.address) })
     return contact && db.query.users.findFirst({ where: eq(schema.users.id, contact.userId) })

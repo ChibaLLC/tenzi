@@ -37,7 +37,10 @@ Choose one of these ways. Whichever you use, addresses with a `+`, such as
 2. In the Email Routing settings, turn on **subaddressing**.
 3. Add a routing rule for the inbound address. Choose **Send to a Worker** and select your Tenzi Worker.
 
-This way doesn't use the secret.
+This way doesn't use the secret. Email Routing can't be asked to deliver a message again later, so when Tenzi can't
+take a message at once, it tries again a few seconds later, then keeps the message and tries every hour for up to a
+week. Only a message Tenzi can never take, such as one over 25 MB or one it can't read, is refused, and the sender gets
+an error.
 
 ### Cloudflare Email Routing, with Tenzi anywhere
 
@@ -108,21 +111,31 @@ Then send a message to your support address from another address, and check that
 A message opens a private ticket. The subject becomes the title. The ticket shows the sender's address under
 **Reporter**, to the team only.
 
-Anything you write with **Reply** is emailed to the customer, with its files. Internal notes never are. The comment box says so
+Anything you write with **Reply** is emailed to the customer, with its files. Internal notes never are, and neither
+are replies an [automation](/admin/automations) adds: Tenzi never emails a customer by itself. The comment box says so
 before you send: **emailed to jane@example.com**. If an answer can't be sent, you get a notification.
 
-**Sender not verified** means the address may not be the sender's own. It appears when the service that received the
-message says so, and when a message came through a contact form or a mailing list. Don't share anything
-private before you've checked who you're talking to.
+**Sender not verified** means the address may not be the sender's own. A sender counts as verified only when the
+service that received the message added an `Authentication-Results` header saying DMARC passed, and the address
+answers go to is the message's From. So the label also appears when the message came through a contact form or a
+mailing list, and on every message if your service doesn't add that header. Don't share anything private before you've
+checked who you're talking to.
 
 ## Who the customer is
 
-- Someone with an account outside your team, and the same email address, sees the ticket in their account.
-- Anyone else becomes a guest with the name from their message. They don't need an account.
+- Each address becomes a guest with the name from its first message. They don't need an account.
+- That's also true when someone has an account with the same email address: the ticket doesn't appear in their account,
+  because signing up doesn't prove that the address is theirs. They read your answers by email.
 - A message from a teammate's address also comes from a guest. Anyone can fake a sender, so Tenzi never treats an email as
   written by your team.
 
-To block a sender, suspend their account. Messages from suspended people are ignored.
+## Block a sender
+
+1. Open **Settings** > **Email tickets**.
+2. Under **Blocked senders**, add the address, one per line. To block everyone at a domain, add `@example.com`.
+3. Select **Save**.
+
+Their messages are ignored from then on. Tickets they already opened stay.
 
 ## What Tenzi ignores
 
@@ -133,7 +146,7 @@ To block a sender, suspend their account. Messages from suspended people are ign
 | **Ignored: automatic message** | An out-of-office reply, a bounce or a newsletter                                   |
 | **Ignored: sent by Tenzi**     | One of Tenzi's own messages came back                                              |
 | **Ignored: marked as spam**    | The service that received it marked it as spam                                     |
-| **Ignored: suspended sender**  | The sender's account is suspended                                                  |
+| **Ignored: blocked sender**    | The sender is under **Blocked senders**                                            |
 | **Ignored: too many messages** | More than 10 new tickets in an hour, or 30 replies in 10 minutes, from one address |
 | **Ignored: no sender**         | The message has no usable sender                                                   |
 
@@ -147,7 +160,8 @@ Tenzi doesn't filter spam itself. Use a mail service that does.
 - The conversation quoted under a reply is removed. A forwarded message that opens a ticket keeps everything.
 - Files over 3 MB in total go to the customer as links that work for 30 days.
 - People in Cc don't get your answers.
-- Tenzi handles at most 300 messages in 10 minutes and asks the mail service to try again later.
+- Through the address in **Deliver messages to Tenzi**, Tenzi handles at most 300 messages in 10 minutes and asks the
+  mail service to try again later.
 - Only tickets opened by email are answered by email. People with an account get
   [notification emails](/use/notifications#email-copies) for other tickets.
 
@@ -168,6 +182,7 @@ Put the address it was sent to in `X-Envelope-To` and the envelope sender in `X-
 | `404`  | Email tickets are off, or there's no secret yet                                       |
 | `413`  | The message is over 25 MB                                                             |
 | `429`  | Too many messages. Try again after `Retry-After` seconds                              |
+| `503`  | The same message is still being received. Try again after `Retry-After` seconds       |
 
 ## What's next
 

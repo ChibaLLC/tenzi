@@ -76,28 +76,42 @@ async function send(event: H3Event, { ticket, comment, author }: Reply, to: stri
     ticketId: ticket.id,
     commentId: comment.id,
   }
-  try {
-    const sent = await deliverMail(event, {
-      to,
-      subject,
-      replyTo: await replyAddress(inbound, ticket.id),
-      headers: {
-        [LOOP_HEADER]: await loopToken(),
-        ...(ids.length && { 'In-Reply-To': ids[0]!, References: ids.toReversed().join(' ') }),
-      },
-      attachments,
-      ...(await ticketReplyMail({ author: author.name, body: comment.body, files: links })),
-    })
-    if (!sent) throw new Error('email is not set up')
-    const messageId = sent.messageId && `<${sent.messageId.replace(/[<>\s]/g, '')}>`
-    await db.insert(schema.emailMessages).values({ ...entry, messageId, outcome: 'sent' })
-  } catch (error) {
-    log.error('reply not sent', { ticketId: ticket.id, error: error instanceof Error ? error.message : String(error) })
-    await db.insert(schema.emailMessages).values({ ...entry, outcome: 'failed' })
-    await notify(event, author.id, {
-      type: 'comment',
-      message: `Your reply on ${quotedTitle(ticket)} could not be emailed to the customer`,
-      link: ticketLink(ticket, comment.id),
-    })
-  }
+  await sendThenLog({
+    send: async () => {
+      const sent = await deliverMail(event, {
+        to,
+        subject,
+        replyTo: await replyAddress(inbound, ticket.id),
+        headers: {
+          [LOOP_HEADER]: await loopToken(),
+          ...(ids.length && { 'In-Reply-To': ids[0]!, References: ids.toReversed().join(' ') }),
+        },
+        attachments,
+        ...(await ticketReplyMail({ author: author.name, body: comment.body, files: links })),
+      })
+      if (!sent) throw new Error('email is not set up')
+      return sent
+    },
+    sent: async (sent) => {
+      const messageId = sent.messageId && `<${sent.messageId.replace(/[<>\s]/g, '')}>`
+      await db.insert(schema.emailMessages).values({ ...entry, messageId, outcome: 'sent' })
+    },
+    failed: async (error) => {
+      log.error('reply not sent', {
+        ticketId: ticket.id,
+        error: error instanceof Error ? error.message : String(error),
+      })
+      await db.insert(schema.emailMessages).values({ ...entry, outcome: 'failed' })
+      await notify(event, author.id, {
+        type: 'comment',
+        message: `Your reply on ${quotedTitle(ticket)} could not be emailed to the customer`,
+        link: ticketLink(ticket, comment.id),
+      })
+    },
+    unlogged: (error) =>
+      log.error('reply sent but not logged', {
+        ticketId: ticket.id,
+        error: error instanceof Error ? error.message : String(error),
+      }),
+  })
 }

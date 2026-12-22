@@ -7,3 +7,17 @@ export function useSite() {
   }
   return { site, refreshSite }
 }
+
+/**
+ * Where the logo leads someone who isn't signed in, on the public and sign-in pages: the website set in Branding, or the
+ * host's root when the site shares a host with others (`tenzi.example.com/acme/`). Null means this site's own home.
+ */
+export function useBrandHref() {
+  const { site } = useSite()
+  const { loggedIn, registered } = useAccess()
+  const { base } = useSitePaths()
+  return computed(() => {
+    if (loggedIn.value && registered.value) return null
+    return site.value.website || (base ? '/' : null)
+  })
+}
