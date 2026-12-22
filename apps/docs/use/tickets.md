@@ -22,6 +22,9 @@ If you aren't signed in, Tenzi creates a guest session for you and shows a confi
 Select **View ticket** to read or reply. While your guest session lasts, you can also open the help page in the same
 browser and select a ticket under **My tickets**. If you register there, the ticket moves to your account.
 
+A message to your support address can open a ticket too, if an admin
+[set that up](/admin/email-tickets). The customer then gets your replies by email.
+
 Admins are notified of every new ticket. A ticket opened as **Urgent** or **Emergency** notifies every admin and
 member, and so does raising an existing ticket to either. You follow your own tickets automatically.
 
@@ -220,6 +223,12 @@ Tenzi also changes the status for you when someone replies (internal notes don't
 **Open** means the ticket needs the team; **Pending** means the team is waiting for an answer. If nobody is assigned to
 the ticket, a reply from the person who opened it also notifies every admin and member, so it isn't missed. On a public
 issue, replies from other people outside the team notify only its followers.
+
+## See what is due
+
+When an admin turns on [SLA timers](/admin/sla-timers), the team's ticket list shows the target that comes next on each
+ticket, such as **First reply due in 2h**, and the ones that are late. The ticket's **SLA** field shows both the first
+reply and the resolution. People outside the team don't see them.
 
 ## Hand a ticket to a project
 

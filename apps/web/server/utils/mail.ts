@@ -8,12 +8,22 @@ import Invitation from '../emails/Invitation.vue'
 import Notification from '../emails/Notification.vue'
 import PasswordReset from '../emails/PasswordReset.vue'
 import TestEmail from '../emails/TestEmail.vue'
+import TicketReply from '../emails/TicketReply.vue'
 
 const log = useLogger('mail')
 
 /** Cloudflare `send_email` binding (subset used here). */
 interface SendEmailBinding {
-  send(message: { from: string; to: string; subject: string; text: string; html: string }): Promise<unknown>
+  send(message: {
+    from: string
+    to: string
+    subject: string
+    text: string
+    html: string
+    replyTo?: string
+    headers?: Record<string, string>
+    attachments?: { filename: string; type: string; disposition: 'attachment'; content: ArrayBuffer }[]
+  }): Promise<{ messageId?: string } | undefined>
 }
 
 interface Mail {
@@ -21,6 +31,15 @@ interface Mail {
   subject: string
   text: string
   html: string
+  replyTo?: string
+  headers?: Record<string, string>
+  attachments?: MailAttachment[]
+}
+
+export interface MailAttachment {
+  filename: string
+  contentType: string
+  content: ArrayBuffer
 }
 
 /** Mail settings saved from Settings → Email. The SMTP password is stored encrypted. */
@@ -93,6 +112,15 @@ export async function mailConfig(event: H3Event): Promise<MailConfig> {
  * usable. Resolves to whether the message was handed to a transport; `throwErrors` surfaces transport errors (tests).
  */
 export async function sendMail(event: H3Event, mail: Mail, options: { throwErrors?: boolean } = {}): Promise<boolean> {
+  return (await deliverMail(event, mail, options)) !== null
+}
+
+/** `sendMail` that answers with the Message-ID the message went out with, or null when nothing was sent. */
+export async function deliverMail(
+  event: H3Event,
+  mail: Mail,
+  options: { throwErrors?: boolean } = {},
+): Promise<{ messageId: string | null } | null> {
   const config = await mailConfig(event)
   if (!config.from || config.transport === 'none') {
     log.info(config.from ? 'no mail transport configured; not sending' : 'no sender address configured; not sending', {
@@ -101,17 +129,40 @@ export async function sendMail(event: H3Event, mail: Mail, options: { throwError
       text: mail.text,
     })
     if (options.throwErrors) throw createError({ status: 400, message: config.from ? 'No mail transport is configured' : 'Set a sender address first' })
-    return false
+    return null
   }
 
   try {
     if (config.transport === 'cloudflare') {
-      await emailBinding(event)!.send({ from: config.from, to: mail.to, subject: mail.subject, text: mail.text, html: mail.html })
-    } else {
-      const { createTransport } = await import('nodemailer')
-      await createTransport(config.smtpUrl!).sendMail({ from: config.from, ...mail })
+      const { attachments, ...message } = mail
+      const sent = await emailBinding(event)!.send({
+        from: config.from,
+        ...message,
+        ...(attachments?.length && {
+          attachments: attachments.map((a) => ({
+            filename: a.filename,
+            type: a.contentType,
+            disposition: 'attachment' as const,
+            content: a.content,
+          })),
+        }),
+      })
+      return { messageId: sent?.messageId ?? null }
     }
-    return true
+    const { createTransport } = await import('nodemailer')
+    const { attachments, ...message } = mail
+    const sent = await createTransport(config.smtpUrl!).sendMail({
+      from: config.from,
+      ...message,
+      ...(attachments?.length && {
+        attachments: attachments.map((a) => ({
+          filename: a.filename,
+          contentType: a.contentType,
+          content: Buffer.from(a.content),
+        })),
+      }),
+    })
+    return { messageId: sent.messageId ?? null }
   } catch (error) {
     log.error('sending failed', { to: mail.to, subject: mail.subject, error: error instanceof Error ? error.message : String(error) })
     if (options.throwErrors) throw createError({ status: 502, message: `The mail server refused the message: ${error instanceof Error ? error.message : String(error)}` })
@@ -160,6 +211,19 @@ export async function accountNoticeMail(title: string, lines: string[], footer: 
 
 export async function inviteMail(link: string, inviter: string | null, role: UserRole) {
   return renderMail(Invitation, { brand: await mailBrand(), link, inviter, rolePhrase: rolePhrase(role), days: INVITE_TTL_DAYS })
+}
+
+/** Support's answer on a ticket that was opened by email. */
+export async function ticketReplyMail(input: { author: string; body: string; files: { name: string; url: string }[] }) {
+  const mail = await renderMail(TicketReply, {
+    brand: await mailBrand(),
+    author: input.author,
+    lines: replyLines(input.body),
+    files: input.files,
+  })
+  // The words as they were typed: turning the HTML back into text would wrap them.
+  const files = input.files.map((file) => `${file.name}: ${file.url}`)
+  return { html: mail.html, text: [input.body, ...files, `${input.author}`].filter(Boolean).join('\n\n') }
 }
 
 /** A copy of an in-app notification, with a link to the item and to the setting that turns these emails off. */

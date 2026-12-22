@@ -20,6 +20,8 @@ const TRIGGERS: { value: AutomationTrigger; label: string }[] = [
   { value: 'ticket.created', label: 'A ticket is opened' },
   { value: 'ticket.updated', label: 'A ticket changes' },
   { value: 'ticket.comment.created', label: 'A ticket gets a reply or internal note' },
+  { value: 'ticket.sla.warning', label: 'A ticket is about to miss an SLA target' },
+  { value: 'ticket.sla.missed', label: 'A ticket missed an SLA target' },
   { value: 'task.created', label: 'A task is created' },
   { value: 'task.updated', label: 'A task changes' },
   { value: 'task.comment.created', label: 'A task gets a comment' },
@@ -44,6 +46,8 @@ const ACTIONS: { value: AutomationAction['type']; label: string; area: 'ticket' 
   { value: 'notify', label: 'Notify someone', area: 'any' },
 ]
 
+const OPTION_LABELS: Record<string, string> = { first_reply: 'First reply', resolution: 'Resolution' }
+
 const triggerLabel = (t: string) => TRIGGERS.find((x) => x.value === t)?.label ?? t
 const opLabel = (o: string) => OPERATORS.find((x) => x.value === o)?.label ?? o
 const actionLabel = (a: string) => ACTIONS.find((x) => x.value === a)?.label ?? a
@@ -56,6 +60,7 @@ function describeCondition(t: AutomationTrigger, c: AutomationCondition) {
   if (f?.kind === 'person') value = personName(value)
   if (c.field === 'projectId') value = data.value.projects.find((p) => String(p.id) === value)?.name ?? value
   if (f?.kind === 'label') value = labelName(Number(value))
+  value = OPTION_LABELS[value] ?? value
   return `${f?.label ?? c.field} ${opLabel(c.op)}${OPERATORS.find((o) => o.value === c.op)?.needsValue ? ` “${value}”` : ''}`
 }
 function describeAction(a: AutomationAction) {
@@ -114,7 +119,7 @@ const humanItems = computed(() => data.value.people.filter((p) => !p.agent).map(
 const valueItems = (field: string) => {
   const f = fieldsOf(draft.value.trigger)[field]
   if (field === 'projectId') return data.value.projects.map((p) => ({ value: String(p.id), label: p.name }))
-  if (f?.kind === 'enum') return (f.options ?? []).map((o) => ({ value: o, label: o }))
+  if (f?.kind === 'enum') return (f.options ?? []).map((o) => ({ value: o, label: OPTION_LABELS[o] ?? o }))
   if (f?.kind === 'boolean') return [{ value: 'true', label: 'Yes' }, { value: 'false', label: 'No' }]
   if (f?.kind === 'person') return humanItems.value
   if (f?.kind === 'label') return data.value.labels.map((l) => ({ value: String(l.id), label: l.name }))

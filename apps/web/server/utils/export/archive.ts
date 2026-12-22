@@ -500,6 +500,7 @@ class ExportWriter {
         taskId: row.taskId,
         taskCommentId: row.taskCommentId,
         conversationMessageId: row.conversationMessageId,
+        articleId: row.articleId,
       }
       return {
         cursor: row.id,

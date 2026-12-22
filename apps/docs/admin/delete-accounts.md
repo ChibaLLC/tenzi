@@ -58,6 +58,9 @@ data. An admin must turn on **Can delete people** for the app first. See
   identities.
 - Pending invitations for their email, login links, password reset links, pending email changes, notifications, push notification
   subscriptions and ticket follows.
+- For a guest who wrote by [email](/admin/email-tickets): the address they wrote from. Tickets that stay can no longer
+  be answered by email. Deleting a registered account doesn't touch messages from its email address, because signing up
+  doesn't prove the address.
 - Support conversations they started, with every message in them (the team's replies and internal notes too) and their
   files.
 - Direct message threads they were part of, for both people, with their files.

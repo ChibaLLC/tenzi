@@ -9,7 +9,8 @@ interface CloudflareJobContext {
   context: { waitUntil(promise: Promise<unknown>): void }
 }
 
-export async function runJobRoute(taskContext: unknown, path: string, origin: string | null) {
+/** `input` reaches the route as `event.context.jobInput`. */
+export async function runJobRoute(taskContext: unknown, path: string, origin: string | null, input?: unknown) {
   const url = new URL(origin ?? 'http://localhost')
   const cf = (taskContext as { cloudflare?: CloudflareJobContext } | undefined)?.cloudflare
   const durable = cf?.env.$DurableObject
@@ -22,6 +23,7 @@ export async function runJobRoute(taskContext: unknown, path: string, origin: st
       waitUntil: cf ? (promise: Promise<unknown>) => cf.context.waitUntil(promise) : undefined,
       _platform: {
         scheduledJob: true,
+        jobInput: input,
         cloudflare: cf && {
           env: cf.env,
           context: cf.context,

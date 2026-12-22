@@ -45,6 +45,13 @@ export function placesFor(a: DestinationAccess): Destination[] {
         to: '/issues',
         aliases: 'public issues known issues outages',
       },
+      {
+        id: 'help-centre',
+        label: 'Help centre',
+        icon: 'i-lucide-book-open',
+        to: '/help',
+        aliases: 'articles guides answers knowledge base',
+      },
     ]
   }
   return [
@@ -79,6 +86,13 @@ export function placesFor(a: DestinationAccess): Destination[] {
       to: '/my-tasks',
       aliases: 'assigned todo due',
       kbds: ['g', 'm'],
+    },
+    {
+      id: 'articles',
+      label: 'Knowledge base',
+      icon: 'i-lucide-book-open',
+      to: '/articles',
+      aliases: 'articles wiki docs notes guides help centre',
     },
     {
       id: 'monitoring',
@@ -269,6 +283,22 @@ export function settingsSections(a: DestinationAccess): SettingsSection[] {
       'chat bubble widget embed snippet script live chat website',
     ),
     s(
+      'email-tickets',
+      'Support',
+      'Email tickets',
+      'i-lucide-inbox',
+      'Messages to your support address open tickets',
+      'inbound incoming mail email support address forward reply',
+    ),
+    s(
+      'sla',
+      'Support',
+      'SLA timers',
+      'i-lucide-timer',
+      'How soon customers get an answer, and who is warned',
+      'sla targets response time first reply resolution business hours working hours deadline',
+    ),
+    s(
       'ai',
       'Support',
       'AI',
@@ -347,6 +377,14 @@ export function settingsSections(a: DestinationAccess): SettingsSection[] {
       'i-lucide-github',
       'Sync project tasks with GitHub issues',
       'issues sync repositories',
+    ),
+    s(
+      'import',
+      'Data',
+      'Import data',
+      'i-lucide-upload',
+      'Bring people and tickets from another help desk',
+      'zendesk csv migrate move restore upload',
     ),
     s(
       'export',

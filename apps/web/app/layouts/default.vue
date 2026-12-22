@@ -148,6 +148,7 @@ const mainLinks = computed<NavigationMenuItem[]>(() =>
         },
         { label: 'Tickets', icon: 'i-lucide-life-buoy', to: '/tickets', active: under('/tickets') },
         { label: 'My tasks', icon: 'i-lucide-circle-check-big', to: '/my-tasks', active: path.value === '/my-tasks' },
+        { label: 'Knowledge base', icon: 'i-lucide-book-open', to: '/articles', active: under('/articles') },
       ]
     : [
         { label: 'Home', icon: 'i-lucide-house', to: '/', active: path.value === '/' },
@@ -396,7 +397,7 @@ const navUi = { linkTrailingBadge: 'tabular-nums', link: 'max-lg:min-h-11' }
           </UTooltip>
           <UDropdownMenu v-if="internal" :items="createItems" :content="{ align: 'end' }">
             <!-- Neutral: each page's own main action is the one accent in view. -->
-            <UButton icon="i-lucide-plus" square color="neutral" variant="outline" aria-label="New" title="New" class="max-lg:size-11 max-lg:justify-center" />
+            <UButton icon="i-lucide-plus" square color="neutral" variant="outline" aria-label="New" title="New" class="shrink-0 max-lg:size-11 max-lg:justify-center" />
           </UDropdownMenu>
         </div>
         <UButton

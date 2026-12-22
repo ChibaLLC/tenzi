@@ -239,6 +239,34 @@
       "when": 1797519843330,
       "tag": "0033_nasty_gabe_jones",
       "breakpoints": true
+    },
+    {
+      "idx": 34,
+      "version": "6",
+      "when": 1797856843219,
+      "tag": "0034_tiny_mariko_yashida",
+      "breakpoints": true
+    },
+    {
+      "idx": 35,
+      "version": "6",
+      "when": 1797858227319,
+      "tag": "0035_stiff_dark_beast",
+      "breakpoints": true
+    },
+    {
+      "idx": 36,
+      "version": "6",
+      "when": 1797859596802,
+      "tag": "0036_nasty_wraith",
+      "breakpoints": true
+    },
+    {
+      "idx": 37,
+      "version": "6",
+      "when": 1797860366916,
+      "tag": "0037_lovely_mongu",
+      "breakpoints": true
     }
   ]
 }

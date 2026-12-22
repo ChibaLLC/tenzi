@@ -166,6 +166,8 @@ export interface TicketDTO {
   resolvedAt: string | number | Date | null
   /** Tasks created from this ticket. Only the ticket list for the team fills this in. */
   tasks?: { ref: string; projectKey: string; number: number }[]
+  /** SLA timers. Only the ticket list and the ticket page for the team fill this in. */
+  sla?: SlaTimerDTO[]
   /** Labels: the team only; always empty for people outside it. */
   labelIds: number[]
 }
@@ -194,6 +196,15 @@ export interface CommentDTO {
    * on a task, the ticket comment (`ref` "#AB12CD34"). The team only: people outside it never receive this.
    */
   origin?: { type: 'task' | 'ticket'; ref: string; link: string } | null
+  /** Written by email. The team only: people outside it never receive the address. */
+  email?: TicketEmailDTO | null
+}
+
+/** Who wrote a ticket or reply by email. */
+export interface TicketEmailDTO {
+  address: string
+  /** The address may not be the sender's: the team should be careful with what it asks for. */
+  unverified: boolean
 }
 
 export interface TicketDetailDTO extends TicketDTO {
@@ -204,6 +215,8 @@ export interface TicketDetailDTO extends TicketDTO {
   watcherCount: number
   /** Support conversation this ticket was opened from (internal people only). */
   conversationId: number | null
+  /** The person who opened it by email, whom replies are emailed to. The team only. */
+  email: TicketEmailDTO | null
   /** Tasks created from this ticket (visible to members only). */
   tasks: {
     id: number
@@ -347,6 +360,8 @@ export type RealtimeEvent =
   | { type: 'ticket.created'; body: TicketDTO }
   | { type: 'ticket.updated'; body: TicketDTO }
   | { type: 'ticket.deleted'; body: { id: number } }
+  /** A ticket's SLA timers changed (team only). */
+  | { type: 'ticket.sla'; body: { ticketId: number; sla: SlaTimerDTO[] } }
   | { type: 'comment.created'; body: CommentDTO }
   | { type: 'comment.updated'; body: CommentDTO }
   | { type: 'comment.deleted'; body: CommentRemoval & { ticketId: number } }
@@ -371,6 +386,8 @@ export type RealtimeEvent =
   | { type: 'paging.channels'; body: { userId: string } }
   /** A user selected an option on an interactive agent prompt: sent to the creator and target user. */
   | { type: 'agent_prompt.responded'; body: AgentPromptRespondedEvent }
+  /** An article was added, changed, moved, published or deleted (team only). */
+  | { type: 'article.updated'; body: ArticleChange }
   | TaskRealtime
 
 export type RealtimeEventType = RealtimeEvent['type']

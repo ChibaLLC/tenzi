@@ -149,6 +149,11 @@ export default defineNuxtConfig({
       // Node only: SMTP connection string, e.g. smtps://user:pass@smtp.gmail.com:465
       smtpUrl: '',
     },
+    // Email that turns into tickets (docs/admin/email-tickets.md). Each one set here wins over Settings → Email tickets.
+    inboundEmail: {
+      address: '', // NUXT_INBOUND_EMAIL_ADDRESS, where messages for this workspace arrive
+      secret: '', // NUXT_INBOUND_EMAIL_SECRET, which the service that delivers them sends along
+    },
     // GitHub issues sync (NUXT_GITHUB_*): a GitHub App, usually created from Settings → GitHub. Each field set here wins
     // over the stored one. apiUrl/webUrl point at GitHub Enterprise Server when set.
     github: {

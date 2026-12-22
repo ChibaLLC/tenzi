@@ -105,6 +105,7 @@ async function writeEvent(event: H3Event, map: (typeof REALTIME)[string], body: 
     })
     .returning()
   await queueWebhookDeliveries(event, row!)
+  await followSla(event, row!).catch((error) => log.error('SLA timers failed', { event: row!.id, error: error instanceof Error ? error.message : String(error) }))
   await runAutomations(event, row!)
   await runTriage(event, row!)
 }
