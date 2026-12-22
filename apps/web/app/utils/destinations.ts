@@ -116,6 +116,13 @@ export function placesFor(a: DestinationAccess): Destination[] {
       aliases: 'public issues known issues status',
     },
     {
+      id: 'reports',
+      label: 'Reports',
+      icon: 'i-lucide-chart-column',
+      to: '/reports',
+      aliases: 'analytics statistics numbers metrics insights reply times ask',
+    },
+    {
       id: 'projects',
       label: 'All projects',
       icon: 'i-lucide-folder-kanban',

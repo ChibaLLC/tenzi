@@ -71,6 +71,13 @@ articles, whoever they act for.
 | Be assigned                             | Yes   | Yes    | No     | No       | No    |
 | Direct messages with teammates          | Yes   | Yes    | Yes    | No       | No    |
 
+## Reports
+
+| Action                                       | Admin | Member | Viewer | External | Guest |
+| -------------------------------------------- | ----- | ------ | ------ | -------- | ----- |
+| Read reports                                 | Yes   | Yes    | Yes    | No       | No    |
+| Sum them up and ask questions, with AI on    | Yes   | Yes    | Yes    | No       | No    |
+
 ## Projects and tasks
 
 | Action                                            | Admin | Member | Viewer | External | Guest |
