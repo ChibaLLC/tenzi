@@ -15,3 +15,4 @@ accepted, its status changes to **Accepted** and the work is tracked in issues.
 | [0007](0007-email-tickets.md) | Email that turns into tickets | Implemented |
 | [0008](0008-knowledge-base.md) | A knowledge base | Implemented |
 | [0009](0009-sla-timers.md) | SLA timers | Implemented |
+| [0010](0010-importer.md) | An importer | Implemented |

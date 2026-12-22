@@ -93,6 +93,7 @@ again, and you enter the redacted secrets again.
 
 ## What's next
 
+- [Import data](/admin/import-data)
 - [Delete accounts and personal data](/admin/delete-accounts)
 - [Review the audit log](/admin/audit-log)
 - [Roles and permissions](/reference/roles)
