@@ -7,12 +7,7 @@ const props = defineProps<{ ticket: TicketDetailDTO; labels: LabelDTO[]; canEdit
 const emit = defineEmits<{ updated: [ticket: TicketDTO]; draft: [] }>()
 const toast = useToast()
 
-const { data: status } = useFetch<AiStatusDTO>('/api/ai/status', {
-  lazy: true,
-  key: 'ai-status',
-  getCachedData: keepAcrossPages,
-  default: () => ({ summaries: false, writing: false, triage: false, insights: false }),
-})
+const { data: status } = useAiStatus()
 const {
   data: suggestions,
   error: suggestionError,

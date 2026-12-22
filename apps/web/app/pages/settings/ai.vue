@@ -12,7 +12,7 @@ interface AiView {
   baseUrl: string
   cloudflareAccountId: string
   classifier: 'clef-flash' | 'clef' | 'jev' | 'llm'
-  features: { summaries: boolean; writing: boolean; triage: boolean; insights: boolean }
+  features: { summaries: boolean; writing: boolean; triage: boolean; insights: boolean; assistant: boolean }
   triage: { labels: 'suggest' | 'apply'; urgency: 'suggest' | 'apply'; spam: boolean; duplicates: 'off' | 'suggest' | 'reply'; guide: string }
   limits: { dailyTokens: number; perPersonDaily: number }
   secrets: { apiKey: Source; cloudflareApiToken: Source; openrouterApiKey: Source }
@@ -78,8 +78,9 @@ const FEATURES: { key: keyof AiView['features']; label: string; description: str
   { key: 'summaries', label: 'Summaries', description: 'Show a team-only summary under the ticket title on request.' },
   { key: 'writing', label: 'Writing help', description: 'Preview replies, follow-up questions and internal handoffs before posting.' },
   { key: 'insights', label: 'Report insights', description: 'Find what people keep asking about, and answer questions about reports. Sends ticket titles, label and teammate names, never replies or numbers.' },
+  { key: 'assistant', label: 'Assistant', description: 'A chat that looks things up in Tenzi and prepares replies and changes for you to approve. Sends the tickets, chats, notes, tasks and articles it reads.' },
 ]
-const featureLabel = (f: string) => ({ triage: 'Triage', summary: 'Summaries', writing: 'Writing', insights: 'Reports', test: 'Tests' })[f] ?? f
+const featureLabel = (f: string) => ({ triage: 'Triage', summary: 'Summaries', writing: 'Writing', insights: 'Reports', assistant: 'Assistant', test: 'Tests' })[f] ?? f
 
 const saving = ref(false)
 async function save(extra: Record<string, unknown> = {}) {
@@ -103,7 +104,7 @@ async function save(extra: Record<string, unknown> = {}) {
       },
     })
     await refresh()
-    clearNuxtData('ai-status')
+    await refreshNuxtData('ai-status')
     toast.add({ title: 'AI settings saved', color: 'success' })
     return true
   } catch (e) {

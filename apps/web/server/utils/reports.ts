@@ -88,13 +88,8 @@ export const askReportBody = z.object({
   timeZone: reportTimeZone,
 })
 
-export async function askReport(
-  event: H3Event,
-  user: { id: string },
-  input: z.output<typeof askReportBody>,
-): Promise<{ text: string; blocks: ReportBlock[] }> {
-  const config = await requireAiFeature(event, 'insights')
-  await checkAiBudget(config, user.id, event)
+/** Works out what a question about the numbers means, and counts it. Whoever asks checks the budget and records the use. */
+export async function countFor(event: H3Event, config: AiConfig, input: z.output<typeof askReportBody>) {
   const now = Date.now()
   const today = dayOf(now, input.timeZone)
   const [labels, team] = await Promise.all([
@@ -113,40 +108,38 @@ export async function askReport(
       .limit(100),
   ])
   const said = input.history.map((h) => `Question: ${h.question}\nAnswer: ${h.answer}`).join('\n\n')
-  return counted(event, config, user.id, async () => {
-    const planned = await askModel(event, config, {
-      system: planRules(today, UNTRUSTED_RULE),
-      prompt: [
-        untrusted('labels', labels.map((l) => l.name).join('\n')),
-        untrusted('team', team.map((p) => p.name).join('\n')),
-        said ? untrusted('conversation', said) : '',
-        `Question: ${input.question}`,
-      ]
-        .filter(Boolean)
-        .join('\n\n'),
-      maxTokens: 1200,
-      schema: reportPlan,
-    })
-    const queries = readPlan(planned.value, {
-      asked: [input.question, ...input.history.map((h) => h.question)].join(' '),
-      labels: labels.map((l) => l.name),
-      timeZone: input.timeZone,
-      now,
-    })
-    if (!queries.length) {
-      const text =
-        plainAnswer(planned.value.reply ?? '') ||
-        'I can’t work that out from tickets and chats. Try asking how many, how fast, by whom or about what.'
-      return { value: { text, blocks: [] }, calls: [planned] }
-    }
-
-    const blocks: ReportBlock[] = []
-    for (const { view, question, period } of queries) {
-      const { tickets, chats } = await reportFacts(db, period, now)
-      blocks.push({ view, answer: answerQuestion(tickets, chats, question, period, now) })
-    }
-    return { value: { text: sayAnswer(blocks), blocks: withSomething(blocks) }, calls: [planned] }
+  const planned = await askModel(event, config, {
+    system: planRules(today, UNTRUSTED_RULE),
+    prompt: [
+      untrusted('labels', labels.map((l) => l.name).join('\n')),
+      untrusted('team', team.map((p) => p.name).join('\n')),
+      said ? untrusted('conversation', said) : '',
+      `Question: ${input.question}`,
+    ]
+      .filter(Boolean)
+      .join('\n\n'),
+    maxTokens: 1200,
+    schema: reportPlan,
   })
+  const queries = readPlan(planned.value, {
+    asked: [input.question, ...input.history.map((h) => h.question)].join(' '),
+    labels: labels.map((l) => l.name),
+    timeZone: input.timeZone,
+    now,
+  })
+  if (!queries.length) {
+    const text =
+      plainAnswer(planned.value.reply ?? '') ||
+      'I can’t work that out from tickets and chats. Try asking how many, how fast, by whom or about what.'
+    return { text, blocks: [], calls: [planned] }
+  }
+
+  const blocks: ReportBlock[] = []
+  for (const { view, question, period } of queries) {
+    const { tickets, chats } = await reportFacts(db, period, now)
+    blocks.push({ view, answer: answerQuestion(tickets, chats, question, period, now) })
+  }
+  return { text: sayAnswer(blocks), blocks: withSomething(blocks), calls: [planned] }
 }
 
 /** An overview without its empty parts; everything when all of them are. */

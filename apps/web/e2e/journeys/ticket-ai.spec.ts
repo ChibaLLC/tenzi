@@ -1,5 +1,5 @@
 import { test, expect } from '@playwright/test'
-import { roleContexts } from '../helpers'
+import { pretendAi, roleContexts } from '../helpers'
 
 test('ticket AI keeps summaries near the title and edits private until explicitly used', async ({
   browser,
@@ -19,7 +19,6 @@ test('ticket AI keeps summaries near the title and edits private until explicitl
     page.on('request', (req) => {
       if (req.method() === 'POST' && req.url().endsWith(`/tickets/${id}/comments`)) posts++
     })
-    await page.route('**/api/ai/status', (r) => r.fulfill({ json: { summaries: true, writing: true, triage: true } }))
     await page.route(`**/api/ai/tickets/${id}/summary`, (r) => {
       if (r.request().method() === 'GET') return r.fulfill({ body: 'null', contentType: 'application/json' })
       summaryCalls++
@@ -39,6 +38,7 @@ test('ticket AI keeps summaries near the title and edits private until explicitl
       })
     })
     await page.goto('/tickets?view=all', { waitUntil: 'networkidle' })
+    await pretendAi(page, { summaries: true, writing: true, triage: true })
     await page.getByRole('link', { name: 'Invoice columns missing', exact: true }).click()
     const tools = page.getByRole('region', { name: 'AI tools' })
     await tools.getByRole('button', { name: 'Summarise' }).click()

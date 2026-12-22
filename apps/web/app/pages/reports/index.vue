@@ -18,10 +18,7 @@ const {
   error,
   refresh,
 } = useFetch('/api/reports', { key: 'report', query: { days, timeZone }, server: false, lazy: true })
-const { data: ai } = useFetch<AiStatusDTO>('/api/ai/status', {
-  key: 'ai-status',
-  default: () => ({ summaries: false, writing: false, triage: false, insights: false }),
-})
+const { data: ai } = useAiStatus()
 
 const quiet = computed(() => {
   const r = report.value
@@ -42,10 +39,20 @@ const day = (d: string) => formatCalendarDay(d, { day: 'numeric', month: 'long' 
     <template #header>
       <AppNavbar title="Reports">
         <template #right>
+          <UButton
+            v-if="ai.insights || ai.assistant"
+            to="/ai"
+            icon="i-lucide-sparkles"
+            label="Ask a question"
+            color="neutral"
+            variant="outline"
+            aria-label="Ask a question"
+            :ui="{ label: 'hidden md:inline' }"
+            class="max-sm:size-11 max-sm:justify-center"
+          />
           <USelect v-model="days" :items="RANGES" aria-label="Period" class="w-36 max-sm:min-h-11" />
         </template>
       </AppNavbar>
-      <ReportTabs />
     </template>
 
     <template #body>

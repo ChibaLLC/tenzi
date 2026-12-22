@@ -1210,7 +1210,7 @@ export const aiUsage = sqliteTable(
   'ai_usage',
   {
     id: integer('id').primaryKey({ autoIncrement: true }),
-    feature: text('feature', { enum: ['summary', 'writing', 'triage', 'insights', 'test'] }).notNull(),
+    feature: text('feature', { enum: ['summary', 'writing', 'triage', 'insights', 'assistant', 'test'] }).notNull(),
     model: text('model').notNull(),
     inputTokens: integer('input_tokens').notNull().default(0),
     outputTokens: integer('output_tokens').notNull().default(0),

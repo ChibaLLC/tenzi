@@ -689,6 +689,7 @@ export interface AiStatusDTO {
   writing: boolean
   triage: boolean
   insights: boolean
+  assistant: boolean
 }
 
 /** Uptime monitoring (server/utils/monitoring.ts). Team only, except PublicServiceDTO. */
