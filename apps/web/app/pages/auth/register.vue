@@ -30,13 +30,18 @@ const ssoOnly = computed(() => !!sso.value && !providers.value.password)
 /** Without an invitation, the form only shows for the first account or when an admin has opened sign-up. */
 const closed = computed(() => !!signup.value && !invite.value && !signup.value.firstAccount && signup.value.mode === 'invite')
 
-const state = reactive<Partial<Schema>>({ email: invite.value?.email ?? '', name: '', password: '', confirm: '' })
+const state = reactive<Partial<Schema>>({
+  email: invite.value?.email ?? typedEarly('email'),
+  name: typedEarly('username'),
+  password: typedEarly('new-password'),
+  confirm: typedEarly('new-password', 1),
+})
 const loading = ref(false)
 const error = ref('')
 const { fetch: refreshSession, user } = useUserSession()
 
 // Suggest a username from the email until the person types their own.
-const nameTouched = ref(false)
+const nameTouched = ref(!!state.name)
 watch(
   () => state.email,
   (email) => {

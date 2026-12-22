@@ -7,7 +7,7 @@ useSeoMeta({ title: 'Reset password' })
 
 const schema = z.object({ email: z.email('Enter a valid email') })
 type Schema = z.output<typeof schema>
-const state = reactive<Partial<Schema>>({ email: '' })
+const state = reactive<Partial<Schema>>({ email: typedEarly('email') })
 const loading = ref(false)
 const sent = ref(false)
 const error = ref('')

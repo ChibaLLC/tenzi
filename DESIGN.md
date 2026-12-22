@@ -6,7 +6,7 @@ look: ink and ticket yellow, as on tenzi.app. An ink frame, a white page, one ac
 colors:
   primary: cobalt # app.config.ts; workspace branding can swap it for any Tailwind palette at runtime
   neutral: zinc
-  success: green # Nuxt UI defaults, darkened for text: success-700, warning-700, error-600, info-600
+  success: green # Nuxt UI defaults, darkened for text: success-800, warning-800, error-700, info-700
   warning: yellow
   error: red
   info: blue

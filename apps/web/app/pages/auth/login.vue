@@ -24,6 +24,9 @@ const [{ data: signup }, { data: providers }] = await Promise.all([
   useFetch<AuthProviders>('/api/auth/providers', { default: () => ({ password: true, oidc: null }) }),
 ])
 
+state.email = typedEarly('email')
+state.password = typedEarly('current-password')
+
 const redirect = computed(() => {
   const value = route.query.redirect
   return typeof value === 'string' && value.startsWith('/') && !value.startsWith('//') ? value : '/'
