@@ -12,7 +12,16 @@ import {
   slaHeadline,
   slaNow,
   startClock,
+  startClocks,
+  dueNotices,
+  moveClocks,
+  needsAnswered,
+  runSeparately,
+  slaEventAction,
+  slaRecipients,
+  subtractWork,
   workBetween,
+  type SlaSettings,
 } from '../shared/utils/sla'
 
 const at = (iso: string) => Date.parse(iso)
@@ -129,5 +138,172 @@ describe('what people read', () => {
     expect(slaHeadline([timer('running', 9), timer('late', 3)])?.dueAt).toBe(3)
     expect(slaHeadline([timer('met', 1), timer('running', 9)])?.dueAt).toBe(9)
     expect(slaHeadline([timer('met', 1), timer('paused', 2)])).toBeNull()
+  })
+})
+
+describe('a ticket’s timers', () => {
+  const MINUTE = 60_000
+  const settings = (patch: Partial<SlaSettings> = {}, targets: Partial<SlaSettings['targets']> = {}): SlaSettings => ({
+    ...SLA_DEFAULTS,
+    enabled: true,
+    timeZone: 'UTC',
+    ...patch,
+    targets: { ...SLA_DEFAULTS.targets, ...targets },
+  })
+  const open = (s: SlaSettings, openedAt: number, urgency: 'Default' | 'Urgent' | 'Emergency' = 'Default') => {
+    const { calendar, ...clocks } = startClocks({ urgency, openedAt }, s, null)
+    return { clocks: { ...clocks, status: 'Open' as const }, calendar }
+  }
+  const ticket = (
+    openedAt: number,
+    status: 'Open' | 'Pending' | 'Resolved' | 'Closed',
+    urgency = 'Default' as const,
+  ) => ({
+    urgency,
+    status,
+    openedAt,
+  })
+
+  it('keep the business hours they started with when the settings change', () => {
+    const before = settings({}, { Default: { firstReply: null, resolution: 240, aroundTheClock: false } })
+    const after = settings(
+      { timeZone: 'Asia/Tokyo', hours: SLA_DEFAULTS.hours.map(() => ({ from: 0, to: 60 })) },
+      { Default: { firstReply: null, resolution: 240, aroundTheClock: true } },
+    )
+    // Friday 14:00: due Monday 10:00. Pending at 16:00, with two working hours left.
+    const opened = at('2026-12-18T14:00Z')
+    const { clocks, calendar } = open(before, opened)
+    expect(iso(clocks.resolution!.dueAt)).toBe('2026-12-21T10:00')
+    const paused = moveClocks(clocks, ticket(opened, 'Pending'), after, calendar, at('2026-12-18T16:00Z'), false)
+    const resumed = moveClocks(paused, ticket(opened, 'Open'), after, calendar, at('2026-12-21T09:00Z'), false)
+    expect(iso(resumed.resolution!.dueAt)).toBe('2026-12-21T11:00')
+  })
+  it('keep counting day and night when that was the target’s choice', () => {
+    const before = settings({}, { Default: { firstReply: null, resolution: 16 * 60, aroundTheClock: true } })
+    const after = settings({}, { Default: { firstReply: null, resolution: 16 * 60, aroundTheClock: false } })
+    const opened = at('2026-12-18T14:00Z')
+    const { clocks, calendar } = open(before, opened)
+    const paused = moveClocks(clocks, ticket(opened, 'Pending'), after, calendar, at('2026-12-18T17:30Z'), false)
+    const resumed = moveClocks(paused, ticket(opened, 'Open'), after, calendar, at('2026-12-21T09:00Z'), false)
+    // 12.5 hours were left; not late at once.
+    expect(iso(resumed.resolution!.dueAt)).toBe('2026-12-21T21:30')
+  })
+
+  describe('when the urgency brings a target the ticket had none of', () => {
+    const s = settings(
+      {},
+      {
+        Default: { firstReply: null, resolution: null, aroundTheClock: false },
+        Emergency: { firstReply: 30, resolution: 240, aroundTheClock: true },
+      },
+    )
+    const opened = at('2026-12-21T09:00Z')
+    const later = at('2026-12-23T09:00Z')
+    const { clocks, calendar } = open(s, opened)
+    const raise = (status: 'Open' | 'Pending' | 'Resolved', answered: boolean) =>
+      moveClocks(
+        { ...clocks, status },
+        { ...ticket(opened, status), urgency: 'Emergency' },
+        s,
+        calendar,
+        later,
+        answered,
+      )
+
+    it('has no first reply timer once the team answered', () => {
+      expect(needsAnswered(clocks, { urgency: 'Emergency' }, s)).toBe(true)
+      expect(raise('Open', true).firstReply).toBeNull()
+      expect(clockState(raise('Open', false).firstReply!, false, later)).toBe('late')
+    })
+    it('waits while the ticket is Pending', () => {
+      const raised = raise('Pending', true)
+      expect(raised.resolution!.pausedAt).toBe(later)
+      expect(nextNotice(raised.resolution)).toBeNull()
+    })
+    it('starts nothing on a finished ticket', () => {
+      const raised = raise('Resolved', false)
+      expect([raised.firstReply, raised.resolution]).toEqual([null, null])
+    })
+  })
+
+  it('keep the time used when the urgency goes up and back down', () => {
+    const s = settings({}, { Emergency: { firstReply: 30, resolution: 240, aroundTheClock: true } })
+    const opened = at('2026-12-21T09:00Z')
+    const { clocks, calendar } = open(s, opened)
+    expect(iso(clocks.firstReply!.dueAt)).toBe('2026-12-21T17:00')
+    const t = opened + 5 * HOUR
+    const up = moveClocks(clocks, { ...ticket(opened, 'Open'), urgency: 'Emergency' }, s, calendar, t, false)
+    // Late by 4.5 hours, not just now.
+    expect(iso(up.firstReply!.dueAt)).toBe('2026-12-21T09:30')
+    const down = moveClocks(up, ticket(opened, 'Open'), s, calendar, t + MINUTE, false)
+    expect(iso(down.firstReply!.dueAt)).toBe('2026-12-21T17:00')
+  })
+  it('go back in working time too', () => {
+    // Monday 10:00 in Nairobi, three working hours back: Friday 15:00.
+    expect(iso(subtractWork(at('2026-12-21T07:00Z'), 3 * HOUR, nairobi))).toBe('2026-12-18T12:00')
+    for (let i = 0; i < 30; i++) {
+      const from = at('2026-03-01T00:00Z') + i * 13.3 * HOUR
+      const work = (1 + i * 2.1) * HOUR
+      expect(Math.round(workBetween(subtractWork(from, work, newYork), from, newYork))).toBe(Math.round(work))
+    }
+  })
+
+  it('count the team’s answer in a support chat before the ticket', () => {
+    const s = settings()
+    const opened = at('2026-12-21T09:00Z')
+    const { firstReply } = startClocks({ urgency: 'Default', openedAt: opened }, s, opened - HOUR)
+    expect(clockState(firstReply!, false, opened)).toBe('met')
+  })
+  it('take a reply after the ticket was closed as no later than the closing', () => {
+    const clock = startClock(at('2026-12-21T09:00Z'), 60, null)!
+    const answered = finishClock(pauseClock(clock, clock.dueAt - 1), clock.dueAt + 48 * HOUR)
+    expect(answered.doneAt).toBe(clock.dueAt - 1)
+    expect(clockState(answered, true, clock.dueAt + 48 * HOUR)).toBe('met')
+  })
+
+  it('follow their ticket while SLA timers are off, and start only while they are on', () => {
+    const updated = { type: 'ticket.updated', actorType: 'user', data: {} }
+    expect(slaEventAction(updated, false)).toBe('follow')
+    expect(slaEventAction({ ...updated, type: 'ticket.created' }, false)).toBe('follow')
+    expect(slaEventAction({ ...updated, type: 'ticket.created' }, true)).toBe('start')
+    const reply = { type: 'ticket.comment.created', actorType: 'user', data: { authorIsInternal: true } }
+    expect(slaEventAction(reply, false)).toBe('answer')
+    expect(slaEventAction({ ...reply, actorType: 'automation' }, true)).toBeNull()
+    expect(slaEventAction({ ...reply, data: { authorIsInternal: true, internal: true } }, true)).toBeNull()
+    expect(slaEventAction({ ...reply, data: { authorIsInternal: false } }, true)).toBeNull()
+  })
+  it('tell nobody about a ticket closed while the news was on its way', () => {
+    const s = settings()
+    const opened = at('2026-12-21T09:00Z')
+    const { clocks, calendar } = open(s, opened)
+    // The event log missed that the team answered and resolved it; the job sees the ticket as it is.
+    const now = opened + 9 * HOUR
+    expect(dueNotices(clocks, now).news).not.toEqual([])
+    const resolved = { ...ticket(opened, 'Resolved'), openedAt: opened }
+    const current = moveClocks(clocks, resolved, s, calendar, opened + HOUR, true)
+    expect(dueNotices(current, now).news).toEqual([])
+  })
+  it('only ever tell admins and members', () => {
+    const staff = ['admin', 'member']
+    expect(slaRecipients('member', staff)).toEqual(['member'])
+    // Assigned, then made External; or an app's agent.
+    expect(slaRecipients('former-member', staff)).toEqual(staff)
+    expect(slaRecipients(null, staff)).toEqual(staff)
+  })
+  it('tell the rest when one way of telling fails', async () => {
+    const ran: string[] = []
+    const failures: string[] = []
+    await runSeparately(
+      {
+        notify: async () => {
+          throw new Error('mail down')
+        },
+        event: async () => {
+          ran.push('event')
+        },
+      },
+      (step) => failures.push(step),
+    )
+    expect([ran, failures]).toEqual([['event'], ['notify']])
   })
 })

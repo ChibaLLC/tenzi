@@ -1,5 +1,5 @@
 import type { H3Event } from 'h3'
-import { and, asc, eq, lte } from 'drizzle-orm'
+import { and, asc, eq, inArray, isNull, lte, min, notInArray, or } from 'drizzle-orm'
 import { z } from 'zod'
 import { db, schema } from 'hub:db'
 
@@ -38,48 +38,40 @@ export async function slaSettings(): Promise<SlaSettings> {
   return (await getSetting('sla', slaSettingsShape)) ?? SLA_DEFAULTS
 }
 
-function calendarFor(settings: SlaSettings, urgency: TicketUrgency): SlaCalendar {
-  return settings.targets[urgency].aroundTheClock ? null : settings
-}
 const finished = (status: TicketStatus) => status === 'Resolved' || status === 'Closed'
 
 // --- following a ticket ----------------------------------------------------------------------------------------------
 
-type Clocks = Pick<SlaRow, 'firstReply' | 'resolution' | 'urgency' | 'status'>
+/** Accounts whose public replies aren't an answer: an automatic "we got it" isn't one. */
+const NOT_AN_ANSWER = ['automations', 'ai']
 
-/** The clocks after a change of urgency or status at `at`. */
-export function moveClocks(
-  clocks: Clocks,
-  ticket: Pick<TicketRow, 'urgency' | 'status' | 'createdAt'>,
-  settings: SlaSettings,
-  at: number,
-): Clocks {
-  let { firstReply, resolution } = clocks
-  if (ticket.urgency !== clocks.urgency) {
-    const before = calendarFor(settings, clocks.urgency)
-    const after = calendarFor(settings, ticket.urgency)
-    const target = settings.targets[ticket.urgency]
-    const opened = ticket.createdAt.getTime()
-    firstReply = retargetClock(firstReply, target.firstReply, at, before, after, opened)
-    resolution = retargetClock(resolution, target.resolution, at, before, after, opened)
-  }
-  if (ticket.status !== clocks.status) {
-    const calendar = calendarFor(settings, ticket.urgency)
-    const run = (clock: SlaClock | null, running: boolean) =>
-      clock && (running ? resumeClock(clock, at, calendar) : pauseClock(clock, at))
-    firstReply = run(firstReply, !finished(ticket.status))
-    resolution = run(resolution, ticket.status === 'Open')
-  }
-  return { firstReply, resolution, urgency: ticket.urgency, status: ticket.status }
+/** When the team first answered the ticket in public, if it did: a reply by an admin, member or app, not an automation. */
+async function firstTeamReplyAt(ticketId: number) {
+  const c = schema.comments
+  const u = schema.users
+  const [row] = await db
+    .select({ at: min(c.createdAt) })
+    .from(c)
+    .innerJoin(u, eq(c.authorId, u.id))
+    .where(
+      and(
+        eq(c.ticketId, ticketId),
+        eq(c.internal, false),
+        eq(u.isGuest, false),
+        inArray(u.role, [...INTERNAL_ROLES]),
+        or(isNull(u.botAppId), notInArray(u.botAppId, NOT_AN_ANSWER)),
+      ),
+    )
+  return row?.at ? new Date(row.at).getTime() : null
 }
 
-function nextNoticeAt(clocks: Pick<Clocks, 'firstReply' | 'resolution'>) {
+function nextNoticeAt(clocks: Pick<SlaClocks, 'firstReply' | 'resolution'>) {
   const next = [nextNotice(clocks.firstReply), nextNotice(clocks.resolution)].flatMap((n) => (n ? [n.at] : []))
   return next.length ? new Date(Math.min(...next)) : null
 }
 
 /** Saves clocks unless somebody else did first. Answers whether it was saved. */
-async function saveClocks(row: SlaRow, clocks: Clocks) {
+async function saveClocks(row: SlaRow, clocks: SlaClocks) {
   const [saved] = await db
     .update(s)
     .set({ ...clocks, nextNoticeAt: nextNoticeAt(clocks), revision: row.revision + 1 })
@@ -88,36 +80,42 @@ async function saveClocks(row: SlaRow, clocks: Clocks) {
   return saved ?? null
 }
 
-/** Called for every recorded event about a ticket. */
-export async function followSla(event: H3Event, row: EventRow) {
-  if (!['ticket.created', 'ticket.updated', 'ticket.comment.created'].includes(row.type)) return
-  const settings = await slaSettings()
-  if (!settings.enabled) return
-  const data = row.data as { id: number; ticketId?: number; internal?: boolean; authorIsInternal?: boolean }
-  const at = row.occurredAt.getTime()
-  const ticketId = row.type === 'ticket.comment.created' ? data.ticketId! : data.id
-  if (
-    row.type === 'ticket.comment.created' &&
-    (data.internal || !data.authorIsInternal || row.actorType === 'automation')
-  )
-    return
+const same = (a: SlaClocks, b: SlaClocks) =>
+  JSON.stringify([a.firstReply, a.resolution, a.urgency, a.status]) ===
+  JSON.stringify([b.firstReply, b.resolution, b.urgency, b.status])
 
-  if (row.type === 'ticket.created') await startSla(ticketId, settings)
+/**
+ * Called for every recorded event about a ticket. Timers that run keep following their ticket while SLA timers are off,
+ * so turning them on again doesn't warn about tickets answered or closed in between; only new timers and the news wait.
+ */
+export async function followSla(event: H3Event, row: EventRow) {
+  if (!slaEventAction(row, true)) return
+  const settings = await slaSettings()
+  const action = slaEventAction(row, settings.enabled)
+  if (!action) return
+  const data = row.data as { id: number; ticketId?: number }
+  const at = row.occurredAt.getTime()
+  const ticketId = action === 'answer' ? data.ticketId! : data.id
+  if (action === 'start') await startSla(ticketId, settings)
   for (let tries = 0; tries < 5; tries++) {
     const [current] = await db.select().from(s).where(eq(s.ticketId, ticketId))
     if (!current) return
     const ticket = await db.query.tickets.findFirst({ where: eq(schema.tickets.id, ticketId) })
     if (!ticket) return
-    const clocks = moveClocks(current, ticket, settings, at)
-    if (row.type === 'ticket.comment.created' && clocks.firstReply)
-      clocks.firstReply = finishClock(clocks.firstReply, at)
-    const same =
-      JSON.stringify([clocks.firstReply, clocks.resolution]) ===
-      JSON.stringify([current.firstReply, current.resolution])
-    if (same && clocks.urgency === current.urgency && clocks.status === current.status) break
+    const answered = needsAnswered(current, ticket, settings) && (await firstTeamReplyAt(ticketId)) !== null
+    const clocks = moveClocks(
+      current,
+      { ...ticket, openedAt: ticket.createdAt.getTime() },
+      settings,
+      current.calendar,
+      at,
+      answered,
+    )
+    if (action === 'answer' && clocks.firstReply) clocks.firstReply = finishClock(clocks.firstReply, at)
+    if (same(clocks, current)) break
     if (await saveClocks(current, clocks)) break
   }
-  await announceSla(event, ticketId)
+  if (settings.enabled) await announceSla(event, ticketId)
 }
 
 /** Only for tickets of people outside the team. */
@@ -129,16 +127,11 @@ async function startSla(ticketId: number, settings: SlaSettings) {
     .where(eq(schema.tickets.id, ticketId))
   if (!row || isInternal(row)) return
   const { urgency, createdAt } = row.ticket
-  const target = settings.targets[urgency]
-  const calendar = calendarFor(settings, urgency)
-  const opened = createdAt.getTime()
-  const clocks = {
-    firstReply: startClock(opened, target.firstReply, calendar),
-    resolution: startClock(opened, target.resolution, calendar),
-  }
+  // A ticket made from a support chat may already hold the team's answer.
+  const clocks = startClocks({ urgency, openedAt: createdAt.getTime() }, settings, await firstTeamReplyAt(ticketId))
   await db
     .insert(s)
-    .values({ ticketId, urgency, status: 'Open', ...clocks, nextNoticeAt: nextNoticeAt(clocks) })
+    .values({ ticketId, status: 'Open', ...clocks, nextNoticeAt: nextNoticeAt(clocks) })
     .onConflictDoNothing()
 }
 
@@ -181,76 +174,78 @@ async function announceSla(event: H3Event, ticketId: number) {
 
 // --- warnings and misses -----------------------------------------------------------------------------------------------
 
-/** At most this many tickets per run; the rest follow a minute later. */
-const NOTICES_PER_RUN = 50
+/**
+ * At most this many tickets per run; the rest follow a minute later. Each costs a few dozen queries and calls (more for
+ * a big team), and a Worker invocation has a limit: tickets that arrived over a weekend all fall due at once.
+ */
+export const SLA_NOTICES_PER_RUN = 20
 
 /** Every minute: tells the team about targets that are nearly or just missed. */
 export async function sendSlaNotices(event: H3Event) {
-  if (!(await slaSettings()).enabled) return { told: 0 }
+  const settings = await slaSettings()
+  if (!settings.enabled) return { told: 0 }
   const now = Date.now()
   const due = await db
     .select()
     .from(s)
     .where(lte(s.nextNoticeAt, new Date(now)))
     .orderBy(asc(s.nextNoticeAt))
-    .limit(NOTICES_PER_RUN)
+    .limit(SLA_NOTICES_PER_RUN)
   let told = 0
   for (const row of due) {
-    const clocks: Clocks = {
-      firstReply: row.firstReply,
-      resolution: row.resolution,
-      urgency: row.urgency,
-      status: row.status,
-    }
-    const news: { timer: SlaTimer; told: 1 | 2; dueAt: number }[] = []
-    for (const key of ['firstReply', 'resolution'] as const) {
-      // After a pause of the server only the miss is worth telling, not the warning before it.
-      for (let next = nextNotice(clocks[key]); next && next.at <= now; next = nextNotice(clocks[key])) {
-        const clock: SlaClock = { ...clocks[key]!, told: next.told }
-        clocks[key] = clock
-        const timer = key === 'firstReply' ? 'first_reply' : 'resolution'
-        const before = news.findIndex((n) => n.timer === timer)
-        if (before >= 0) news.splice(before, 1)
-        news.push({ timer, told: next.told, dueAt: clock.dueAt })
-      }
-    }
-    // Saved first: another server that got here at the same time finds it done.
-    if (!(await saveClocks(row, clocks))) continue
     const ticket = await db.query.tickets.findFirst({ where: eq(schema.tickets.id, row.ticketId) })
     if (!ticket) continue
+    // In case the event log missed a change (it failed, or is still on its way): the ticket as it is now. Its first
+    // reply timer is never created here, and its last change is the best guess of when it happened.
+    const current = moveClocks(
+      row,
+      { ...ticket, openedAt: ticket.createdAt.getTime() },
+      settings,
+      row.calendar,
+      Math.min(now, (ticket.updatedAt ?? ticket.createdAt).getTime()),
+      true,
+    )
+    const { clocks, news } = dueNotices(current, now)
+    // Saved first: another server that got here at the same time finds it done.
+    if (!(await saveClocks(row, clocks))) continue
     for (const item of news) {
-      await tellTeam(event, ticket, item, now).catch((error) =>
-        log.error('notice failed', {
-          ticketId: ticket.id,
-          error: error instanceof Error ? error.message : String(error),
-        }),
-      )
+      await tellTeam(event, ticket, item, now)
       told++
     }
-    await announceSla(event, ticket.id)
+    await announceSla(event, ticket.id).catch((error) => failed(ticket.id, 'announce', error))
   }
   if (told) log.info('told the team about targets', { told })
   return { told }
 }
 
-async function tellTeam(
-  event: H3Event,
-  ticket: TicketRow,
-  news: { timer: SlaTimer; told: 1 | 2; dueAt: number },
-  now: number,
-) {
+function failed(ticketId: number, step: string, error: unknown) {
+  log.error('notice failed', { ticketId, step, error: error instanceof Error ? error.message : String(error) })
+}
+
+/** The notification, the event (webhooks) and the automations: one failing doesn't stop the others. */
+async function tellTeam(event: H3Event, ticket: TicketRow, news: SlaNews, now: number) {
   const what = news.timer === 'first_reply' ? 'First reply' : 'Resolution'
   const when = news.told === 2 ? 'late' : `due in ${shortDuration(news.dueAt - now)}`
-  const people = await withoutSuspended(ticket.assigneeId ? [ticket.assigneeId] : await staffIds())
-  await notify(event, people, {
-    type: 'ticket',
-    message: `${what} ${when}: ${quotedTitle(ticket)}`,
-    summary: `${what} ${when}`,
-    link: ticketLink(ticket),
-  })
   const type = news.told === 2 ? 'ticket.sla.missed' : 'ticket.sla.warning'
-  const data = { ...(await ticketDTO(ticket)), timer: news.timer, dueAt: new Date(news.dueAt).toISOString() }
-  // Its own kind of subject, so the next change of the ticket is still compared with the ticket.
-  const row = await recordEvent(event, type, { type: 'ticket.sla', id: String(ticket.id) }, data)
-  await runAutomations(event, row)
+  await runSeparately(
+    {
+      notify: async () => {
+        // Never anyone outside the team, nor an app: an assignee who isn't an admin or member any more leaves it to them.
+        const people = await withoutSuspended(slaRecipients(ticket.assigneeId, await staffIds()))
+        await notify(event, people, {
+          type: 'ticket',
+          message: `${what} ${when}: ${quotedTitle(ticket)}`,
+          summary: `${what} ${when}`,
+          link: ticketLink(ticket),
+        })
+      },
+      event: async () => {
+        const data = { ...(await ticketDTO(ticket)), timer: news.timer, dueAt: new Date(news.dueAt).toISOString() }
+        // Its own kind of subject, so the next change of the ticket is still compared with the ticket.
+        const row = await recordEvent(event, type, { type: 'ticket.sla', id: String(ticket.id) }, data)
+        await runAutomations(event, row)
+      },
+    },
+    (step, error) => failed(ticket.id, step, error),
+  )
 }

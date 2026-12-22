@@ -9,7 +9,7 @@ import {
   uniqueIndex,
   type AnySQLiteColumn,
 } from 'drizzle-orm/sqlite-core'
-import type { SlaClock } from '../../shared/utils/sla'
+import type { SlaBusinessHours, SlaClock } from '../../shared/utils/sla'
 
 const createdAt = () =>
   integer('created_at', { mode: 'timestamp_ms' })
@@ -1955,6 +1955,8 @@ export const ticketSla = sqliteTable(
     status: text('status', { enum: ['Open', 'Pending', 'Resolved', 'Closed'] }).notNull(),
     firstReply: text('first_reply', { mode: 'json' }).$type<SlaClock | null>(),
     resolution: text('resolution', { mode: 'json' }).$type<SlaClock | null>(),
+    /** Business hours as they were when the ticket was opened: later changes to the settings don't move its timers. */
+    calendar: text('calendar', { mode: 'json' }).$type<SlaBusinessHours>().notNull(),
     /** When the team should be told something next. Null: nothing to say. */
     nextNoticeAt: integer('next_notice_at', { mode: 'timestamp_ms' }),
     /** Goes up with every change, so two servers never overwrite each other or tell people twice. */
