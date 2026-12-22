@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { withBase } from 'vitepress'
+import CopyForAi from './CopyForAi.vue'
 
 const jobs = [
   {
@@ -53,6 +54,7 @@ const jobs = [
         <p>
           Everything Tenzi does, and how to make it do it. <span class="hint">Press <kbd>/</kbd> to search.</span>
         </p>
+        <CopyForAi class="brief" />
       </div>
     </header>
     <div class="inner jobs">
@@ -91,6 +93,9 @@ h1 {
   margin-top: 2rem;
   font-size: 1.25rem;
   line-height: 1.4;
+}
+.brief {
+  margin-top: 1.75rem;
 }
 .hint {
   display: none;

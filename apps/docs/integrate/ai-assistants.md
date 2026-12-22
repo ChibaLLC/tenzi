@@ -62,11 +62,13 @@ buttons, and runs the skill's checks:
 
 Review the change as you would any other: the API key and signing secret must stay on your server.
 
-## What the skill doesn't cover
+## Copy a brief for any assistant
 
-Tenzi doesn't have a public API for staff work yet, such as listing every ticket, replying as an agent, managing
-projects, or receiving webhooks. The skill tells the assistant so, instead of letting it call the internal routes that
-Tenzi's own pages use.
+Select **Copy for AI** above the title of any page here, or on [tenzi.app](https://tenzi.app), and paste the text to
+your assistant. It says what Tenzi is and where to read about each job: starting out, working in Tenzi, or adding it to
+your product. Here, it also says which page you're on. There's nothing about you or your Tenzi in it.
+
+The same text is at [`for-ai.md`](https://chiballc.github.io/tenzi/for-ai.md).
 
 ## Give an assistant the whole documentation
 
