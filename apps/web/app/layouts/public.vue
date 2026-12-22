@@ -19,7 +19,7 @@ const front = computed(() => ['/', '/help'].includes(route.path.replace(/(.)\/$/
 <template>
   <div class="flex min-h-dvh flex-col bg-default">
     <!-- On the help pages the header is part of the yellow opening. -->
-    <header class="sticky top-0 z-30 border-b backdrop-blur-md" :class="front ? 'light border-transparent bg-ticket/90 text-default' : 'border-default/70 bg-default/80'">
+    <header class="sticky top-0 z-30 border-b backdrop-blur-md" :class="front ? 'light border-transparent bg-ticket text-ink' : 'border-default/70 bg-default/80'">
       <div class="mx-auto flex h-14 w-full max-w-5xl items-center gap-2 px-4 sm:px-6">
         <a v-if="rootBrandHref" :href="rootBrandHref" class="mr-2 flex min-w-0 items-center">
           <BrandMark :ink="front" />
@@ -33,7 +33,10 @@ const front = computed(() => ['/', '/help'].includes(route.path.replace(/(.)\/$/
             :key="item.to"
             :to="item.to"
             class="rounded-md px-2.5 py-1.5 text-sm transition-colors"
-            :class="item.active ? 'font-medium text-highlighted' : 'text-muted hover:text-highlighted'"
+            :class="[
+              item.active ? 'font-semibold text-highlighted' : front ? 'text-ink' : 'text-muted hover:text-highlighted',
+              front && 'hover:bg-ink/10',
+            ]"
             :aria-current="item.active ? 'page' : undefined"
           >
             {{ item.label }}
@@ -47,6 +50,7 @@ const front = computed(() => ['/', '/help'].includes(route.path.replace(/(.)\/$/
               color="neutral"
               variant="ghost"
               size="sm"
+              :class="front && 'text-ink hover:bg-ink/10'"
               :aria-label="colorMode.value === 'dark' ? 'Switch to light mode' : 'Switch to dark mode'"
               @click="colorMode.preference = colorMode.value === 'dark' ? 'light' : 'dark'"
             />
@@ -57,6 +61,7 @@ const front = computed(() => ['/', '/help'].includes(route.path.replace(/(.)\/$/
             variant="ghost"
             size="sm"
             class="hidden sm:inline-flex"
+            :class="front && 'text-ink hover:bg-ink/10'"
             label="Report an issue"
           />
           <UButton
@@ -66,6 +71,7 @@ const front = computed(() => ['/', '/help'].includes(route.path.replace(/(.)\/$/
             variant="ghost"
             size="sm"
             class="sm:hidden"
+            :class="front && 'text-ink hover:bg-ink/10'"
             aria-label="Report an issue"
           />
           <UButton
