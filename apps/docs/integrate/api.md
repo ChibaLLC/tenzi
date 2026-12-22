@@ -1,7 +1,7 @@
 # Use the API
 
 This page shows you how to work with Tenzi from scripts and other tools through its REST API: read and change
-tickets, support chats and tasks, and follow what happens. Calls act as you, through a personal access token.
+tickets, support chats and tasks, use the knowledge base, and follow what happens. Calls act as you, through a personal access token.
 
 To put a "Report a problem" button in another product for its own users, use an [integration flow](/integrate/)
 instead. To get changes pushed to you as they happen, see [Receive webhooks](/integrate/webhooks).
@@ -38,6 +38,8 @@ Role changes apply at once.
 | `conversations:read`, `conversations:write` | Support chats                                                                                                                                  |
 | `projects:read`                             | Projects and their boards                                                                                                                      |
 | `tasks:read`, `tasks:write`                 | Tasks and task comments                                                                                                                        |
+| `reports:read`                              | Numbers about every ticket and support chat, with the titles of a few examples                                                                 |
+| `articles:read`, `articles:write`           | Knowledge base articles: read them, published and internal; write drafts. No scope publishes, moves or deletes articles.                       |
 | `people:read`                               | The team list, and email addresses anywhere. Without it, `email` fields are removed from every answer.                                         |
 | `notifications:read`                        | Read interactive notification prompt responses (`GET /api/v1/notifications/prompts/{id}`) and request realtime tickets.                        |
 | `notifications:write`                       | Send notifications (with optional interactive prompts) to yourself or an active teammate, read prompt responses, and request realtime tickets. |
@@ -129,11 +131,55 @@ such as Postman, Insomnia, n8n and Zapier's API builder can import it.
 | `POST`   | `/agent-sessions/{id}/activities` | Report a thought, action, question, response or error ([Build an agent](/integrate/apps#build-an-agent))                                                                                                                                                                                                                                                                                          | None; questions and responses need the comment's scope |
 | `POST`   | `/notifications`                  | Send a notification to yourself (default) or an active teammate: `message`, optional `title`, optional relative `link` (starting with `/`), optional `userId`, `urgency` (`normal` or `urgent`), optional 2–5 interactive `options` (`{ id, label, style? }`), and optional `expiresInSec` (60–604800, default 86400). Returns `promptId` and `expiresAt` when `options` are included.            | `notifications:write`                                  |
 | `GET`    | `/notifications/prompts/{id}`     | Read status (`pending`, `answered`, `expired`) and selected option for an interactive prompt (readable by creator, recipient, or admin).                                                                                                                                                                                                                                                          | `notifications:read` or `notifications:write`          |
+| `GET`    | `/articles`                       | List the knowledge base's articles, without their text. `q` searches: every word must match. `status=published` searches only what customers can read; `status=internal` lists articles that aren't published.                                                                                                                                                                                    | `articles:read`                                        |
+| `GET`    | `/articles/{id}`                  | Get an article with the team's text and the published text                                                                                                                                                                                                                                                                                                                                        | `articles:read`                                        |
+| `POST`   | `/articles`                       | Create a draft: `title`, `body` (Markdown) and optional `parentId`. Admins and members only.                                                                                                                                                                                                                                                                                                      | `articles:write`                                       |
+| `PATCH`  | `/articles/{id}`                  | Replace a draft's `title` and `body`. Send the `revision` you read: if someone changed the article since, nothing is saved and you get `409`. What customers read doesn't change. Admins and members only.                                                                                                                                                                                        | `articles:write`                                       |
 | `GET`    | `/people`                         | The team: admins, members and viewers                                                                                                                                                                                                                                                                                                                                                             | `people:read`                                          |
+| `GET`    | `/reports`                        | How support is going over the last `days`: tickets opened and resolved, reply times, labels, people, busy hours                                                                                                                                                                                                                                                                                   |
+| `GET`    | `/reports/query`                  | One measure of tickets or chats, over any days, grouped and filtered; see [Ask for numbers](#ask-for-numbers)                                                                                                                                                                                                                                                                                     |
 | `GET`    | `/labels`                         | Labels for tickets and tasks, with their descriptions                                                                                                                                                                                                                                                                                                                                             | None                                                   |
 | `GET`    | `/events`                         | What happened, oldest first                                                                                                                                                                                                                                                                                                                                                                       | The area's read scope                                  |
 
+### Ask for numbers
+
+`GET /reports/query` counts for you, so you don't have to page through tickets. It needs `reports:read` and is for the
+team only.
+
+```bash
+curl "https://tickets.example.com/api/v1/reports/query?measure=first_reply&by=assignee&from=2026-12-01&to=2026-12-22&timeZone=Africa/Nairobi" \
+  -H "Authorization: Bearer $TENZI_TOKEN"
+```
+
+| Parameter | Values |
+| --- | --- |
+| `measure` | Required. `opened`, `resolved`, `open` (open now, whatever the days), `first_reply` and `resolution` (median minutes), or `sla_met` (percent) |
+| `about` | `tickets` (default) or `chats`. Chats have only `opened`, `open` and `first_reply` |
+| `by` | `day`, `week`, `month`, `weekday`, `hour`, `urgency`, `status`, `label`, `assignee` or `company` |
+| `from`, `to` | Days, both included, such as `2026-12-01`. The last 30 days by default; 366 at most |
+| `urgency`, `label`, `assignee`, `company` | Only these. Names, or `none` for tickets without one |
+| `words` | Words that are all in the title |
+| `timeZone` | Where days start and end. `UTC` by default |
+
+The answer has the `measure` and `about` you asked for, a `unit` (`count`, `minutes` or `percent`), the `total`, the
+`sample` it's worked out from, a row for each group in `rows`, and up to eight `examples`. `by=day` over more than 92
+days answers by `week`; `by` in the answer says which.
+
 Answers have the same shape as what Tenzi's own pages show, so a ticket from the API looks like a ticket on screen.
+
+Articles (`GET /articles`, `GET /articles/{id}`) keep what customers can read apart from the team's text:
+
+| Field                             | Type             | Description                                                                                                                       |
+| --------------------------------- | ---------------- | --------------------------------------------------------------------------------------------------------------------------------- |
+| `status`                          | string           | `published`: anyone can read it in the help centre. `internal`: only the team can.                                                |
+| `publicUrl`                       | string or `null` | Its address in the help centre while it's published.                                                                              |
+| `publishedTitle`, `publishedBody` | string or `null` | What the help centre shows. `null` while it's internal. `publishedBody` only from `GET /articles/{id}`.                           |
+| `title`, `body`                   | string           | The team's text. It may have changes that aren't published, so don't show it to customers. `body` only from `GET /articles/{id}`. |
+| `hasUnpublishedChanges`           | boolean          | It's published, and the team's text is different.                                                                                 |
+| `revision`                        | integer          | The version of the team's text. Send it back when you change the article. Not in the list.                                        |
+
+Creating or changing an article answers with the same fields, without the texts. The API can't publish, move or delete
+an article; someone on the team does that in the [knowledge base](/use/knowledge-base).
 
 People (`GET /me`, `GET /people`, board `members`) look like this:
 
@@ -180,6 +226,7 @@ Comments also carry `authorAvatarUrl`.
 | `403`  | `insufficient_scope`     | The token lacks the scope named in `message`.                                                                              |
 | `403`  | None                     | Your role doesn't allow it, for example a viewer changing a ticket.                                                        |
 | `404`  | `not_found`              | No such endpoint. Missing tickets and tasks answer `404` too, with a message.                                              |
+| `409`  | `article_changed`        | Someone changed the article after the `revision` you sent. Get it again and make your change to the newer text.            |
 | `422`  | `idempotency_key_reused` | The `Idempotency-Key` was used for a different request.                                                                    |
 | `429`  | `rate_limited`           | Over the per-token limit, or 30 calls with unknown tokens from your address in 15 minutes. Wait for `Retry-After` seconds. |
 
@@ -202,4 +249,5 @@ Each event type needs the read scope of its area, such as `tickets:read` for `ti
 - [Receive webhooks](/integrate/webhooks)
 - [Connect an AI assistant (MCP)](/integrate/mcp)
 - [Use an AI coding assistant](/integrate/ai-assistants)
+- [Write in the knowledge base](/use/knowledge-base)
 - [Roles and permissions](/reference/roles)

@@ -44,6 +44,15 @@ export interface PublicArticleDTO extends PublicArticleItem {
   updatedAt: string | number | Date
 }
 
+/** An article the AI was given for a draft: shown to the person who asked (server/utils/reply-articles.ts). */
+export interface DraftArticle {
+  id: number
+  title: string
+  published: boolean
+  /** In the help centre for a reply, in the knowledge base for an internal note. */
+  path: string
+}
+
 export type ArticleNode<T> = T & { children: ArticleNode<T>[] }
 
 /** A list in order as a tree. Items whose parent isn't in the list are at the top. */
@@ -96,9 +105,9 @@ export function articleIdFromSlug(slug: string) {
  * editor writes `ERR_TIMEOUT` as `ERR\_TIMEOUT`.
  */
 export function searchWords(text: string) {
-  const words = text.toLowerCase().match(/[\p{L}\p{N}][\p{L}\p{N}'’-]*/gu) ?? []
-  return [...new Set(words)].filter((word) => word.length > 1).slice(0, 8)
+  return [...new Set(allWords(text))].filter((word) => word.length > 1).slice(0, 8)
 }
+const allWords = (text: string) => text.toLowerCase().match(/[\p{L}\p{N}][\p{L}\p{N}'’-]*/gu) ?? []
 
 /** Cloudflare D1 refuses a LIKE pattern longer than 50 bytes. */
 const LIKE_PATTERN_BYTES = 50
@@ -134,6 +143,26 @@ const COMMON = new Set(
 )
 export function questionWords(text: string) {
   return searchWords(text).filter((word) => word.length > 2 && !COMMON.has(word))
+}
+
+/** Words of a message that say nothing about its subject. */
+const POLITE = new Set(
+  'hello dear thanks thank regards kind best sincerely would could should just some been being there they them then than also still about after before because want need tried trying cannot'.split(
+    ' ',
+  ),
+)
+/**
+ * The words that say what a ticket is about, those of the first text first, at most twelve. Unlike `questionWords`, it
+ * takes whole messages: addresses and small talk don't count.
+ */
+export function tellingWords(texts: string[]) {
+  const words = texts.flatMap((text) => allWords(text.replace(/https?:\/\/\S+|\S+@\S+/g, ' ')))
+  return [...new Set(words)]
+    .filter((word) => {
+      const plain = word.replace(/['’]/g, '')
+      return plain.length > 2 && !COMMON.has(plain) && !POLITE.has(plain)
+    })
+    .slice(0, 12)
 }
 
 /** `@name`s in a text, outside code. The editor writes `@jane_doe` as `@jane\_doe`. */

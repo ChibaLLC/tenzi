@@ -50,7 +50,7 @@ const MAX_DAYS = 4000
 export type SlaCalendar = Pick<SlaSettings, 'timeZone' | 'hours'> | null
 
 const formats = new Map<string, Intl.DateTimeFormat>()
-function wallClock(at: number, timeZone: string) {
+export function wallClock(at: number, timeZone: string) {
   let format = formats.get(timeZone)
   if (!format) {
     format = new Intl.DateTimeFormat('en-US', {
@@ -71,7 +71,7 @@ function wallClock(at: number, timeZone: string) {
 }
 
 /** The moment a clock on the wall in `timeZone` shows `wall` (a UTC date holding local fields). */
-function momentOf(wall: number, timeZone: string) {
+export function momentOf(wall: number, timeZone: string) {
   let at = wall
   // Twice, for the days the clocks change.
   for (let i = 0; i < 2; i++) at += wall - wallClock(at, timeZone)
