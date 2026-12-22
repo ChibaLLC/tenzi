@@ -3,10 +3,12 @@ import { roleContexts } from '../helpers'
 
 test('the team reads reports and asks about them; people outside it can’t', async ({ browser, baseURL }) => {
   const roles = await roleContexts(browser)
-  const headers = { origin: baseURL!, 'x-forwarded-for': '203.0.113.171' }
+  const headers = { origin: baseURL! }
+  // A visitor of its own: the customer of the other journeys may only open so many tickets.
+  const visitor = await browser.newContext({ extraHTTPHeaders: { 'x-forwarded-for': '203.0.113.172' } })
   try {
     const title = 'Reports journey: receipt is missing'
-    const opened = await roles.external.request.post('/api/tickets', {
+    const opened = await visitor.request.post('/api/tickets', {
       headers,
       multipart: { title, info: 'No receipt.' },
     })
@@ -91,6 +93,6 @@ test('the team reads reports and asks about them; people outside it can’t', as
     await page.getByRole('button', { name: 'New chat' }).click()
     await expect(page.getByRole('heading', { name: 'What would you like to know?' })).toBeVisible()
   } finally {
-    await Promise.all(Object.values(roles).map((c) => c.close()))
+    await Promise.all([visitor, ...Object.values(roles)].map((c) => c.close()))
   }
 })
