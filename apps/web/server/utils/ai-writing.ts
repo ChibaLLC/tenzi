@@ -9,7 +9,7 @@ import { db, schema } from 'hub:db'
  */
 
 /** The thread as plain text, newest kept when it's long. */
-async function threadText(ticket: typeof schema.tickets.$inferSelect, includeNotes: boolean) {
+export async function threadText(ticket: typeof schema.tickets.$inferSelect, includeNotes: boolean) {
   const comments = await db.select().from(schema.comments).where(eq(schema.comments.ticketId, ticket.id)).orderBy(asc(schema.comments.createdAt), asc(schema.comments.id))
   const visible = includeNotes ? comments : visibleComments(comments)
   const people = await namesFor(visible.map((c) => c.authorId))
@@ -64,6 +64,36 @@ const MODE_INSTRUCTIONS: Record<(typeof WRITING_MODES)[number], string> = {
   friendlier: 'Make this text warmer and friendlier, keeping it professional and the same meaning.',
   formal: 'Make this text more formal and polished, same meaning.',
   fix: 'Fix spelling, grammar and punctuation only. Change nothing else.',
+}
+
+/**
+ * A message to a customer (or a note) that someone asked the assistant for. The writer is a separate call that never
+ * gets what the assistant read: for a customer, only what they can see already and published articles.
+ */
+export async function draftMessage(
+  event: H3Event,
+  config: AiConfig,
+  user: { name: string },
+  input: { title: string; info: string; thread: string; latest: string; internal: boolean; asked: string[]; customer: string },
+) {
+  const articles = await articlesForDraft(db, [input.title, input.latest, input.info], input.internal, (path) => publicUrl(event, path))
+  const answer = await askModel(event, config, {
+    system: [
+      `You help ${user.name}, on a support team, write ${input.internal ? 'an internal note for colleagues' : 'a reply to the person who asked for help'}.`,
+      UNTRUSTED_RULE,
+      `Your teammate says what to write. Say that, all of it, and add nothing: no advice, steps, causes, dates or promises of your own. A few sentences at most, without To, From or Subject lines. ${input.internal ? 'Write to colleagues.' : `Write to the customer, ${input.customer}: friendly, specific and brief. The others in the thread are your colleagues. Never mention that someone asked you to write.`}`,
+      ...(articles.rule ? [`${articles.rule} Only use one when your teammate asks for an explanation or instructions.`] : []),
+      'Answer with the text only, in Markdown, in the language of the thread. No preamble, no quotes around it, no placeholders.',
+    ].join('\n'),
+    prompt: [
+      untrusted('thread', `Title: ${input.title}\n\n${input.info}\n\n--- Messages ---\n${input.thread || '(none yet)'}`),
+      ...articles.texts.map((text) => untrusted('article', text)),
+      ...(input.asked.length > 1 ? [`Earlier, your teammate said:\n${input.asked.slice(0, -1).join('\n')}`] : []),
+      `Your teammate says now: ${input.asked.at(-1)}\n\nWrite the ${input.internal ? 'note' : 'reply'}.`,
+    ].join('\n\n'),
+    maxTokens: 800,
+  })
+  return { answer, articles: articles.shown }
 }
 
 export const writingBody = z

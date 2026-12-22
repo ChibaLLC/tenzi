@@ -89,6 +89,7 @@ export default defineConfig({
           { text: 'Publish an issue', link: '/use/public-issues' },
           { text: 'Answer chats', link: '/use/support-inbox' },
           { text: 'Write in the knowledge base', link: '/use/knowledge-base' },
+          { text: 'Ask the assistant', link: '/use/assistant' },
           { text: 'Plan work in projects', link: '/use/projects' },
           { text: 'Read reports', link: '/use/reports' },
           { text: 'Get notifications', link: '/use/notifications' },

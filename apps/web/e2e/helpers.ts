@@ -33,6 +33,21 @@ export async function call(
   return response
 }
 
+/** Shows the pages these AI features as on, without a provider: asks for their status again, answered here. */
+export async function pretendAi(
+  page: Page,
+  on: Partial<Record<'summaries' | 'writing' | 'triage' | 'insights' | 'assistant', boolean>>,
+) {
+  await page.route('**/api/ai/status', (r) =>
+    r.fulfill({ json: { summaries: false, writing: false, triage: false, insights: false, assistant: false, ...on } }),
+  )
+  await page.evaluate(() =>
+    (window as unknown as { useNuxtApp: () => { callHook: (name: string, keys: string[]) => Promise<void> } })
+      .useNuxtApp()
+      .callHook('app:data:refresh', ['ai-status']),
+  )
+}
+
 /** Where e2e/auth.setup.ts saves each role's sign-in. */
 export function authFile(role: Role) {
   return fileURLToPath(new URL(`./.auth/${role}.json`, import.meta.url))

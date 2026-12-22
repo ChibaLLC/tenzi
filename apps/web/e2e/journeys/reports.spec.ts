@@ -1,7 +1,7 @@
 import { expect, test } from '@playwright/test'
-import { roleContexts } from '../helpers'
+import { pretendAi, roleContexts } from '../helpers'
 
-test('the team reads reports and asks about them; people outside it can’t', async ({ browser, baseURL }) => {
+test('the team reads reports; people outside it can’t', async ({ browser, baseURL }) => {
   const roles = await roleContexts(browser)
   const headers = { origin: baseURL! }
   // A visitor of its own: the customer of the other journeys may only open so many tickets.
@@ -51,18 +51,10 @@ test('the team reads reports and asks about them; people outside it can’t', as
 
     for (const path of ['/api/reports', '/api/reports/query?measure=opened'])
       expect((await roles.external.request.get(path)).status()).toBe(404)
-    expect(
-      (await roles.external.request.post('/api/reports/ask', { headers, data: { question: 'How many?' } })).status(),
-    ).toBe(404)
-    expect(
-      (await roles.member.request.post('/api/reports/ask', { headers, data: { question: 'How many?' } })).status(),
-    ).toBe(403) // AI is off
 
     const page = await roles.viewer.newPage()
-    await page.route('**/api/ai/status', (r) =>
-      r.fulfill({ json: { summaries: false, writing: false, triage: false, insights: true } }),
-    )
     await page.goto('/', { waitUntil: 'networkidle' })
+    await pretendAi(page, { insights: true })
     await page.getByRole('link', { name: 'Reports', exact: true }).click()
     await expect(page.getByRole('heading', { level: 1, name: /resolved$/ })).toBeVisible()
     await expect(page.getByRole('heading', { name: 'Opened and resolved' })).toBeVisible()
@@ -71,36 +63,12 @@ test('the team reads reports and asks about them; people outside it can’t', as
     await expect(page).toHaveURL(/days=7/)
     await expect(page.getByText('All 7 days')).toBeVisible()
 
-    let asks = 0
-    await page.route('**/api/reports/ask', (r) => {
-      asks++
-      if (asks === 1)
-        return r.fulfill({ status: 502, json: { message: 'The AI provider didn’t answer. Try again in a moment.' } })
-      return r.fulfill({
-        json: {
-          text: 'One, **resolved** the same day.',
-          blocks: [
-            { view: 'bars', answer: counted },
-            { view: 'tickets', answer: counted },
-          ],
-        },
-      })
-    })
-    await page.getByRole('link', { name: 'Ask', exact: true }).click()
-    await page.getByLabel('Your question').fill('How many receipts went missing?')
-    await page.keyboard.press('Enter')
-    await expect(page.getByText('The AI provider didn’t answer')).toBeVisible()
-    await page.getByRole('button', { name: 'Try again' }).click()
-    await expect(page.getByText('One, resolved the same day.')).toBeVisible()
-    await page.getByText('Look at some of them').click()
-    await expect(page.getByRole('link', { name: title })).toHaveCount(2)
-    await page.getByRole('link', { name: title }).first().click()
-    await expect(page).toHaveURL(new RegExp(`/tickets/${id}`))
-    // Still there on the way back, and gone when asked.
-    await page.goBack()
-    await expect(page.getByText('One, resolved the same day.')).toBeVisible()
-    await page.getByRole('button', { name: 'New chat' }).click()
+    // Asking about them is in the AI tab, with or without the rest of the assistant.
+    await page.getByRole('link', { name: 'Ask a question' }).click()
+    await expect(page).toHaveURL(/\/ai$/)
     await expect(page.getByRole('heading', { name: 'What would you like to know?' })).toBeVisible()
+    await page.goto('/reports/ask')
+    await expect(page).toHaveURL(/\/ai$/)
   } finally {
     await Promise.all([visitor, ...Object.values(roles)].map((c) => c.close()))
   }

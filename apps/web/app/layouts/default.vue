@@ -29,6 +29,9 @@ function openNotifications(): void {
 }
 // Open/unread chats for the sidebar badge (team only; kept live by the composable).
 const { stats: inbox } = useSupportInbox()
+// The assistant is only there once an admin turned it on.
+const { data: ai, refresh: refreshAi } = useAiStatus()
+const assistant = computed(() => internal.value && (ai.value.assistant || ai.value.insights))
 
 // Monitors that are down, and pages nobody has acknowledged: badges under Operations (the team only). Pages change in
 // realtime; monitors are checked every minute or more, so the count also follows on a timer and when the tab is back.
@@ -69,13 +72,14 @@ watch(
     refreshOps()
     refreshProjects()
     refreshPlan()
+    refreshAi()
   },
 )
 
 const route = useRoute()
 const path = computed(() => route.path)
 const under = (prefix: string) => path.value === prefix || path.value.startsWith(`${prefix}/`)
-const access = computed(() => ({ internal: internal.value, staff: staff.value, admin: admin.value, managed: managed.value }))
+const access = computed(() => ({ internal: internal.value, staff: staff.value, admin: admin.value, managed: managed.value, assistant: assistant.value }))
 
 // A selected chat is a detail view even though it shares the list's path.
 const phoneTabsPreference = usePhoneTabsPreference()
@@ -149,6 +153,7 @@ const mainLinks = computed<NavigationMenuItem[]>(() =>
         { label: 'Tickets', icon: 'i-lucide-life-buoy', to: '/tickets', active: under('/tickets') },
         { label: 'My tasks', icon: 'i-lucide-circle-check-big', to: '/my-tasks', active: path.value === '/my-tasks' },
         { label: 'Knowledge base', icon: 'i-lucide-book-open', to: '/articles', active: under('/articles') },
+        ...(assistant.value ? [{ label: 'AI', icon: 'i-lucide-sparkles', to: '/ai', active: under('/ai') }] : []),
       ]
     : [
         { label: 'Home', icon: 'i-lucide-house', to: '/', active: path.value === '/' },

@@ -73,7 +73,7 @@ const canTicketConversation = computed(() => toTicket.value && ticketAs.value ==
 
 // --- AI writing help (staff, when on) ---
 const { staff } = useAccess()
-const { data: aiStatus } = useFetch<AiStatusDTO>('/api/ai/status', { key: 'ai-status', getCachedData: keepAcrossPages, default: () => ({ summaries: false, writing: false, triage: false, insights: false }), immediate: !!props.aiTicketId && staff.value })
+const { data: aiStatus } = useAiStatus()
 const aiOn = computed(() => !!props.aiTicketId && staff.value && aiStatus.value.writing)
 const writing = ref(false)
 const preview = ref('')

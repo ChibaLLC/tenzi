@@ -54,15 +54,6 @@ async function look() {
       </div>
       <div class="flex gap-2">
         <UButton
-          v-if="insights"
-          to="/reports/ask"
-          label="Ask a question"
-          color="neutral"
-          variant="ghost"
-          size="sm"
-          class="max-sm:min-h-11"
-        />
-        <UButton
           :label="insights ? 'Look again' : 'Find topics'"
           icon="i-lucide-sparkles"
           color="neutral"
