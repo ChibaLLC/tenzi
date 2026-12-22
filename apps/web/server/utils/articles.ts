@@ -11,7 +11,7 @@ export function storedBody(body: string) {
   const files = sitePath('/files/')
   return files === '/files/' ? body : body.replaceAll(`](${files}`, '](/files/')
 }
-function shownBody(body: string) {
+export function shownBody(body: string) {
   const files = sitePath('/files/')
   return files === '/files/' ? body : body.replaceAll('](/files/', `](${files}`)
 }
@@ -136,7 +136,7 @@ export async function notifyArticleMentions(event: H3Event, by: PublicUser, befo
   })
 }
 
-/** Deletes an article and everything in it. Returns how many. */
+/** Deletes an article and everything in it. Returns their ids. */
 export async function deleteArticle(id: number) {
   const ids = [...articleFamily(await articleList(), id)]
   // Pictures another article still shows stay, with that article.
@@ -145,7 +145,7 @@ export async function deleteArticle(id: number) {
   // Those deepest down go first, so nothing is left pointing at a parent that is gone.
   for (const group of chunk(ids.toReversed(), 80)) await db.delete(a).where(inArray(a.id, group))
   await deleteBlobs(files)
-  return ids.length
+  return ids
 }
 
 // --- Search ----------------------------------------------------------------------------------------------------------

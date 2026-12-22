@@ -52,7 +52,7 @@ export function setRealtimeEndpoint(value: RealtimeEndpoint | null) {
 }
 
 /** `base` is the path the site is served at (`/` or e.g. `/acme/`): the realtime routes live under it. */
-async function transportUrl(path: string, base: string, ws: boolean) {
+export async function transportUrl(path: string, base: string, ws: boolean) {
   if (!endpoint) {
     const url = new URL(joinBasePath(base, path), location.href)
     if (ws) url.protocol = location.protocol === 'https:' ? 'wss:' : 'ws:'

@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import type { DropdownMenuItem } from '@nuxt/ui'
+import { leavesNothing } from '#shared/utils/article/editor'
 
 /** An open article: written in place by admins and members, read by viewers. */
 const props = defineProps<{ id: number; editable: boolean; people: PublicUser[] }>()
@@ -21,13 +22,55 @@ const {
   saving,
   failed,
   dirty,
-  take,
+  useTheirs,
+  live,
+  connecting,
   save,
   keepBoth,
   publish,
-} = useArticleEditing(props.id)
+} = useArticleEditing(
+  props.id,
+  () => props.editable,
+  () => text.value?.markdown(),
+)
 
-const text = useTemplateRef<{ focus: () => void }>('text')
+const text = useTemplateRef<{ focus: () => void; markdown: () => string | undefined }>('text')
+const titleField = useTemplateRef<{ textareaRef: HTMLTextAreaElement | null }>('titleField')
+const sharedTitle = useSharedText(
+  () => (live.value?.state.document ? live.value.doc.getText('title') : null),
+  () => titleField.value?.textareaRef,
+)
+const shownTitle = computed({
+  get: () => (live.value?.state.document ? sharedTitle.value.value : title.value),
+  set: (value) => (live.value ? sharedTitle.write(value) : (title.value = value)),
+})
+const state = computed(() => live.value?.state)
+/** Writing stops where nothing written would be kept. */
+const stopped = computed(
+  () => connecting.value || state.value?.status === 'ended' || (!!live.value && !state.value?.document),
+)
+const progress = computed(() => {
+  if (state.value?.status === 'offline') return dirty.value ? 'Offline, not saved yet' : 'Offline'
+  return dirty.value || saving.value ? 'Saving…' : 'Saved'
+})
+const problem = computed(() => {
+  if (state.value?.status === 'ended') {
+    return {
+      title: 'You can’t write in this article any more',
+      description: 'Your access changed, or Tenzi was updated. Reload the page to go on.',
+    }
+  }
+  if (state.value?.problem === 'too_long') {
+    return {
+      title: 'Your changes aren’t saved',
+      description: 'The article is too long. Move a part to another article.',
+    }
+  }
+  if (state.value?.problem) {
+    return { title: 'Your changes aren’t saved yet', description: 'Tenzi keeps trying. Leave this page open.' }
+  }
+  return null
+})
 const busy = ref(false)
 const confirmPublish = ref(false)
 
@@ -155,7 +198,7 @@ const shown = computed(() =>
 )
 const touch = 'max-lg:min-h-11 max-lg:min-w-11 max-lg:justify-center'
 
-useSeoMeta({ title: () => title.value || 'Knowledge base' })
+useSeoMeta({ title: () => shownTitle.value || 'Knowledge base' })
 await loaded()
 </script>
 
@@ -200,14 +243,15 @@ await loaded()
         </template>
       </nav>
       <p class="ml-auto shrink-0 text-xs text-muted">
-        <template v-if="editable && !theirs && !failed">{{ dirty || saving ? 'Saving…' : 'Saved' }}</template>
+        <template v-if="editable && !theirs && !failed && !problem && !connecting">{{ progress }}</template>
       </p>
+      <ArticlePeople v-if="state?.people.length" :people="state.people" />
       <template v-if="editable">
         <UButton
           v-if="!article.published"
           label="Publish"
           :loading="busy"
-          :disabled="!title.trim() || !!theirs"
+          :disabled="!shownTitle.trim() || !!theirs"
           :class="touch"
           @click="confirmPublish = true"
         />
@@ -215,7 +259,7 @@ await loaded()
           v-else-if="changed"
           label="Publish changes"
           :loading="busy"
-          :disabled="!title.trim() || !!theirs"
+          :disabled="!shownTitle.trim() || !!theirs"
           :class="touch"
           @click="setPublished(true)"
         />
@@ -246,7 +290,7 @@ await loaded()
               loading: busy,
               onClick: () => void keepMine(),
             },
-            { label: 'Use their version', color: 'neutral', variant: 'ghost', onClick: () => take(theirs!) },
+            { label: 'Use their version', color: 'neutral', variant: 'ghost', onClick: useTheirs },
           ]"
         />
         <UAlert
@@ -259,9 +303,19 @@ await loaded()
           :actions="[{ label: 'Try again', loading: saving, onClick: () => void save() }]"
         />
 
+        <UAlert
+          v-else-if="problem"
+          :color="state?.status === 'ended' ? 'warning' : 'error'"
+          variant="subtle"
+          class="mb-6"
+          v-bind="problem"
+        />
+
         <template v-if="editable">
           <UTextarea
-            v-model="title"
+            ref="titleField"
+            v-model="shownTitle"
+            :readonly="stopped"
             :rows="1"
             autoresize
             :autofocus="!article.title && !article.body"
@@ -273,10 +327,22 @@ await loaded()
             :ui="{
               base: 'p-0 text-[2rem] sm:text-[2rem] md:text-[2rem] leading-tight font-extrabold tracking-[-0.035em] text-highlighted resize-none',
             }"
+            @keydown="sharedTitle.onKeydown"
             @keydown.enter.prevent="text?.focus()"
           />
           <ClientOnly>
-            <ArticleTextEditor ref="text" v-model="body" :people="people" :upload="upload" class="mt-4" />
+            <!-- Another document is another editor. -->
+            <ArticleTextEditor
+              v-if="!stopped"
+              ref="text"
+              :key="state?.document ?? 0"
+              v-model="body"
+              :live="live ?? undefined"
+              :people="people"
+              :upload="upload"
+              class="mt-4"
+            />
+            <MDC v-else-if="body" :value="body" :parser-options="userMarkdown" class="mt-4 break-words" />
             <template #fallback>
               <MDC v-if="body" :value="body" :parser-options="userMarkdown" class="mt-4 break-words" />
             </template>

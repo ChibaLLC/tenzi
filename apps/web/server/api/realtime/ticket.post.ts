@@ -7,7 +7,8 @@
 export default defineEventHandler(async (event) => {
   const authHeader = getRequestHeader(event, 'authorization') ?? ''
   let userId: string
-  if (/^Bearer\s+tk[poa]_/i.test(authHeader)) {
+  // The apps' own sign-in looks like an API token, but is as good as a session (server/middleware/2.native-token.ts).
+  if (!currentAppGrant(event) && /^Bearer\s+tk[poa]_/i.test(authHeader)) {
     const { user, scopes } = await authenticateToken(event)
     if (!scopes.includes('notifications:write') && !scopes.includes('notifications:read')) {
       throw apiError(
@@ -23,5 +24,5 @@ export default defineEventHandler(async (event) => {
     userId = user.id
   }
   setHeader(event, 'cache-control', 'no-store')
-  return newRealtimeTicket(userId)
+  return newRealtimeTicket(userId, currentAppGrant(event))
 })

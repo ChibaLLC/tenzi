@@ -28,6 +28,11 @@ beforeAll(() => {
     useUserSession: () => ({ user: ref({ id: 'me' }) }),
     useArticles: () => ({ items: ref([]), refresh: async () => {} }),
     onRealtime: () => {},
+    // No WebSocket, so it isn't written together: this tab saves by itself.
+    useRuntimeConfig: () => ({ app: { baseURL: '/' } }),
+    useRealtime: () => ({ transport: ref('sse') }),
+    onMounted: () => {},
+    onScopeDispose: () => {},
     errorMessage: (error: unknown) => String(error),
     useFetch: () => {
       const request = { data: ref({ ...row }), error: ref(null), status: ref('success'), refresh: async () => {} }
@@ -65,7 +70,11 @@ it('saves one version at a time, so a slow save never looks like a teammate’s 
   }
   sent = []
   const { useArticleEditing } = await import('../../app/composables/articleEditing')
-  const editing = useArticleEditing(1)
+  const editing = useArticleEditing(
+    1,
+    () => true,
+    () => undefined,
+  )
   await editing.loaded()
 
   editing.body.value = 'Hello'

@@ -1,6 +1,9 @@
 <script setup lang="ts">
 import type { Editor as CoreEditor } from '@tiptap/core'
+import { Collaboration } from '@tiptap/extension-collaboration'
 import { selectedRect } from '@tiptap/pm/tables'
+import { ARTICLE_STARTER_KIT, articleExtensions, textOwner } from '#shared/utils/article/editor'
+import { keepsText } from '#shared/utils/article/text'
 import type { EditorCustomHandlers, EditorSuggestionMenuItem, EditorToolbarItem } from '@nuxt/ui'
 
 // The editor's own type, without depending on the package it comes from.
@@ -13,13 +16,15 @@ type Editor = Parameters<EditorCustomHandlers[string]['execute']>[0]
 const props = defineProps<{
   people: PublicUser[]
   upload: (file: File) => Promise<{ url: string; name: string } | null>
+  /** Written with others: the text is in its document, and the model isn't used. */
+  live?: ArticleLive
 }>()
 const text = defineModel<string>({ required: true })
 
 // The editor writes Markdown its own way, and rewrites a text as soon as it opens it. That isn't an edit: `text` only
 // changes when somebody writes. A text it can't hold without losing something is edited as plain Markdown instead.
 const shown = ref(text.value)
-const plain = ref(false)
+const plain = ref(props.live?.state.kind === 'plain')
 let original = text.value
 let untouched: string | null = null
 const owner = textOwner()
@@ -39,7 +44,7 @@ function written(value: string) {
 }
 // Another version from the server.
 watch(text, async (value) => {
-  if (!owner.isOther(value) || plain.value) return
+  if (props.live || !owner.isOther(value) || plain.value) return
   untouched = null
   original = value
   shown.value = value
@@ -198,11 +203,24 @@ watch(
   (editor) => {
     if (!editor) return
     editor.on('transaction', () => (writingInTable.value = inTable(editor)))
-    if (untouched !== null) return
+    if (props.live || untouched !== null) return
     if (editor.isInitialized) settle()
     else editor.on('create', settle)
   },
 )
+// Together: the document, everyone's cursor, and an undo of one's own.
+const extensions = props.live
+  ? [
+      ...articleExtensions,
+      Collaboration.configure({ document: props.live.doc, field: 'text' }),
+      articleCursors(props.live.awareness),
+    ]
+  : articleExtensions
+const shared = useSharedText(
+  () => (props.live && plain.value ? props.live.doc.getText('markdown') : null),
+  () => area.value?.textareaRef,
+)
+
 const area = useTemplateRef<{ textareaRef: HTMLTextAreaElement | null }>('area')
 const files = (list: FileList | undefined | null) => [...(list ?? [])]
 function onPaste(event: ClipboardEvent) {
@@ -232,6 +250,10 @@ const LOOK = [
 ].join(' ')
 
 defineExpose({
+  markdown: () =>
+    plain.value
+      ? shared.value.value
+      : (editorOf.value?.editor as (Editor & { getMarkdown: () => string }) | undefined)?.getMarkdown(),
   focus: () => (plain.value ? area.value?.textareaRef?.focus() : editorOf.value?.editor?.commands.focus('start')),
 })
 </script>
@@ -240,7 +262,7 @@ defineExpose({
   <div v-if="plain">
     <UTextarea
       ref="area"
-      v-model="text"
+      :model-value="live ? shared.value.value : text"
       autoresize
       :rows="12"
       variant="none"
@@ -248,6 +270,8 @@ defineExpose({
       aria-describedby="plain-text"
       class="w-full"
       :ui="{ base: 'p-0 font-mono text-sm leading-6 resize-none' }"
+      @update:model-value="(value) => (live ? shared.write(String(value)) : (text = String(value)))"
+      @keydown="shared.onKeydown"
     />
     <p id="plain-text" class="mt-4 text-sm text-muted">
       Shown as Markdown, because it has something the editor can’t show, such as HTML.
@@ -258,19 +282,19 @@ defineExpose({
     <UEditor
       ref="field"
       v-slot="{ editor }"
-      :model-value="shown"
+      :model-value="live ? undefined : shown"
       content-type="markdown"
       placeholder="Write, or press / for headings, lists and images"
-      :starter-kit="{ underline: false, heading: { levels: [1, 2, 3, 4] } }"
+      :starter-kit="live ? { ...ARTICLE_STARTER_KIT, undoRedo: false } : ARTICLE_STARTER_KIT"
       :mention="false"
-      :extensions="articleExtensions"
+      :extensions="extensions"
       :handlers="handlers"
       aria-label="Text"
       aria-multiline="true"
       role="textbox"
       class="article-text min-h-64 w-full"
       :ui="{ base: LOOK }"
-      @update:model-value="(value) => written(String(value))"
+      @update:model-value="(value) => live || written(String(value))"
     >
       <UEditorToolbar :editor="editor" :items="marks" layout="bubble" aria-label="Format" />
       <UEditorToolbar
