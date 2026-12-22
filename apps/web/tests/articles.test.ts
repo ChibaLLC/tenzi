@@ -9,6 +9,7 @@ import {
   publicArticlePath,
   questionWords,
   searchWords,
+  wordPatterns,
 } from '../shared/utils/articles'
 
 const items = [
@@ -71,5 +72,26 @@ describe('mentions', () => {
   it('finds names outside code and email addresses', () => {
     const text = 'Ask @Jane, (@sam.b) or @li-wei.\n`@code` jane@example.com\n```\n@fence\n```'
     expect([...mentionedNames(text)]).toEqual(['jane', 'sam.b', 'li-wei'])
+  })
+})
+
+describe('search for what the editor writes', () => {
+  it('splits words at underscores, which the editor escapes', () => {
+    expect(searchWords('ERR_TIMEOUT')).toEqual(['err', 'timeout'])
+  })
+  it('looks for letters beyond A to Z with a capital and in capitals', () => {
+    expect(wordPatterns('пароль')).toEqual(['%пароль%', '%Пароль%', '%ПАРОЛЬ%'])
+    expect(wordPatterns('reset')).toEqual(['%reset%'])
+  })
+  it('keeps every pattern within the 50 bytes D1 accepts', () => {
+    for (const word of searchWords('如何重置我的帐户密码并重新登录系统 ' + 'a'.repeat(200)))
+      for (const pattern of wordPatterns(word)) expect(new TextEncoder().encode(pattern).length).toBeLessThanOrEqual(50)
+    expect(wordPatterns('如何重置我的帐户密码并重新登录系统')[0]).toBe('%如何重置我的帐户密码并重新登录系%')
+  })
+})
+
+describe('mentions the editor wrote', () => {
+  it('finds a name with an underscore, written with a backslash', () => {
+    expect([...mentionedNames('Ask @jane\\_doe first')]).toEqual(['jane_doe'])
   })
 })

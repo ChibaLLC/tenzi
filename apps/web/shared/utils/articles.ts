@@ -89,10 +89,39 @@ export function articleIdFromSlug(slug: string) {
   return match ? Number(match[1]) : null
 }
 
-/** The words to search for: at most eight, without the ones too short to say anything. */
+/**
+ * The words to search for: at most eight, without the ones too short to say anything. `_` splits words, because the
+ * editor writes `ERR_TIMEOUT` as `ERR\_TIMEOUT`.
+ */
 export function searchWords(text: string) {
-  const words = text.toLowerCase().match(/[\p{L}\p{N}][\p{L}\p{N}'’_-]*/gu) ?? []
+  const words = text.toLowerCase().match(/[\p{L}\p{N}][\p{L}\p{N}'’-]*/gu) ?? []
   return [...new Set(words)].filter((word) => word.length > 1).slice(0, 8)
+}
+
+/** Cloudflare D1 refuses a LIKE pattern longer than 50 bytes. */
+const LIKE_PATTERN_BYTES = 50
+
+/**
+ * The LIKE patterns that find a word, any one of them enough. The database ignores case only for A to Z, so a word with
+ * other letters is also looked for with a capital and in capitals: `пароль`, `Пароль`, `ПАРОЛЬ`. A long word is cut to
+ * what the database accepts, which finds the same and a little more.
+ */
+export function wordPatterns(word: string) {
+  const forms = /\P{ASCII}/u.test(word)
+    ? [word, word.charAt(0).toUpperCase() + word.slice(1), word.toUpperCase()]
+    : [word]
+  return [...new Set(forms)].map((form) => {
+    let pattern = ''
+    let bytes = 2
+    for (const char of form) {
+      const escaped = /[%_\\]/.test(char) ? `\\${char}` : char
+      const size = new TextEncoder().encode(escaped).length
+      if (bytes + size > LIKE_PATTERN_BYTES) break
+      pattern += escaped
+      bytes += size
+    }
+    return `%${pattern}%`
+  })
 }
 
 /** Words that appear in any question, so they shouldn't bring up an article by themselves. */
@@ -105,9 +134,9 @@ export function questionWords(text: string) {
   return searchWords(text).filter((word) => word.length > 2 && !COMMON.has(word))
 }
 
-/** `@name`s in a text, outside code. */
+/** `@name`s in a text, outside code. The editor writes `@jane_doe` as `@jane\_doe`. */
 export function mentionedNames(text: string) {
-  const plain = text.replace(/```[\s\S]*?(```|$)|`[^`\n]*`/g, ' ')
+  const plain = text.replace(/```[\s\S]*?(```|$)|`[^`\n]*`/g, ' ').replaceAll('\\_', '_')
   return new Set(
     [...plain.matchAll(/(?:^|[\s([{>*_~])@([\w.-]{1,64})/g)].map((m) => m[1]!.replace(/[.-]+$/, '').toLowerCase()),
   )

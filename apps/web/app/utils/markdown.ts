@@ -40,10 +40,12 @@ export const userMarkdown = {
   toc: false,
 } as const
 
-/** `@name` of the people given, in bold, outside code. */
+/** `@name` of the people given, in bold, outside code. The article editor writes `@jane_doe` as `@jane\_doe`. */
 export function boldMentions(text: string, names: string[]) {
   if (!names.length) return text
-  const escaped = [...names].sort((a, b) => b.length - a.length).map((n) => n.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'))
+  const escaped = [...names]
+    .sort((a, b) => b.length - a.length)
+    .map((n) => n.replace(/[.*+?^${}()|[\]\\]/g, '\\$&').replaceAll('_', '\\\\?_'))
   const pattern = new RegExp(`@(?:${escaped.join('|')})(?![\\w])`, 'g')
   // Odd parts are code (fenced blocks or inline spans) and stay as written.
   return text
