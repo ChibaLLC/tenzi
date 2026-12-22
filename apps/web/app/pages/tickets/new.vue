@@ -163,6 +163,8 @@ async function submit() {
           <UTextarea v-model="info" :rows="7" autoresize placeholder="Describe the problem…" class="w-full" :maxlength="10000" />
         </UFormField>
 
+        <ArticleSuggestions v-if="!staff" :question="title" />
+
         <UFormField label="Screenshots and documents" :hint="`Up to ${UPLOAD_LIMITS.maxFiles} files, ${UPLOAD_LIMITS.maxSize} each`">
           <UFileUpload
             v-model="files"

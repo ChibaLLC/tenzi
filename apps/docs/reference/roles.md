@@ -45,6 +45,16 @@ A role change applies immediately, without the person signing out.
 People outside the team never receive internal notes, other people's user IDs, or tasks linked to a ticket, including
 which task a reply was posted from.
 
+## Knowledge base
+
+| Action                                   | Admin | Member | Viewer | External | Guest |
+| ---------------------------------------- | ----- | ------ | ------ | -------- | ----- |
+| Read published articles                  | Yes   | Yes    | Yes    | Yes      | Yes   |
+| Read drafts and unpublished articles     | Yes   | Yes    | Yes    | No       | No    |
+| Write, move, publish and delete articles | Yes   | Yes    | No     | No       | No    |
+
+People without any session can read published articles too.
+
 ## Support chats
 
 | Action                                  | Admin | Member | Viewer | External | Guest |

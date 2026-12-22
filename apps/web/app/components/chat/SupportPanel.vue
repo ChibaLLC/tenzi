@@ -111,6 +111,7 @@ function preview(c: ConversationDTO) {
         <button v-if="chat.sorted.value.length" type="button" class="mx-auto text-xs text-primary hover:underline" @click="view = 'list'">
           See your {{ chat.sorted.value.length === 1 ? 'earlier chat' : `${chat.sorted.value.length} chats` }}
         </button>
+        <ArticleSuggestions :question="subject" class="mt-4" />
       </div>
       <div class="space-y-2 border-t border-default p-2">
         <CaptchaWidget v-if="captcha.required.value" ref="captchaWidget" v-model="captchaToken" />

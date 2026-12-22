@@ -398,6 +398,7 @@ export const attachments = sqliteTable(
       (): AnySQLiteColumn => conversationMessages.id,
       { onDelete: 'cascade' },
     ),
+    articleId: integer('article_id').references((): AnySQLiteColumn => articles.id, { onDelete: 'cascade' }),
     createdAt: createdAt(),
   },
   (t) => [
@@ -408,6 +409,7 @@ export const attachments = sqliteTable(
     index('attachments_task_idx').on(t.taskId),
     index('attachments_task_comment_idx').on(t.taskCommentId),
     index('attachments_conversation_message_idx').on(t.conversationMessageId),
+    index('attachments_article_idx').on(t.articleId),
   ],
 )
 
@@ -1901,4 +1903,37 @@ export const emailMessages = sqliteTable(
     index('email_messages_message_idx').on(t.messageId),
     index('email_messages_created_idx').on(t.createdAt),
   ],
+)
+
+// ---------------------------------------------------------------------------------------------------------------------
+// Knowledge base (rfcs/0008-knowledge-base.md)
+// ---------------------------------------------------------------------------------------------------------------------
+
+/** Nested articles. The team works on `title` and `body`; people outside only ever get the `published*` copies. */
+export const articles = sqliteTable(
+  'articles',
+  {
+    id: integer('id').primaryKey({ autoIncrement: true }),
+    /** The article it is in. Deleting an article deletes those in it (server/utils/articles.ts). */
+    parentId: integer('parent_id').references((): AnySQLiteColumn => articles.id, { onDelete: 'cascade' }),
+    /** Order among articles with the same parent. */
+    position: integer('position').notNull().default(0),
+    title: text('title').notNull().default(''),
+    /** Markdown. */
+    body: text('body').notNull().default(''),
+    /** Goes up with every change of the title or text; saving names the one it started from. */
+    revision: integer('revision').notNull().default(1),
+    /** What the help centre shows. Null text: not published. */
+    publishedTitle: text('published_title'),
+    publishedBody: text('published_body'),
+    /** The last time it was published. */
+    publishedAt: integer('published_at', { mode: 'timestamp_ms' }),
+    creatorId: text('creator_id').references(() => users.id, { onDelete: 'set null' }),
+    updatedById: text('updated_by_id').references(() => users.id, { onDelete: 'set null' }),
+    createdAt: createdAt(),
+    updatedAt: integer('updated_at', { mode: 'timestamp_ms' })
+      .notNull()
+      .default(sql`(unixepoch() * 1000)`),
+  },
+  (t) => [index('articles_parent_idx').on(t.parentId, t.position)],
 )

@@ -75,6 +75,7 @@ export default defineConfig({
           { text: 'Work with tickets', link: '/use/tickets' },
           { text: 'Publish an issue', link: '/use/public-issues' },
           { text: 'Answer chats', link: '/use/support-inbox' },
+          { text: 'Write in the knowledge base', link: '/use/knowledge-base' },
           { text: 'Plan work in projects', link: '/use/projects' },
           { text: 'Get notifications', link: '/use/notifications' },
           { text: 'Get paged', link: '/use/paging' },

@@ -148,6 +148,7 @@ const greeting = computed(() => {
               </ul>
             </UCard>
 
+            <HomeHelpCentre />
             <HomePublicIssues title="Latest public issues" />
           </div>
         </div>

@@ -45,6 +45,13 @@ export function placesFor(a: DestinationAccess): Destination[] {
         to: '/issues',
         aliases: 'public issues known issues outages',
       },
+      {
+        id: 'help-centre',
+        label: 'Help centre',
+        icon: 'i-lucide-book-open',
+        to: '/help',
+        aliases: 'articles guides answers knowledge base',
+      },
     ]
   }
   return [
@@ -79,6 +86,13 @@ export function placesFor(a: DestinationAccess): Destination[] {
       to: '/my-tasks',
       aliases: 'assigned todo due',
       kbds: ['g', 'm'],
+    },
+    {
+      id: 'articles',
+      label: 'Knowledge base',
+      icon: 'i-lucide-book-open',
+      to: '/articles',
+      aliases: 'articles wiki docs notes guides help centre',
     },
     {
       id: 'monitoring',
