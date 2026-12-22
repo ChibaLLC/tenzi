@@ -40,7 +40,8 @@ export default defineEventHandler(async (event) => {
       data: { code: 'article_changed', article: latest },
     })
   }
-  announceArticle(event, user, id, saved.revision)
+  const dto = await articleDTO(saved)
+  announceArticle(event, user, id, saved.revision, dto)
   await notifyArticleMentions(event, user, current.body, saved)
-  return articleDTO(saved)
+  return dto
 })

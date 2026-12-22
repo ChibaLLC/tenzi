@@ -35,7 +35,12 @@ watch(
   { immediate: true },
 )
 
-onRealtime('article.updated', () => refresh())
+// A teammate's save or publish changes one row; anything else loads the list again.
+onRealtime('article.updated', (change) => {
+  const next = applyArticleChange(items.value, change)
+  if (next) items.value = next
+  else refresh()
+})
 onRealtimeResync(refresh)
 
 const search = ref('')

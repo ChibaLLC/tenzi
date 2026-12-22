@@ -28,6 +28,8 @@ export interface ArticleChange {
   revision: number | null
   byId: string
   byName: string
+  /** The article as the list shows it, after a save or a publish: the list changes without loading it again. */
+  item?: ArticleItem
 }
 
 /** An article in the help centre. Never names who wrote it. */
@@ -170,4 +172,14 @@ export function shiftPlace(items: { id: number; parentId: number | null }[], id:
   const siblings = items.filter((other) => other.parentId === item.parentId)
   const index = siblings.indexOf(item) + by
   return index < 0 || index >= siblings.length ? null : { parentId: item.parentId, index }
+}
+
+/**
+ * The list after a teammate's change, when the change says enough: a saved or published article that is already in it.
+ * Null when the list must be loaded again: an article added, moved or deleted.
+ */
+export function applyArticleChange(items: ArticleItem[], change: ArticleChange): ArticleItem[] | null {
+  const { item } = change
+  if (!item || !items.some((other) => other.id === item.id)) return null
+  return items.map((other) => (other.id === item.id ? item : other))
 }

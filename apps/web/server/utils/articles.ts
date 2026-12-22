@@ -60,8 +60,24 @@ export async function articleDTO(row: ArticleRow): Promise<ArticleDTO> {
 }
 
 /** Tells everyone on the team who has the knowledge base open. */
-export function announceArticle(event: H3Event, by: PublicUser, id: number, revision: number | null) {
-  publish(event, channels.members, { type: 'article.updated', body: { id, revision, byId: by.id, byName: by.name } })
+export function announceArticle(
+  event: H3Event,
+  by: PublicUser,
+  id: number,
+  revision: number | null,
+  article?: ArticleDTO,
+) {
+  const item = article && {
+    id: article.id,
+    parentId: article.parentId,
+    title: article.title,
+    published: article.published,
+    changed: article.changed,
+  }
+  publish(event, channels.members, {
+    type: 'article.updated',
+    body: { id, revision, byId: by.id, byName: by.name, ...(item && { item }) },
+  })
 }
 
 /** Refuses a place that is inside the article itself, gone, or too deep. */

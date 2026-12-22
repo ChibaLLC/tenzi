@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import {
+  applyArticleChange,
   articleDepth,
   articleFamily,
   articleIdFromSlug,
@@ -101,5 +102,22 @@ describe('search for what the editor writes', () => {
 describe('mentions the editor wrote', () => {
   it('finds a name with an underscore, written with a backslash', () => {
     expect([...mentionedNames('Ask @jane\\_doe first')]).toEqual(['jane_doe'])
+  })
+})
+
+describe('the list after a teammate’s change', () => {
+  const list = [
+    { id: 1, parentId: null, title: 'A', published: false, changed: false },
+    { id: 2, parentId: 1, title: 'B', published: true, changed: false },
+  ]
+  const by = { byId: 'u', byName: 'Ana' }
+  it('changes the row of a saved article without loading the list', () => {
+    const item = { ...list[1]!, title: 'B2', changed: true }
+    expect(applyArticleChange(list, { id: 2, revision: 3, ...by, item })).toEqual([list[0], item])
+  })
+  it('loads the list again after an article is added, moved or deleted', () => {
+    expect(applyArticleChange(list, { id: 2, revision: null, ...by })).toBeNull()
+    const item = { id: 9, parentId: null, title: 'New', published: false, changed: false }
+    expect(applyArticleChange(list, { id: 9, revision: 1, ...by, item })).toBeNull()
   })
 })
