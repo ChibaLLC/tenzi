@@ -38,8 +38,9 @@ change them.
 
 ### Text the editor can't show
 
-The editor can't show HTML, or numbered lists with tasks. An article that has them opens as plain Markdown, and you edit
-it as text. HTML isn't shown in the help centre either.
+The editor can't show HTML, numbered lists with tasks, code inside a numbered list, or headings smaller than the fourth
+level. Opening an article never changes it: when the editor would write any part of it differently, it opens as plain
+Markdown, and you edit it as text. HTML isn't shown in the help centre either.
 
 ## Arrange articles
 

@@ -58,6 +58,7 @@
     "consola": "^3.4.2",
     "crossws": "^0.3.5",
     "drizzle-orm": "^0.45.4",
+    "marked": "17.0.6",
     "mermaid": "^12.4.1",
     "nuxt": "^4.7.1",
     "nuxt-auth-utils": "^0.6.5",
