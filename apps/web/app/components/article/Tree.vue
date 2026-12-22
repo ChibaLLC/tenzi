@@ -3,7 +3,7 @@ import type { DropdownMenuItem } from '@nuxt/ui'
 
 /**
  * One level of the knowledge base's list, with the levels inside it. Rows can be dragged onto another row (into it) or
- * between rows; the row's menu does the same without a mouse.
+ * between rows; the row's menu does the same without a mouse: Move up, Move down and Move….
  */
 const props = defineProps<{
   nodes: ArticleNode<ArticleItem>[]
@@ -16,6 +16,7 @@ const emit = defineEmits<{
   move: [id: number]
   remove: [id: number]
   drop: [id: number, target: number, place: ArticleDropPlace]
+  shift: [id: number, by: -1 | 1]
 }>()
 
 const open = useOpenArticles()
@@ -52,9 +53,21 @@ function onDrop(event: DragEvent, id: number) {
   emit('drop', moved, id, place)
 }
 
-const menu = (node: ArticleNode<ArticleItem>): DropdownMenuItem[][] => [
+const menu = (node: ArticleNode<ArticleItem>, index: number): DropdownMenuItem[][] => [
   [
     { label: 'Add an article inside', icon: 'i-lucide-plus', onSelect: () => emit('create', node.id) },
+    {
+      label: 'Move up',
+      icon: 'i-lucide-arrow-up',
+      disabled: index === 0,
+      onSelect: () => emit('shift', node.id, -1),
+    },
+    {
+      label: 'Move down',
+      icon: 'i-lucide-arrow-down',
+      disabled: index === props.nodes.length - 1,
+      onSelect: () => emit('shift', node.id, 1),
+    },
     { label: 'Move…', icon: 'i-lucide-corner-down-right', onSelect: () => emit('move', node.id) },
   ],
   [{ label: 'Delete…', icon: 'i-lucide-trash-2', color: 'error', onSelect: () => emit('remove', node.id) }],
@@ -71,7 +84,7 @@ const dropClass = (id: number) =>
 
 <template>
   <ul :class="depth ? '' : 'space-y-px'">
-    <li v-for="node in nodes" :key="node.id">
+    <li v-for="(node, index) in nodes" :key="node.id">
       <div
         class="group flex items-center rounded-md pr-1"
         :class="[selected === node.id ? 'bg-elevated' : 'hover:bg-elevated/60', dropClass(node.id)]"
@@ -110,7 +123,7 @@ const dropClass = (id: number) =>
             :aria-label="node.changed ? 'Published, with changes that aren’t' : 'Published'"
           />
         </NuxtLink>
-        <UDropdownMenu v-if="editable" :items="menu(node)" :content="{ align: 'start' }">
+        <UDropdownMenu v-if="editable" :items="menu(node, index)" :content="{ align: 'start' }">
           <UButton
             icon="i-lucide-ellipsis"
             color="neutral"
@@ -131,6 +144,7 @@ const dropClass = (id: number) =>
         @move="(id) => emit('move', id)"
         @remove="(id) => emit('remove', id)"
         @drop="(id, target, place) => emit('drop', id, target, place)"
+        @shift="(id, by) => emit('shift', id, by)"
       />
     </li>
   </ul>

@@ -45,7 +45,8 @@ Markdown, and you edit it as text. HTML isn't shown in the help centre either.
 ## Arrange articles
 
 Any article can hold others. Drag an article onto another one to put it inside, or between two to change the order.
-Without a mouse, open the article's menu and select **Move…**. Articles can be 8 levels deep.
+Without a mouse, open the article's menu in the list: **Move up** and **Move down** change the order, and **Move…** puts
+the article inside another one, or at the top level. Articles can be 8 levels deep.
 
 To delete an article, open its menu and select **Delete…**. The articles inside it and their files are deleted too, and
 you can't bring them back.

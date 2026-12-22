@@ -75,6 +75,11 @@ async function place(moved: number, parentId: number | null, index: number) {
     toast.add({ title: errorMessage(error, 'Couldn’t move the article'), color: 'error' })
   }
 }
+/** One up or down, from the row's menu: the keyboard's way to change the order. */
+function shift(moved: number, by: -1 | 1) {
+  const to = shiftPlace(items.value, moved, by)
+  if (to) place(moved, to.parentId, to.index)
+}
 function drop(moved: number, target: number, where: ArticleDropPlace) {
   const to = dropPlace(items.value, moved, target, where)
   if (to) place(moved, to.parentId, to.index)
@@ -194,6 +199,7 @@ async function remove() {
               @move="moving = $event"
               @remove="removing = $event"
               @drop="drop"
+              @shift="shift"
             />
             <div
               class="min-h-8 flex-1"

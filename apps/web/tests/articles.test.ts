@@ -9,6 +9,7 @@ import {
   publicArticlePath,
   questionWords,
   searchWords,
+  shiftPlace,
   wordPatterns,
 } from '../shared/utils/articles'
 
@@ -40,6 +41,13 @@ describe('the tree of articles', () => {
     expect(dropPlace(items, 5, 4, 'after')).toEqual({ parentId: null, index: 2 })
     expect(dropPlace(items, 1, 3, 'inside')).toBeNull()
     expect(dropPlace(items, 1, 1, 'after')).toBeNull()
+  })
+  it('moves one up or down among the articles beside it, for the keyboard', () => {
+    expect(shiftPlace(items, 5, -1)).toEqual({ parentId: 1, index: 0 })
+    expect(shiftPlace(items, 2, 1)).toEqual({ parentId: 1, index: 1 })
+    expect(shiftPlace(items, 1, 1)).toEqual({ parentId: null, index: 1 })
+    expect(shiftPlace(items, 2, -1)).toBeNull()
+    expect(shiftPlace(items, 4, 1)).toBeNull()
   })
 })
 

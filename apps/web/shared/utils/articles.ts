@@ -159,3 +159,15 @@ export function dropPlace(
   const siblings = others.filter((item) => item.parentId === on.parentId)
   return { parentId: on.parentId, index: siblings.indexOf(on) + (place === 'after' ? 1 : 0) }
 }
+
+/**
+ * The place one up (`-1`) or one down (`1`) among the articles with the same parent: its parent, and its order without
+ * the article itself. Null at either end.
+ */
+export function shiftPlace(items: { id: number; parentId: number | null }[], id: number, by: -1 | 1) {
+  const item = items.find((other) => other.id === id)
+  if (!item) return null
+  const siblings = items.filter((other) => other.parentId === item.parentId)
+  const index = siblings.indexOf(item) + by
+  return index < 0 || index >= siblings.length ? null : { parentId: item.parentId, index }
+}
