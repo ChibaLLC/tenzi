@@ -7779,6 +7779,13 @@
           "notNull": false,
           "autoincrement": false
         },
+        "calendar": {
+          "name": "calendar",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
         "next_notice_at": {
           "name": "next_notice_at",
           "type": "integer",
