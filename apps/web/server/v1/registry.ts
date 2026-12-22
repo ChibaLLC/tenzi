@@ -27,6 +27,8 @@ import taskLinks from '../api/tasks/[id]/links.get'
 import taskLinkCreate from '../api/tasks/[id]/links.post'
 import linkDelete from '../api/links/[id].delete'
 import labelList from '../api/labels/index.get'
+import reportGet, { query as reportQuery } from '../api/reports/index.get'
+import reportAsk, { query as reportAskQuery } from '../api/reports/query.get'
 import notificationsCreate from './notifications'
 import notificationPromptGet from './notification-prompt.get'
 import { agentNotifyBody } from '../../shared/utils/agent-notify'
@@ -43,7 +45,7 @@ export interface Endpoint {
   /** OpenAPI style: `/tickets/{id}`. */
   path: string
   scope: ApiScope | null
-  tag: 'Account' | 'Tickets' | 'Support chats' | 'Projects' | 'Tasks' | 'People' | 'Agents' | 'Events' | 'Notifications'
+  tag: 'Account' | 'Tickets' | 'Support chats' | 'Projects' | 'Tasks' | 'Reports' | 'People' | 'Agents' | 'Events' | 'Notifications'
   summary: string
   description?: string
   params?: Record<string, 'integer' | 'string'>
@@ -308,6 +310,32 @@ export const endpoints: Endpoint[] = [
     params: { id: 'integer' },
     body: taskCommentFields,
     handler: taskCommentCreate,
+  },
+
+  // Reports --------------------------------------------------------------------------------------------------------------
+  {
+    method: 'GET',
+    path: '/reports',
+    tool: { name: 'get_report', title: 'Get the report', readOnly: true },
+    scope: 'reports:read',
+    tag: 'Reports',
+    summary: 'How support is going: tickets opened and resolved, reply times, labels, people and busy hours',
+    description:
+      'Team only. The last `days` days, compared with as many days before. Times are medians in minutes; `busy` is seven days from Monday, each with 24 hours.',
+    query: reportQuery,
+    handler: reportGet,
+  },
+  {
+    method: 'GET',
+    path: '/reports/query',
+    tool: { name: 'query_report', title: 'Ask a question about the numbers', readOnly: true },
+    scope: 'reports:read',
+    tag: 'Reports',
+    summary: 'One measure of tickets or chats, over any days, grouped and filtered as you like',
+    description:
+      'Team only. For example `measure=first_reply&by=assignee`, or `measure=opened&by=week&label=Billing`. Answers with the total, a row for each group and a few examples. Use it instead of counting listed tickets.',
+    query: reportAskQuery,
+    handler: reportAsk,
   },
 
   // Links to things elsewhere --------------------------------------------------------------------------------------------

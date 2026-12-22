@@ -176,6 +176,7 @@ const opsLinks = computed<NavigationMenuItem[]>(() => [
       : undefined,
   },
   { label: 'Status page', icon: 'i-lucide-globe', to: '/issues', active: under('/issues') },
+  { label: 'Reports', icon: 'i-lucide-chart-column', to: '/reports', active: under('/reports') },
 ])
 
 // Projects: alphabetical, at most six, plus the one you're in. Collapsing hides the list but keeps the project you're

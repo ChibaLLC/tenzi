@@ -79,6 +79,7 @@ export default defineConfig({
           { text: 'Answer chats', link: '/use/support-inbox' },
           { text: 'Write in the knowledge base', link: '/use/knowledge-base' },
           { text: 'Plan work in projects', link: '/use/projects' },
+          { text: 'Read reports', link: '/use/reports' },
           { text: 'Get notifications', link: '/use/notifications' },
           { text: 'Get paged', link: '/use/paging' },
           { text: 'Manage your account', link: '/use/account' },

@@ -89,6 +89,7 @@ scopes allow.
 | `notify_user`                                                  | Send a notification to yourself or an active teammate (`normal` for in-app, push, email, and Telegram for interactive prompts; `urgent` to page a team member). Attach 2–5 `options` to ask for a choice. | `notifications:write`                         |
 | `get_prompt_response`                                          | Read the status (`pending`, `answered`, `expired`) and chosen option of an interactive notification prompt                                                                                                | `notifications:read` or `notifications:write` |
 | `list_people`                                                  | The team, for assigning and mentioning                                                                                                                                                                    | `people:read`                                 |
+| `get_report`, `query_report`                                   | How support is going, and one question at a time: how many, how fast, by whom, about what (needs `reports:read`)                                                                                          |
 | `list_events`                                                  | Recent changes                                                                                                                                                                                            | The area's read scope                         |
 
 The same rules as the API apply:
@@ -109,6 +110,7 @@ assistants ask before using them. Most assistants ask you to approve each tool c
 - "Summarise ticket 42 and its replies, and draft a reply as an internal note."
 - "Create a task in WEB for the bug in ticket 42 and assign it to me."
 - "Which of my tasks are due this week?"
+- "How fast did we reply to billing tickets this month, compared with last month?"
 
 ## What's next
 

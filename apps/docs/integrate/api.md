@@ -38,6 +38,7 @@ Role changes apply at once.
 | `conversations:read`, `conversations:write` | Support chats                                                                                                                                  |
 | `projects:read`                             | Projects and their boards                                                                                                                      |
 | `tasks:read`, `tasks:write`                 | Tasks and task comments                                                                                                                        |
+| `reports:read`                              | Numbers about every ticket and support chat, with the titles of a few examples                                                                 |
 | `people:read`                               | The team list, and email addresses anywhere. Without it, `email` fields are removed from every answer.                                         |
 | `notifications:read`                        | Read interactive notification prompt responses (`GET /api/v1/notifications/prompts/{id}`) and request realtime tickets.                        |
 | `notifications:write`                       | Send notifications (with optional interactive prompts) to yourself or an active teammate, read prompt responses, and request realtime tickets. |
@@ -130,8 +131,33 @@ such as Postman, Insomnia, n8n and Zapier's API builder can import it.
 | `POST`   | `/notifications`                  | Send a notification to yourself (default) or an active teammate: `message`, optional `title`, optional relative `link` (starting with `/`), optional `userId`, `urgency` (`normal` or `urgent`), optional 2–5 interactive `options` (`{ id, label, style? }`), and optional `expiresInSec` (60–604800, default 86400). Returns `promptId` and `expiresAt` when `options` are included.            | `notifications:write`                                  |
 | `GET`    | `/notifications/prompts/{id}`     | Read status (`pending`, `answered`, `expired`) and selected option for an interactive prompt (readable by creator, recipient, or admin).                                                                                                                                                                                                                                                          | `notifications:read` or `notifications:write`          |
 | `GET`    | `/people`                         | The team: admins, members and viewers                                                                                                                                                                                                                                                                                                                                                             | `people:read`                                          |
+| `GET`    | `/reports`                        | How support is going over the last `days`: tickets opened and resolved, reply times, labels, people, busy hours                                                                                                                                                                                                                                                                                   |
+| `GET`    | `/reports/query`                  | One measure of tickets or chats, over any days, grouped and filtered; see [Ask for numbers](#ask-for-numbers)                                                                                                                                                                                                                                                                                     |
 | `GET`    | `/labels`                         | Labels for tickets and tasks, with their descriptions                                                                                                                                                                                                                                                                                                                                             | None                                                   |
 | `GET`    | `/events`                         | What happened, oldest first                                                                                                                                                                                                                                                                                                                                                                       | The area's read scope                                  |
+
+### Ask for numbers
+
+`GET /reports/query` counts for you, so you don't have to page through tickets. It needs `reports:read` and is for the
+team only.
+
+```bash
+curl "https://tickets.example.com/api/v1/reports/query?measure=first_reply&by=assignee&from=2026-12-01&to=2026-12-22&timeZone=Africa/Nairobi" \
+  -H "Authorization: Bearer $TENZI_TOKEN"
+```
+
+| Parameter | Values |
+| --- | --- |
+| `measure` | Required. `opened`, `resolved`, `open` (open now, whatever the days), `first_reply` and `resolution` (median minutes), or `sla_met` (percent) |
+| `about` | `tickets` (default) or `chats`. Chats have only `opened`, `open` and `first_reply` |
+| `by` | `day`, `week`, `month`, `weekday`, `hour`, `urgency`, `status`, `label`, `assignee` or `company` |
+| `from`, `to` | Days, both included, such as `2026-12-01`. The last 30 days by default; 366 at most |
+| `urgency`, `label`, `assignee`, `company` | Only these. Names, or `none` for tickets without one |
+| `words` | Words that are all in the title |
+| `timeZone` | Where days start and end. `UTC` by default |
+
+The answer has a `unit` (`count`, `minutes` or `percent`), the `total`, the `sample` it's worked out from, a row for
+each group in `rows`, and up to eight `examples`.
 
 Answers have the same shape as what Tenzi's own pages show, so a ticket from the API looks like a ticket on screen.
 

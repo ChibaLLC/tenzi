@@ -12,7 +12,7 @@ interface AiView {
   baseUrl: string
   cloudflareAccountId: string
   classifier: 'clef-flash' | 'clef' | 'jev' | 'llm'
-  features: { summaries: boolean; writing: boolean; triage: boolean }
+  features: { summaries: boolean; writing: boolean; triage: boolean; insights: boolean }
   triage: { labels: 'suggest' | 'apply'; urgency: 'suggest' | 'apply'; spam: boolean; duplicates: 'off' | 'suggest' | 'reply'; guide: string }
   limits: { dailyTokens: number; perPersonDaily: number }
   secrets: { apiKey: Source; cloudflareApiToken: Source; openrouterApiKey: Source }
@@ -77,8 +77,9 @@ const FEATURES: { key: keyof AiView['features']; label: string; description: str
   { key: 'triage', label: 'Triage new tickets', description: 'Labels, urgency and possible spam, when a ticket is opened.' },
   { key: 'summaries', label: 'Summaries', description: 'Show a team-only summary under the ticket title on request.' },
   { key: 'writing', label: 'Writing help', description: 'Preview replies, follow-up questions and internal handoffs before posting.' },
+  { key: 'insights', label: 'Report insights', description: 'Sum up reports and answer questions about them. Sends counts, names and ticket titles, never replies.' },
 ]
-const featureLabel = (f: string) => ({ triage: 'Triage', summary: 'Summaries', writing: 'Writing', test: 'Tests' })[f] ?? f
+const featureLabel = (f: string) => ({ triage: 'Triage', summary: 'Summaries', writing: 'Writing', insights: 'Reports', test: 'Tests' })[f] ?? f
 
 const saving = ref(false)
 async function save(extra: Record<string, unknown> = {}) {
@@ -234,7 +235,7 @@ const todayTokens = computed(() => data.value?.usage.today.reduce((s, r) => s + 
     <!-- Features -->
     <section class="space-y-3">
       <h3 class="font-medium text-highlighted">Features</h3>
-      <p v-if="v.enabled && !FEATURES.some(f => v.features[f.key])" class="text-sm text-muted">Turn on a feature below to use AI on tickets.</p>
+      <p v-if="v.enabled && !FEATURES.some(f => v.features[f.key])" class="text-sm text-muted">Turn on a feature below to start using AI.</p>
       <div v-for="f in FEATURES" :key="f.key" class="flex items-start justify-between gap-4 panel p-3">
         <div>
           <p class="text-sm font-medium text-default">{{ f.label }}</p>
