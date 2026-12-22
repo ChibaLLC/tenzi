@@ -64,7 +64,9 @@ export function useArticleEditing(id: number) {
   let running: Promise<void> | null = null
   /** Saves what isn't saved yet. Answers whether everything is. */
   async function save(): Promise<boolean> {
-    if (running) await running
+    // Every caller waits its turn: two saves of the same version at once would look like somebody else's change.
+    // oxlint-disable-next-line no-unmodified-loop-condition -- other callers change it while this one waits
+    while (running) await running
     if (!dirty.value) return true
     if (theirs.value || !article.value) return false
     running = send(article.value.revision)

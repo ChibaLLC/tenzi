@@ -38,6 +38,7 @@ export default defineEventHandler(async (event) => {
       data: { code: 'article_changed', article: latest },
     })
   }
-  announceArticle(event, user, id, saved.revision)
-  return articleDTO(saved)
+  const dto = await articleDTO(saved)
+  announceArticle(event, user, id, saved.revision, dto)
+  return dto
 })

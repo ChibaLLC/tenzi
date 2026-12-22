@@ -162,11 +162,47 @@ test('a visitor finds the published article, without the edits made since', asyn
   // An address made before the title changed still leads here.
   await reader.goto(`/help/an-older-title-${id}`)
   await expect(reader).toHaveURL(new RegExp(`${publicPath}$`))
+  // For now only: the title may change back, and a browser keeps a permanent redirect for good.
+  const moved = await visitor.request.get(`/help/an-older-title-${id}`, { maxRedirects: 0 })
+  expect(moved.status()).toBe(302)
 
   // It is offered to somebody about to ask.
   await reader.goto('/tickets/new')
   await reader.getByRole('textbox', { name: /^Title/ }).fill('How do I refund a parking ticket?')
   await expect(reader.getByRole('link', { name: title })).toBeVisible()
+  await visitor.close()
+  await context.close()
+})
+
+test('a file in a published article opens from the help centre', async ({ browser, baseURL }) => {
+  const context = await browser.newContext({ storageState: authFile('member') })
+  const made = await (
+    await call(context.request, baseURL!, 'POST', '/api/articles', { title: `Guide ${stamp}` })
+  ).json()
+  const [file] = await (
+    await context.request.post(`/api/articles/${made.id}/files`, {
+      headers: { origin: new URL(baseURL!).origin },
+      multipart: { files: { name: 'guide.txt', mimeType: 'text/plain', buffer: Buffer.from('The whole guide') } },
+    })
+  ).json()
+  const change = { title: `Guide ${stamp}`, body: `Read [the guide](${file.url}).`, revision: made.revision }
+  const saved = await (await call(context.request, baseURL!, 'PATCH', `/api/articles/${made.id}`, change)).json()
+  const published = await call(context.request, baseURL!, 'POST', `/api/articles/${made.id}/publish`, {
+    published: true,
+    revision: saved.revision,
+  })
+  const { publicPath: path } = await published.json()
+
+  const visitor = await browser.newContext()
+  const reader = await visitor.newPage()
+  await visit(reader, path)
+  const tab = visitor.waitForEvent('page')
+  await reader.getByRole('link', { name: 'the guide' }).click()
+  const opened = await tab
+  await expect(opened).toHaveURL(/\/files\/\d+\/guide\.txt$/)
+  await expect(opened.getByText('The whole guide')).toBeVisible()
+  // The article is still there, not "Page not found".
+  await expect(reader.getByRole('heading', { level: 1, name: `Guide ${stamp}` })).toBeVisible()
   await visitor.close()
   await context.close()
 })

@@ -22,7 +22,7 @@ const shown = ref(text.value)
 const plain = ref(false)
 let original = text.value
 let untouched: string | null = null
-let mine: string | null = null
+const owner = textOwner()
 
 function settle() {
   const editor = editorOf.value?.editor as (Editor & { getMarkdown: () => string }) | undefined
@@ -33,12 +33,13 @@ function settle() {
 function written(value: string) {
   shown.value = value
   if (untouched === null) return
-  mine = value === untouched ? original : value
+  const mine = value === untouched ? original : value
+  owner.wrote(mine)
   text.value = mine
 }
 // Another version from the server.
 watch(text, async (value) => {
-  if (value === mine || plain.value) return
+  if (!owner.isOther(value) || plain.value) return
   untouched = null
   original = value
   shown.value = value

@@ -156,7 +156,7 @@ export const AUDIT_ACTIONS = {
   'settings.email_tickets.updated': {
     area: 'settings',
     label: 'Changed email tickets',
-    fields: ['enabled', 'address'],
+    fields: ['enabled', 'address', 'blockedSenders'],
   },
   'settings.email_tickets.secret_created': {
     area: 'settings',

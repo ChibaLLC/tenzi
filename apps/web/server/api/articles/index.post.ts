@@ -16,7 +16,8 @@ export default defineEventHandler(async (event) => {
     .insert(schema.articles)
     .values({
       parentId: input.parentId,
-      position: items.filter((item) => item.parentId === input.parentId).length,
+      // After the last one, even when deleting or moving left gaps in the order.
+      position: nextArticlePosition(input.parentId),
       title: input.title,
       body: storedBody(input.body),
       creatorId: user.id,

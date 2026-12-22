@@ -86,3 +86,31 @@ export const articleExtensions = [
   ArticleTasks,
   ArticleTask,
 ] as Extension[]
+
+/**
+ * Tells what the editor wrote from another version of the text, such as a teammate's. Once another version arrives,
+ * what was written here is forgotten: the same words coming back later, say when a teammate undoes their change, are
+ * another version too, and must be shown.
+ */
+export function textOwner() {
+  let mine: string | null = null
+  return {
+    wrote(value: string) {
+      mine = value
+    },
+    /** Whether `value` is another version than what the editor last wrote. */
+    isOther(value: string) {
+      if (value === mine) return false
+      mine = null
+      return true
+    },
+  }
+}
+
+/**
+ * Whether an open article can be left without saving: nothing is unsaved, it can't be changed, or it was deleted from
+ * this tab. An article a teammate deleted still has words here that nobody saved: leaving asks first.
+ */
+export function leavesNothing(article: { editable: boolean; dirty: boolean; deletedHere: boolean }) {
+  return !article.editable || !article.dirty || article.deletedHere
+}

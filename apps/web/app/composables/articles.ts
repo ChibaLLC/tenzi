@@ -41,3 +41,8 @@ export function useArticles() {
 export function useOpenArticles() {
   return useState<number[]>('articles-open', () => [])
 }
+
+/** Articles deleted from this tab: leaving one of them has nothing left to save. */
+export function useDeletedArticles() {
+  return useState<number[]>('articles-deleted', () => [])
+}
