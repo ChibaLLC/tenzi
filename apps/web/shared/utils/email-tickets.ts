@@ -22,6 +22,8 @@ export interface EmailTicketsView {
   endpoint: string
   /** Whether Tenzi can send email, so replies reach the customer. */
   canSend: boolean
+  /** Addresses and @domains whose mail is ignored. */
+  blocked: string[]
   messages: EmailMessageView[]
 }
 
