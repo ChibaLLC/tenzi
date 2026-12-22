@@ -11,8 +11,9 @@ const phoneTabs = inject(phoneTabsPreferenceKey)!
 // Links and the command palette open sections by anchor (/account#paging, #security, #devices…); no anchor is the top.
 const { scroll } = useScrollToHash('profile')
 
-// The section index: a side list on wide screens, a menu at the top on phones. Each entry is an anchor, so links
-// (Account › Paging in docs and messages) and the account menu land on the same places.
+// One section shows at a time: a side list on wide screens, a menu at the top on phones. Each entry is an anchor, so
+// links (Account › Paging in docs and messages) and the account menu open the same places. The others stay mounted
+// (v-show), so what you typed is still there when you come back.
 const route = useRoute()
 // The anchor never reaches the server, so the first render (and hydration) is for Profile; the real one follows after
 // mounting. Read straight away, the icon would keep the server's (hydration doesn't fix attributes).
@@ -202,15 +203,15 @@ async function remove() {
         <span class="sr-only">Loading your account</span>
         <USkeleton v-for="row in 4" :key="row" class="h-12 w-full motion-reduce:animate-none" />
       </div>
-      <div v-else class="mx-auto flex w-full max-w-4xl gap-10">
-        <nav class="sticky top-0 hidden w-48 shrink-0 self-start lg:block" aria-label="Account sections">
-          <UNavigationMenu :items="sections" orientation="vertical" highlight />
+      <div v-else class="mx-auto flex w-full max-w-6xl gap-12">
+        <nav class="sticky top-0 hidden w-56 shrink-0 self-start lg:block" aria-label="Account sections">
+          <UNavigationMenu :items="sections" orientation="vertical" />
         </nav>
-        <div class="min-w-0 max-w-2xl flex-1 space-y-10">
-        <AccountProfile :account="data" @changed="refresh" />
+        <div class="min-w-0 max-w-3xl flex-1">
+        <AccountProfile v-show="current.id === 'profile'" :account="data" @changed="refresh" />
 
-        <section v-if="data.user.isInternal" id="appearance" class="scroll-mt-4 space-y-3" aria-labelledby="account-appearance">
-          <h2 id="account-appearance" class="font-semibold text-highlighted">Appearance</h2>
+        <section v-if="data.user.isInternal" v-show="current.id === 'appearance'" id="appearance" class="scroll-mt-4 space-y-3" aria-labelledby="account-appearance">
+          <h2 id="account-appearance" class="title-page">Appearance</h2>
           <USwitch
             v-model="phoneTabs"
             label="Phone bottom tabs"
@@ -222,12 +223,12 @@ async function remove() {
           </USwitch>
         </section>
 
-        <section v-if="notif" id="notifications" class="scroll-mt-4 space-y-4">
+        <section v-if="notif" v-show="current.id === 'notifications'" id="notifications" class="scroll-mt-4 space-y-6">
           <div>
-            <h2 class="font-semibold text-highlighted">Notifications</h2>
-            <p class="mt-1 text-sm text-muted">You always see notifications in the app. Push reaches this device when Tenzi isn't in front of you; email copies go to your inbox either way.</p>
+            <h2 class="title-page">Notifications</h2>
+            <p class="mt-2 max-w-2xl text-[15px] text-pretty text-muted">You always see notifications in the app. Push reaches this device when Tenzi isn't in front of you; email copies go to your inbox either way.</p>
           </div>
-          <div class="divide-y divide-default rounded-lg border border-default">
+          <div class="divide-y divide-default panel">
             <div class="flex items-start justify-between gap-4 px-4 py-3">
               <div>
                 <p class="text-sm font-medium text-highlighted">Push notifications on this device</p>
@@ -276,19 +277,19 @@ async function remove() {
           </div>
         </section>
 
-        <AccountPaging v-if="data.user.isInternal" />
+        <div v-if="data.user.isInternal" v-show="current.id === 'paging'"><AccountPaging /></div>
 
-        <AccountSecurity />
+        <div v-show="current.id === 'security'"><AccountSecurity /></div>
 
-        <AccountDevices ref="devices" />
+        <AccountDevices v-show="current.id === 'devices'" ref="devices" />
 
-        <AccountAccessTokens v-if="data.user.isInternal" />
+        <div v-if="data.user.isInternal" v-show="current.id === 'tokens'"><AccountAccessTokens /></div>
 
-        <section id="password" class="scroll-mt-4 space-y-4">
+        <section v-show="current.id === 'password'" id="password" class="scroll-mt-4 space-y-6">
           <div>
-            <h2 class="font-semibold text-highlighted">Password</h2>
-            <p v-if="!data.hasPassword" class="mt-1 text-sm text-muted">You sign in without a password here (single sign-on or a link from another app).</p>
-            <p v-else class="mt-1 text-sm text-muted">Changing it signs you out on your other devices.</p>
+            <h2 class="title-page">Password</h2>
+            <p v-if="!data.hasPassword" class="mt-2 max-w-2xl text-[15px] text-pretty text-muted">You sign in without a password here (single sign-on or a link from another app).</p>
+            <p v-else class="mt-2 max-w-2xl text-[15px] text-pretty text-muted">Changing it signs you out on your other devices.</p>
           </div>
           <form v-if="data.hasPassword" class="space-y-4" @submit.prevent="changePassword">
             <UFormField label="Current password">
@@ -305,13 +306,13 @@ async function remove() {
           </form>
         </section>
 
-        <section id="delete" class="scroll-mt-4 space-y-4 rounded-lg border border-error/40 p-4">
+        <section v-show="current.id === 'delete'" id="delete" class="scroll-mt-4 space-y-6">
           <div>
-            <h2 class="font-semibold text-highlighted">Delete account</h2>
-            <p class="mt-1 text-sm text-muted">Permanently removes your account and the data that is only about you. This can't be undone.</p>
+            <h2 class="title-page">Delete account</h2>
+            <p class="mt-2 max-w-2xl text-[15px] text-pretty text-muted">Permanently removes your account and the data that is only about you. This can't be undone.</p>
           </div>
           <UAlert v-if="data.deletion.blocker" color="warning" variant="subtle" icon="i-lucide-shield-alert" :title="data.deletion.blocker" />
-          <UButton v-else color="error" variant="soft" icon="i-lucide-user-x" label="Delete my account…" @click="confirmOpen = true" />
+          <UButton v-else color="error" icon="i-lucide-user-x" label="Delete my account…" @click="confirmOpen = true" />
         </section>
         </div>
       </div>

@@ -188,10 +188,10 @@ const STATE = {
 </script>
 
 <template>
-  <section v-if="data && draft" id="paging" class="space-y-4">
+  <section v-if="data && draft" id="paging" class="space-y-6">
     <div>
-      <h2 class="font-semibold text-highlighted">Paging</h2>
-      <p class="mt-1 text-sm text-muted">
+      <h2 class="title-page">Paging</h2>
+      <p class="mt-2 max-w-2xl text-[15px] text-pretty text-muted">
         Get paged outside Tenzi for urgent tickets and outages, with a button to acknowledge. A page repeats until
         someone acknowledges it.
         <template v-if="data.isDefault"
@@ -204,7 +204,7 @@ const STATE = {
       </p>
     </div>
 
-    <div class="divide-y divide-default rounded-lg border border-default">
+    <div class="divide-y divide-default panel">
       <div class="flex flex-wrap items-center justify-between gap-2 px-4 py-3">
         <p class="text-sm font-medium text-highlighted">Your channels</p>
         <div class="flex flex-wrap gap-2">
@@ -377,7 +377,7 @@ const STATE = {
       </div>
     </div>
 
-    <div class="space-y-4 rounded-lg border border-default p-4">
+    <div class="space-y-4 panel p-4">
       <p class="text-sm font-medium text-highlighted">What pages me</p>
       <div class="grid gap-4 sm:grid-cols-2">
         <UFormField label="Tickets"
@@ -431,7 +431,7 @@ const STATE = {
         label="On call"
         description="You get every page first, whatever the settings above say. The team can see who’s on call in each page’s timeline."
       />
-      <UButton label="Save" :loading="saving" @click="save" />
+      <div class="flex justify-end"><UButton label="Save" :loading="saving" @click="save" /></div>
     </div>
 
     <UModal

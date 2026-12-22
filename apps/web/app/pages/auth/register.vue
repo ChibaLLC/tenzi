@@ -78,8 +78,8 @@ async function onSubmit(event: FormSubmitEvent<Schema>) {
 <template>
   <div class="space-y-6">
     <div class="space-y-1.5">
-      <h1 class="title-page">{{ invite ? 'Accept your invitation' : closed && !sso ? 'Invitation needed' : 'Create your account' }}</h1>
-      <p class="text-sm text-muted">
+      <h1 class="title-page">{{ invite ? 'Accept your invitation' : closed && !sso ? 'Invitation needed' : signup?.firstAccount ? 'Make the first account' : 'Create your account' }}</h1>
+      <p class="text-[15px] text-pretty text-muted">
         <template v-if="invite">
           <span v-if="invite.invitedBy" class="font-medium text-default">{{ invite.invitedBy }}</span>
           <template v-else>You were</template>
@@ -88,6 +88,7 @@ async function onSubmit(event: FormSubmitEvent<Schema>) {
         <template v-else-if="ssoOnly">Accounts are created when you first sign in with {{ sso?.name }}.</template>
         <template v-else-if="closed && sso">Sign in with {{ sso.name }}; otherwise accounts are by invitation.</template>
         <template v-else-if="closed">Accounts here are by invitation. Ask an admin to invite you.</template>
+        <template v-else-if="signup?.firstAccount">You’ll run this workspace. Invite everyone else once you’re in.</template>
         <template v-else-if="user?.isGuest">Your chats and tickets so far will move to the new account.</template>
         <template v-else>Track tickets and talk to support in one place.</template>
       </p>
@@ -125,7 +126,11 @@ async function onSubmit(event: FormSubmitEvent<Schema>) {
       <UButton type="submit" block :loading="loading" :disabled="nameTaken || !captcha.ready.value" :label="invite ? 'Join' : 'Create account'" />
     </UForm>
 
-    <p class="text-center text-sm text-muted">
+    <div v-if="closed && !sso" class="space-y-2">
+      <UButton to="/auth/login" block label="Sign in" />
+      <UButton to="/" block color="neutral" variant="outline" label="Get help instead" />
+    </div>
+    <p v-else-if="!signup?.firstAccount" class="text-sm text-muted">
       Already registered?
       <ULink to="/auth/login" class="font-medium text-primary">Sign in</ULink>
     </p>

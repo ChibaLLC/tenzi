@@ -29,7 +29,7 @@ useSeoMeta({
     <header class="light bg-ticket text-ink">
       <div class="mx-auto w-full max-w-5xl px-4 pt-14 pb-12 sm:px-6 sm:pt-20 sm:pb-16">
         <h1 class="text-[clamp(2.75rem,9vw,6rem)] leading-[0.94] font-black tracking-[-0.05em]">How can we help?</h1>
-        <p class="mt-5 text-lg text-ink/80">{{ overview.reply.text ?? 'The team replies here as soon as they can' }}.</p>
+        <p class="mt-5 text-lg">{{ overview.reply.text ?? 'The team replies here as soon as they can' }}.</p>
         <section class="mt-10 grid gap-3 sm:grid-cols-3" aria-label="Ways to get help">
           <component
             :is="way.to ? NuxtLink : 'button'"
@@ -45,7 +45,7 @@ useSeoMeta({
               <UIcon :name="way.icon" class="size-5 shrink-0" />
               {{ way.title }}
             </span>
-            <span class="mt-2 block text-sm opacity-75">{{ way.text }}</span>
+            <span class="mt-2 block text-[15px] opacity-85">{{ way.text }}</span>
           </component>
         </section>
       </div>
@@ -65,7 +65,7 @@ useSeoMeta({
             </NuxtLink>
           </div>
           <PublicStatusBanner :status="overview.status" :services="services.services" />
-          <ul v-if="overview.status.latest.length" class="overflow-hidden rounded-[10px] border border-default bg-default">
+          <ul v-if="overview.status.latest.length" class="panel">
             <li v-for="(issue, i) in overview.status.latest" :key="issue.reference" :class="i ? 'border-t border-default' : ''">
               <NuxtLink draggable="false" :to="`/issues/${issue.reference}`" class="flex items-center gap-3 px-4 py-3 transition-colors hover:bg-muted">
                 <UIcon :name="statusMeta[issue.status].icon" class="size-4 shrink-0 text-dimmed" />

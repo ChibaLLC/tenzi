@@ -40,6 +40,9 @@ search by name, email, subject or message text. A guest who didn't give a name i
 `Guest 4k9x2m`; type `guest` alone to match every such guest. The command palette (`Ctrl+K` or `Cmd+K`) searches chats the
 same way, open and closed, from any page; see [Search from anywhere](/use/tickets#search-from-anywhere).
 
+On a wide screen, before you select a chat, the space beside the list suggests one: the customer who has waited longest
+for a reply. Select **Open the chat** to answer it.
+
 Viewers can read chats but can't reply, assign or close them.
 
 ## Reply or write an internal note
@@ -50,7 +53,7 @@ Viewers can read chats but can't reply, assign or close them.
 3. Write the message and select **Send** (or **Add note**).
 
 The customer is notified of replies. Internal notes are for the team only; the assignee is notified of them. Notes are
-amber, in the message box and in the thread, the same as internal notes on tickets.
+yellow, in the message box and in the thread, the same as internal notes on tickets.
 
 ## Apps in a conversation
 

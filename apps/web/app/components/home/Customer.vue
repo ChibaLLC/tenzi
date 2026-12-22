@@ -65,7 +65,7 @@ const greeting = computed(() => {
         <section class="ticket light flex flex-wrap items-center justify-between gap-x-8 gap-y-5 bg-ticket px-8 py-7 text-ink" aria-label="Get help">
           <div>
             <p class="text-2xl leading-tight font-extrabold tracking-[-0.035em]">Something not working?</p>
-            <p class="mt-1 text-sm text-ink/80">Tell us what happened and we’ll keep you posted. For a quick question, chat.</p>
+            <p class="mt-1 text-[15px]">Tell us what happened and we’ll keep you posted. For a quick question, chat.</p>
           </div>
           <div class="flex flex-wrap gap-2">
             <UButton to="/tickets/new" size="lg" color="neutral" icon="i-lucide-square-pen" label="Report an issue" class="max-sm:min-h-11" />

@@ -49,7 +49,7 @@ async function acknowledge() {
         <p class="text-base leading-snug font-bold tracking-[-0.015em]">
           {{ first.subject.label }}<span class="sr-only">: nobody has acknowledged this page</span>
         </p>
-        <p class="text-ink/75">
+        <p class="mt-0.5 text-[15px] leading-snug">
           Nobody has acknowledged this yet.
           {{ pageSeverityMeta[first.severity].label }} page,
           <NuxtTime :datetime="first.createdAt" relative />
@@ -82,6 +82,7 @@ async function acknowledge() {
         :variant="staff ? 'ghost' : 'solid'"
         :label="others ? 'Open Paging' : 'Timeline'"
         class="max-sm:min-h-11"
+        :class="staff && 'text-ink'"
       />
       <UButton v-else to="/monitoring" color="neutral" label="Monitoring" class="max-sm:min-h-11" />
     </div>

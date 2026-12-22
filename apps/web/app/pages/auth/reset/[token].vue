@@ -43,16 +43,16 @@ async function onSubmit(event: FormSubmitEvent<Schema>) {
 
 <template>
   <AuthTwoFactorStep v-if="challenge" :challenge="challenge" @done="signedIn" @cancel="((challenge = null), (changed = true))" />
-  <div v-else-if="changed" class="space-y-4 text-center">
+  <div v-else-if="changed" class="space-y-4">
     <UIcon name="i-lucide-circle-check" class="size-8 text-success" />
-    <h1 class="text-xl font-semibold text-highlighted">Password changed</h1>
-    <p class="text-sm text-muted">Sign in with your new password and your second factor.</p>
+    <h1 class="title-page">Password changed</h1>
+    <p class="text-[15px] text-pretty text-muted">Sign in with your new password and your second factor.</p>
     <UButton to="/auth/login" block label="Sign in" />
   </div>
   <div v-else class="space-y-6">
-    <div class="space-y-1 text-center">
-      <h1 class="text-xl font-semibold text-highlighted">Choose a new password</h1>
-      <p class="text-sm text-muted">You'll be signed in right after (with two-factor sign-in, after your code or passkey).</p>
+    <div class="space-y-2">
+      <h1 class="title-page">Choose a new password</h1>
+      <p class="text-[15px] text-pretty text-muted">You’ll be signed in right after. With two-factor sign-in on, we ask for that too.</p>
     </div>
     <UForm :schema="schema" :state="state" class="space-y-4" @submit="onSubmit">
       <UFormField label="New password" name="password">

@@ -29,6 +29,12 @@ watch(filter, () => {
   limit.value = PAGE
   reset()
 })
+/** Says what's waiting only once the list has answered. */
+const heading = computed(() => {
+  if (filter.value !== 'waiting' || loading.value || failed.value) return 'Pages'
+  const n = pages.value.length
+  return n === 0 ? 'All quiet' : n === 1 ? 'One page needs an answer' : `${more.value ? `${n}+` : n} pages need an answer`
+})
 const more = computed(() => pages.value.length >= limit.value && limit.value < 500)
 const loadingMore = computed(() => fetched.status.value === 'pending' && pages.value.length > 0)
 onRealtime('page.updated', () => refresh())
@@ -78,7 +84,8 @@ async function act(p: PageDTO, action: 'ack' | 'resolve') {
 
 <template>
   <div class="space-y-4">
-    <div class="flex flex-wrap items-center justify-between gap-2">
+    <div class="flex flex-wrap items-center justify-between gap-3">
+      <h2 class="title-page">{{ heading }}</h2>
       <USelect v-model="filter" :items="VIEWS" size="sm" class="w-56 max-sm:min-h-11" aria-label="Which pages" />
     </div>
     <!-- Loading, failed and empty are different things: "no pages" only after an answer that says so. -->
@@ -105,7 +112,7 @@ async function act(p: PageDTO, action: 'ack' | 'resolve') {
     <p
       v-else-if="empty"
       data-pages-state="empty"
-      class="flex items-center gap-2 rounded-lg bg-muted px-4 py-3 text-sm text-muted"
+      class="flex items-center gap-2 panel px-5 py-4 text-sm text-muted"
     >
       <UIcon name="i-lucide-circle-check" class="size-4 shrink-0" />
       {{ VIEWS.find((v) => v.value === filter)!.empty }}
@@ -128,10 +135,11 @@ async function act(p: PageDTO, action: 'ack' | 'resolve') {
         },
       ]"
     />
+    <div v-if="pages.length" class="divide-y divide-default panel">
     <div
       v-for="p in pages"
       :key="p.id"
-      class="flex flex-wrap items-center gap-3 rounded-lg border border-default p-3"
+      class="flex flex-wrap items-center gap-3 px-5 py-4"
       data-page-row
     >
       <UBadge
@@ -163,8 +171,7 @@ async function act(p: PageDTO, action: 'ack' | 'resolve') {
         <UButton
           v-if="staff && p.state === 'open'"
           size="sm"
-          color="error"
-          variant="soft"
+          color="neutral"
           label="Acknowledge"
           class="max-sm:min-h-11"
           :loading="acting === `${p.id}:ack`"
@@ -182,6 +189,7 @@ async function act(p: PageDTO, action: 'ack' | 'resolve') {
         />
         <UButton size="sm" color="neutral" variant="ghost" label="Timeline" class="max-sm:min-h-11" @click="show(p)" />
       </div>
+    </div>
     </div>
     <div v-if="more && !failed" class="flex justify-center">
       <UButton

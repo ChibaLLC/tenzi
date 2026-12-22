@@ -81,7 +81,7 @@ async function pingNow() {
       ]"
     />
     <template v-else>
-      <section id="limits" class="space-y-4 rounded-lg border border-default p-4">
+      <section id="limits" class="space-y-4 panel p-4">
         <div>
           <h2 class="font-medium text-highlighted">Urgent tickets from people outside the team</h2>
           <p class="text-sm text-muted">
@@ -112,10 +112,10 @@ async function pingNow() {
           Each channel takes at most {{ CHANNEL_PAGE_LIMIT }} ticket pages in {{ CHANNEL_WINDOW_MS / 60_000 }} minutes,
           then one summary.
         </p>
-        <UButton label="Save limits" :loading="saving" @click="saveCaps" />
+        <div class="flex justify-end"><UButton label="Save limits" :loading="saving" @click="saveCaps" /></div>
       </section>
 
-      <section id="heartbeat" class="space-y-4 rounded-lg border border-default p-4">
+      <section id="heartbeat" class="space-y-4 panel p-4">
         <div>
           <h2 class="font-medium text-highlighted">Heartbeat</h2>
           <p class="text-sm text-muted">

@@ -135,10 +135,10 @@ const samples = computed(() => {
 </script>
 
 <template>
-  <section aria-labelledby="integration-docs" class="space-y-4 rounded-lg border border-default p-4 sm:p-6">
+  <section aria-labelledby="integration-docs" class="space-y-4 panel p-4 sm:p-6">
     <div class="flex flex-wrap items-start gap-3">
       <div class="min-w-0 flex-1 space-y-1">
-        <h2 id="integration-docs" class="font-semibold text-highlighted">How to connect</h2>
+        <h2 id="integration-docs" class="title-group">How to connect</h2>
         <p class="text-sm text-muted">Pick the flow that suits the other app. Samples use this site's address and the chosen app.</p>
       </div>
       <USelect v-if="apps.length > 1" v-model="selected" :items="appOptions" class="w-full sm:w-56" aria-label="App for the samples" />

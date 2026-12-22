@@ -136,7 +136,7 @@ async function signInWithPasskey() {
   <div v-else class="space-y-6">
     <div class="space-y-1.5">
       <h1 class="title-page">Welcome back</h1>
-      <p class="text-sm text-muted">Sign in to manage your tickets</p>
+      <p class="text-[15px] text-pretty text-muted">Sign in to manage your tickets</p>
     </div>
 
     <UAlert v-if="problem" color="error" variant="subtle" icon="i-lucide-circle-alert" :title="problem.title" :description="problem.description" />

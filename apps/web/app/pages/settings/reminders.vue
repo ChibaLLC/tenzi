@@ -66,15 +66,15 @@ async function runNow() {
 <template>
   <div v-if="data" class="space-y-8">
     <div>
-      <h1 class="text-lg font-semibold text-highlighted">Due-date reminders</h1>
-      <p class="text-sm text-muted">
+      <h1 class="title-page">Due-date reminders</h1>
+      <p class="mt-2 max-w-2xl text-[15px] text-pretty text-muted">
         Once a day, people are reminded about open tasks due tomorrow, and about tasks due today if the due date was set after the last reminder.
         Each due date is reminded about once.
       </p>
     </div>
 
     <section class="space-y-4">
-      <div class="flex items-start justify-between gap-4 rounded-lg border border-default px-4 py-3">
+      <div class="flex items-start justify-between gap-4 panel px-4 py-3">
         <div>
           <p class="text-sm font-medium text-highlighted">Send reminders</p>
           <p class="text-sm text-muted">To the assignee, or to the task's followers when nobody is assigned. Each person can turn them off in Account.</p>
@@ -109,9 +109,9 @@ async function runNow() {
       description="Reminder emails need a link back here. It's picked up the next time someone in the team opens Tenzi, or set NUXT_SITE_URL."
     />
 
-    <section class="space-y-3 rounded-lg border border-default p-4">
+    <section class="space-y-3 panel p-4">
       <div>
-        <h2 class="text-sm font-semibold text-highlighted">Send now</h2>
+        <h2 class="title-group">Send now</h2>
         <p class="text-sm text-muted">Sends the reminders that are due without waiting for {{ hours[state.hour]?.label }}. Tasks already reminded about are skipped.</p>
       </div>
       <UButton label="Send due reminders now" icon="i-lucide-send" color="neutral" variant="outline" :loading="running" :disabled="!data.enabled" @click="runNow" />

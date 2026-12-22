@@ -133,7 +133,7 @@ const toggles = [
 <template>
   <div v-if="data" class="space-y-5">
     <div>
-      <h3 class="text-sm font-semibold text-highlighted">GitHub issues</h3>
+      <h3 class="title-group">GitHub issues</h3>
       <p class="text-sm text-muted">Keep this project’s tasks and a repository’s issues in step: titles, descriptions, open or done, labels and comments.</p>
     </div>
 
@@ -148,7 +148,7 @@ const toggles = [
 
     <!-- Linked -->
     <template v-else-if="data.link">
-      <div class="flex flex-wrap items-center gap-3 rounded-lg border border-default px-4 py-3">
+      <div class="flex flex-wrap items-center gap-3 panel px-4 py-3">
         <UIcon name="i-lucide-github" class="size-5" />
         <div class="min-w-0 flex-1">
           <ULink :to="data.link.url" target="_blank" class="font-medium text-highlighted hover:underline">{{ data.link.repoFullName }}</ULink>
@@ -157,7 +157,7 @@ const toggles = [
         <UButton v-if="canEdit" label="Import open issues" icon="i-lucide-download" color="neutral" variant="outline" size="sm" :loading="importing" @click="importIssues" />
         <UButton v-if="canEdit" label="Unlink" color="neutral" variant="ghost" size="sm" @click="confirmUnlink = true" />
       </div>
-      <div class="divide-y divide-default rounded-lg border border-default">
+      <div class="divide-y divide-default panel">
         <div v-for="t in toggles" :key="t.key" class="flex items-start justify-between gap-4 px-4 py-3">
           <div>
             <p class="text-sm font-medium text-highlighted">{{ t.label }}</p>
@@ -193,7 +193,7 @@ const toggles = [
         <p v-for="p in repos?.problems ?? []" :key="p" class="text-xs text-warning">{{ p }}</p>
         <UButton :label="repos?.installations ? 'Add an account or repositories on GitHub' : 'Install on GitHub'" icon="i-lucide-plus" color="neutral" variant="link" class="px-0" :loading="installing" @click="install" />
       </div>
-      <div class="divide-y divide-default rounded-lg border border-default">
+      <div class="divide-y divide-default panel">
         <div v-for="t in toggles" :key="t.key" class="flex items-start justify-between gap-4 px-4 py-3">
           <div>
             <p class="text-sm font-medium text-highlighted">{{ t.label }}</p>

@@ -53,7 +53,7 @@ const counts = computed(() => ({
 }))
 function barClass(d: MonitorDayDTO) {
   if (d.uptime === null) return 'bg-accented/60'
-  return d.uptime >= 0.999 ? 'bg-success' : d.uptime >= 0.95 ? 'bg-warning' : 'bg-error'
+  return d.uptime >= 0.999 ? 'bg-success dark:bg-success/60' : d.uptime >= 0.95 ? 'bg-warning' : 'bg-error'
 }
 const barTitle = (d: MonitorDayDTO) => (d.uptime === null ? `${d.day}: no data` : `${d.day}: ${pct(d.uptime)} up${d.downMinutes ? `, down ${d.downMinutes} min` : ''}`)
 
@@ -229,8 +229,8 @@ const noChannels = computed(() => !draft.value.channelIds.some((id) => channels.
     <template #header>
       <AppNavbar title="Monitoring">
         <template #right>
-          <UButton to="/paging" icon="i-lucide-siren" label="Paging" color="neutral" variant="ghost" :ui="{ label: 'hidden md:inline' }" aria-label="Paging" class="max-sm:size-11 max-sm:justify-center" />
-          <UButton v-if="admin" to="/settings/alert-channels" icon="i-lucide-bell-ring" label="Alert channels" color="neutral" variant="outline" :ui="{ label: 'hidden md:inline' }" aria-label="Alert channels" class="max-sm:size-11 max-sm:justify-center" />
+          <UButton to="/paging" icon="i-lucide-siren" label="Paging" color="neutral" variant="ghost" :ui="{ label: 'hidden md:inline' }" aria-label="Paging" class="max-sm:hidden" />
+          <UButton v-if="admin" to="/settings/alert-channels" icon="i-lucide-bell-ring" label="Alert channels" color="neutral" variant="outline" :ui="{ label: 'hidden md:inline' }" aria-label="Alert channels" class="max-sm:hidden" />
           <UButton v-if="admin" icon="i-lucide-plus" label="Add monitor" aria-label="Add monitor" :ui="{ label: 'hidden min-[360px]:inline' }" class="max-sm:min-h-11 max-sm:min-w-11 max-sm:justify-center" @click="openCreate" />
         </template>
       </AppNavbar>
@@ -238,9 +238,12 @@ const noChannels = computed(() => !draft.value.channelIds.some((id) => channels.
 
     <template #body>
       <div class="mx-auto w-full max-w-5xl space-y-4">
-        <p v-if="data.monitors.length" class="text-sm text-muted">
+        <div v-if="data.monitors.length" class="mb-6">
+          <h2 class="title-page">{{ counts.down ? (counts.down === 1 ? 'One service is down' : `${counts.down} services are down`) : 'Everything is up' }}</h2>
+          <p class="mt-2 text-[15px] text-muted tabular-nums">
             <span :class="counts.down ? 'font-medium text-error' : ''">{{ counts.down }} down</span> · {{ counts.up }} up
           </p>
+        </div>
           <UEmpty
             v-else
             icon="i-lucide-activity"
@@ -248,8 +251,9 @@ const noChannels = computed(() => !draft.value.channelIds.some((id) => channels.
             :description="admin ? 'Add a website or API to check. Tenzi checks it on a schedule and alerts you when it goes down.' : 'An admin can add services to check.'"
           />
 
-          <div v-for="m in data.monitors" :key="m.id" class="rounded-lg border border-default">
-            <button type="button" class="flex w-full items-start gap-3 p-4 text-left" :aria-expanded="open === m.id" @click="toggleDetail(m.id)">
+          <div v-if="data.monitors.length" class="divide-y divide-default panel">
+          <div v-for="m in data.monitors" :key="m.id">
+            <button type="button" class="flex w-full items-start gap-3 px-5 py-4 text-left transition-colors hover:bg-elevated/50 focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-primary" :aria-expanded="open === m.id" @click="toggleDetail(m.id)">
               <span class="mt-1.5 size-2.5 shrink-0 rounded-full" :class="STATE[stateOf(m)].dot" aria-hidden="true" />
               <span class="min-w-0 flex-1 space-y-2">
                 <span class="flex flex-wrap items-center gap-2">
@@ -273,7 +277,7 @@ const noChannels = computed(() => !draft.value.channelIds.some((id) => channels.
               </span>
             </button>
 
-            <div v-if="open === m.id" class="space-y-4 border-t border-default p-4 text-sm">
+            <div v-if="open === m.id" class="space-y-4 border-t border-default bg-default p-5 text-sm">
               <PagingBanner subject-type="monitor" :subject-id="m.id" :label="m.name" />
               <p v-if="!detail" class="text-muted">Loading…</p>
               <template v-else>
@@ -322,6 +326,7 @@ const noChannels = computed(() => !draft.value.channelIds.some((id) => channels.
               </template>
             </div>
           </div>
+          </div>
       </div>
 
       <PagingPageTeamModal v-if="pageMonitor" v-model:open="pageMonitorOpen" subject-type="monitor" :subject-id="pageMonitor.id" :label="pageMonitor.name" />
@@ -362,7 +367,7 @@ const noChannels = computed(() => !draft.value.channelIds.some((id) => channels.
                 />
               </UFormField>
             </div>
-            <UFormField label="Request headers" :hint="editing?.hasHeaders ? 'Stored — leave empty to keep' : 'Optional'" help="One per line, like Authorization: Bearer …. Stored encrypted.">
+            <UFormField label="Request headers" :hint="editing?.hasHeaders ? 'Stored. Leave empty to keep.' : 'Optional'" help="One per line, like Authorization: Bearer …. Stored encrypted.">
               <UTextarea v-model="draft.headersText" :rows="2" class="w-full font-mono text-xs" />
             </UFormField>
             <fieldset class="space-y-3">

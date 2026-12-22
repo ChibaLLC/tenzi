@@ -92,8 +92,8 @@ const touch = 'max-sm:min-h-11'
 <template>
   <div class="space-y-8">
     <div>
-      <h1 class="text-lg font-semibold text-highlighted">Import data</h1>
-      <p class="text-sm text-muted">
+      <h1 class="title-page">Import data</h1>
+      <p class="mt-2 max-w-2xl text-[15px] text-pretty text-muted">
         Bring people, tickets, comments and attachments from another help desk. Nobody gets an email or a notification.
       </p>
     </div>
@@ -127,8 +127,8 @@ const touch = 'max-sm:min-h-11'
 
     <template v-else>
       <section class="space-y-3" aria-labelledby="found">
-        <h2 id="found" class="text-sm font-semibold text-highlighted">From {{ NAMES[data.format] }}</h2>
-        <dl class="divide-y divide-default rounded-[10px] border border-default">
+        <h2 id="found" class="title-group">From {{ NAMES[data.format] }}</h2>
+        <dl class="divide-y divide-default panel">
           <div v-for="k in present" :key="k" class="flex items-center gap-3 px-4 py-3 text-sm" :data-import="k">
             <dt class="flex-1 text-highlighted">{{ KINDS[k] }}</dt>
             <dd class="text-muted tabular-nums">
@@ -162,7 +162,7 @@ const touch = 'max-sm:min-h-11'
         :description="`${error} Nothing is lost: it goes on where it stopped.`"
       />
       <section v-if="skipped.length" class="space-y-2" aria-labelledby="skipped">
-        <h2 id="skipped" class="text-sm font-semibold text-highlighted">Attachments left out</h2>
+        <h2 id="skipped" class="title-group">Attachments left out</h2>
         <ul
           class="max-h-48 list-disc space-y-1 overflow-y-auto ps-5 text-sm text-muted"
           tabindex="0"
@@ -178,8 +178,8 @@ const touch = 'max-sm:min-h-11'
 
       <template v-if="!started">
         <section v-if="data.tickets.length" class="space-y-3" aria-labelledby="first">
-          <h2 id="first" class="text-sm font-semibold text-highlighted">First tickets</h2>
-          <ul class="divide-y divide-default rounded-[10px] border border-default">
+          <h2 id="first" class="title-group">First tickets</h2>
+          <ul class="divide-y divide-default panel">
             <li v-for="t in data.tickets.slice(0, 3)" :key="t.key" class="flex items-center gap-3 px-4 py-3 text-sm">
               <span class="min-w-0 flex-1 truncate text-highlighted">{{ t.title }}</span>
               <span class="shrink-0 text-muted max-sm:hidden">{{ formatDateTime(t.createdAt) }}</span>
@@ -189,7 +189,7 @@ const touch = 'max-sm:min-h-11'
         </section>
 
         <section v-if="data.problemCount" class="space-y-2" aria-labelledby="problems">
-          <h2 id="problems" class="text-sm font-semibold text-highlighted">Left out or changed</h2>
+          <h2 id="problems" class="title-group">Left out or changed</h2>
           <ul
             class="max-h-48 list-disc space-y-1 overflow-y-auto ps-5 text-sm text-muted"
             tabindex="0"

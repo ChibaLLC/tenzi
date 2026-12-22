@@ -188,7 +188,7 @@ async function remove() {
               v-for="item in found"
               :key="item.id"
               :to="`/articles/${item.id}`"
-              class="flex items-center rounded-md px-2 py-1.5 text-[13.5px] hover:bg-elevated/60 max-lg:min-h-11"
+              class="flex items-center rounded-lg px-2 py-1.5 text-[13.5px] hover:bg-elevated/60 max-lg:min-h-11"
               :class="id === item.id ? 'bg-elevated font-medium text-highlighted' : 'text-default'"
             >
               <span class="truncate">{{ item.title || 'Untitled' }}</span>
@@ -235,6 +235,7 @@ async function remove() {
         </Suspense>
         <UEmpty
           v-else
+          variant="naked"
           icon="i-lucide-book-open"
           :title="items.length ? 'Pick an article' : 'No articles yet'"
           description="Write down what the team knows, and publish the articles customers should read."

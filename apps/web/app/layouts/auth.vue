@@ -4,7 +4,7 @@ const brandHref = useBrandHref()
 const route = useRoute()
 const { site } = useSite()
 const line = computed(() => {
-  if (route.path.startsWith('/auth/register')) return 'Come on in.'
+  if (route.path.startsWith('/auth/register')) return 'Hello there.'
   if (route.path.startsWith('/auth/forgot')) return 'Happens to all of us.'
   if (route.path.startsWith('/auth/reset')) return 'Fresh start.'
   if (route.path.startsWith('/auth/confirm-email')) return 'Nearly there.'

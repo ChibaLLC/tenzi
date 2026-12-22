@@ -64,11 +64,11 @@ const expired = (t: TokenView) => !!t.expiresAt && new Date(t.expiresAt) < new D
 </script>
 
 <template>
-  <section v-if="data" id="tokens" class="scroll-mt-4 space-y-4">
+  <section v-if="data" id="tokens" class="scroll-mt-4 space-y-6">
     <div class="flex flex-wrap items-start justify-between gap-3">
       <div>
-        <h2 class="font-semibold text-highlighted">Access tokens</h2>
-        <p class="mt-1 max-w-xl text-sm text-muted">
+        <h2 class="title-page">Access tokens</h2>
+        <p class="mt-2 max-w-2xl text-[15px] text-pretty text-muted">
           Let scripts and other tools use Tenzi's API as you. A token can only do what you can do, and only what its
           scopes allow.
           <ULink to="https://chiballc.github.io/tenzi/integrate/api" target="_blank" class="text-primary"
@@ -93,7 +93,7 @@ const expired = (t: TokenView) => !!t.expiresAt && new Date(t.expiresAt) < new D
       title="An admin has turned off access tokens on this Tenzi."
     />
 
-    <ul v-if="data.tokens.length" class="divide-y divide-default rounded-lg border border-default">
+    <ul v-if="data.tokens.length" class="divide-y divide-default panel">
       <li v-for="t in data.tokens" :key="t.id" class="flex flex-wrap items-center gap-3 px-4 py-3">
         <div class="min-w-0 flex-1">
           <p class="flex items-center gap-2 text-sm font-medium text-highlighted">

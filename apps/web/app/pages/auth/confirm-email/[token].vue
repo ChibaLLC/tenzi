@@ -26,9 +26,9 @@ async function confirm() {
 
 <template>
   <div class="space-y-6">
-    <div class="space-y-1 text-center">
-      <h1 class="text-xl font-semibold text-highlighted">{{ done ? 'Email address changed' : 'Confirm your new email address' }}</h1>
-      <p class="text-sm text-muted">
+    <div class="space-y-2">
+      <h1 class="title-page">{{ done ? 'Email address changed' : 'Confirm your new email address' }}</h1>
+      <p class="text-[15px] text-pretty text-muted">
         <template v-if="done">Your account now uses {{ done }}. Use it to sign in from now on.</template>
         <template v-else>Your account switches to this address when you confirm.</template>
       </p>

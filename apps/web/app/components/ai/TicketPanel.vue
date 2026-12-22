@@ -196,7 +196,7 @@ const visible = computed(
       Couldn’t load AI suggestions.
       <UButton variant="link" size="sm" label="Try again" @click="retrySuggestions()" />
     </p>
-    <ul v-if="proposals.length" class="space-y-2 rounded-lg border border-default p-3" aria-label="AI suggestions">
+    <ul v-if="proposals.length" class="space-y-2 panel p-3" aria-label="AI suggestions">
       <li class="text-xs font-medium text-muted">AI suggestions</li>
       <li v-for="s in proposals" :key="s.id" class="flex flex-wrap items-center gap-2">
         <span class="min-w-0 flex-1 text-default"

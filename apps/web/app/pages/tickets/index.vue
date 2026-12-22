@@ -348,7 +348,7 @@ const emptyText = computed(() => {
           :data="data.items"
           :columns="columns"
           class="flex-1"
-          :ui="{ root: 'rounded-none border-0', thead: 'bg-transparent', tr: 'cursor-pointer', th: 'px-2 max-sm:px-1.5', td: 'px-2 py-2 max-sm:px-1.5' }"
+          :ui="{ root: 'rounded-none border-0', thead: 'bg-transparent', tr: 'cursor-pointer', th: 'px-2 first:pl-4 last:pr-4', td: 'px-2 py-2 first:pl-4 last:pr-4' }"
           @select="(_e, row) => openTicket(row.original.id)"
         >
           <template #title-cell="{ row }">
@@ -429,7 +429,7 @@ const emptyText = computed(() => {
 
         <!-- Outside the team: a simple list -->
         <template v-else>
-          <ul v-if="data.items.length" class="divide-y divide-default overflow-hidden rounded-lg ring ring-default">
+          <ul v-if="data.items.length" class="divide-y divide-default panel">
             <li v-for="t in data.items" :key="t.id" :data-ticket-row="t.id" :class="selected === t.id && 'border-s-2 border-primary'">
               <NuxtLink :to="ticketLocation(t.id)" @click="remember(t.id)" class="flex items-start gap-3 px-4 py-3 hover:bg-elevated/50 focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-primary">
                 <UIcon :name="statusMeta[t.status].icon" class="mt-0.5 size-5 shrink-0" :class="statusText[t.status]" />

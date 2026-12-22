@@ -40,8 +40,8 @@ async function revoke(token: AdminTokenView) {
 <template>
   <div v-if="data" class="space-y-8">
     <div>
-      <h1 class="text-lg font-semibold text-highlighted">API access</h1>
-      <p class="max-w-2xl text-sm text-muted">
+      <h1 class="title-page">API access</h1>
+      <p class="mt-2 max-w-2xl text-[15px] text-pretty text-muted">
         People on the team can create access tokens under Account to use the
         <ULink to="https://chiballc.github.io/tenzi/integrate/api" target="_blank" class="text-primary">Tenzi API</ULink>
         from scripts and other tools. A token can only do what its owner can, within the scopes it was given. The API's description is at
@@ -49,7 +49,7 @@ async function revoke(token: AdminTokenView) {
       </p>
     </div>
 
-    <div class="flex items-start justify-between gap-4 rounded-lg border border-default px-4 py-3">
+    <div class="flex items-start justify-between gap-4 panel px-4 py-3">
       <div>
         <p class="text-sm font-medium text-highlighted">Allow access tokens</p>
         <p class="text-sm text-muted">Off: nobody can create tokens, and existing ones stop working until this is on again.</p>
@@ -58,9 +58,9 @@ async function revoke(token: AdminTokenView) {
     </div>
 
     <section class="space-y-3">
-      <h2 class="text-sm font-semibold text-highlighted">Tokens</h2>
+      <h2 class="title-group">Tokens</h2>
       <p v-if="!data.tokens.length" class="text-sm text-muted">Nobody has created a token yet.</p>
-      <ul v-else class="divide-y divide-default rounded-lg border border-default">
+      <ul v-else class="divide-y divide-default panel">
         <li v-for="t in data.tokens" :key="t.id" class="flex flex-wrap items-center gap-3 px-4 py-3">
           <UserAvatar :user="t.owner" size="sm" />
           <div class="min-w-0 flex-1">

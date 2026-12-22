@@ -135,13 +135,13 @@ async function submit() {
 <template>
   <DefineForm>
       <form class="mx-auto w-full max-w-2xl space-y-6" @submit.prevent="submit">
-        <p v-if="source" class="flex items-center gap-2 rounded-lg bg-elevated/60 px-3 py-2 text-sm text-muted ring ring-default">
+        <p v-if="source" class="flex items-center gap-2 panel px-4 py-2.5 text-sm text-muted">
           <UIcon name="i-lucide-app-window" class="size-4 shrink-0 text-primary" />
           <span class="min-w-0 truncate">Reporting from <span class="font-medium text-highlighted">{{ source }}</span></span>
         </p>
         <div>
-          <h1 class="text-xl font-semibold text-highlighted">What's going on?</h1>
-          <p class="mt-1 text-sm text-muted">Include what you expected, what happened instead, and any transaction codes.</p>
+          <h1 class="title-page">What's going on?</h1>
+          <p class="mt-2 text-[15px] text-muted">Include what you expected, what happened instead, and any transaction codes.</p>
         </div>
 
         <UFormField v-if="staff" label="Requester" :error="requesterError || undefined" help="Choose an existing customer or guest. Leave blank to open the ticket for yourself.">
@@ -181,7 +181,7 @@ async function submit() {
           <URadioGroup v-model="urgency" :items="urgencyOptions" variant="card" orientation="horizontal" indicator="hidden" class="w-full" :ui="{ fieldset: 'grid gap-3 sm:grid-cols-3' }" />
         </UFormField>
 
-        <div v-if="staff && !requester" class="rounded-lg p-3 ring transition" :class="makePublic ? 'bg-info/5 ring-info/40' : 'ring-default'">
+        <div v-if="staff && !requester" class="panel p-4 transition-colors" :class="makePublic && 'border-info/40 bg-info/5'">
           <USwitch
             v-model="makePublic"
             label="Public"
@@ -214,13 +214,13 @@ async function submit() {
         <UIcon name="i-lucide-circle-check" class="size-6" />
       </span>
       <div>
-        <h1 class="text-xl font-semibold text-highlighted">Thanks, we've got it</h1>
+        <h1 class="title-page">Thanks, we've got it</h1>
         <p class="mt-2 text-muted">
           Your reference is <span class="font-mono font-medium text-highlighted">#{{ shortRef(submitted.reference) }}</span>. The team will look at it
           shortly.
         </p>
       </div>
-      <div class="rounded-lg bg-elevated/60 p-4 text-left text-sm text-muted ring ring-default">
+      <div class="panel p-5 text-left text-sm text-muted">
         <p class="font-medium text-highlighted">Read and reply in this browser</p>
         <p class="mt-1">Find this report under My tickets on the help page while your guest session lasts.</p>
         <div class="mt-3 flex flex-wrap gap-2">

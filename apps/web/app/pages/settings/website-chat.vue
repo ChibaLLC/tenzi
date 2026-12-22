@@ -76,8 +76,8 @@ async function save() {
 <template>
   <div class="space-y-8">
     <div>
-      <h1 class="text-lg font-semibold text-highlighted">Website chat</h1>
-      <p class="text-sm text-muted">A chat button for your own website. Messages arrive in Chats.</p>
+      <h1 class="title-page">Website chat</h1>
+      <p class="mt-2 max-w-2xl text-[15px] text-pretty text-muted">A chat button for your own website. Messages arrive in Chats.</p>
     </div>
 
     <UAlert
@@ -91,7 +91,7 @@ async function save() {
 
     <template v-else-if="data">
       <form class="space-y-6" @submit.prevent="save">
-        <div class="flex items-center justify-between gap-4 rounded-[10px] border border-default px-4 py-3">
+        <div class="flex items-center justify-between gap-4 panel px-4 py-3">
           <p class="text-sm font-medium text-highlighted">Show the chat on your website</p>
           <USwitch v-model="state.enabled" aria-label="Show the chat on your website" />
         </div>
@@ -130,7 +130,7 @@ async function save() {
 
       <section v-if="data.enabled" class="space-y-3">
         <div>
-          <h2 class="text-sm font-semibold text-highlighted">Add it to your website</h2>
+          <h2 class="title-group">Add it to your website</h2>
           <p class="text-sm text-muted">
             Paste this before <code class="font-mono">&lt;/body&gt;</code> on every page.
           </p>

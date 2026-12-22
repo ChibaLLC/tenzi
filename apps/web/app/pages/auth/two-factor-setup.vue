@@ -34,10 +34,10 @@ async function signOut() {
       <div class="flex justify-center">
         <BrandMark size="lg" />
       </div>
-      <div class="space-y-6 rounded-xl border border-default bg-default p-6 shadow-float sm:p-7">
+      <div class="space-y-6 panel p-6 shadow-float sm:p-7">
         <div class="space-y-1">
-          <h1 class="text-xl font-semibold text-highlighted">Set up two-factor sign-in</h1>
-          <p v-if="!enabled" class="text-sm text-muted">
+          <h1 class="title-page">Set up two-factor sign-in</h1>
+          <p v-if="!enabled" class="text-[15px] text-pretty text-muted">
             Your team's admins require it. Set up an authenticator app or add a passkey; you can use Tenzi as soon as
             one is set up.
           </p>

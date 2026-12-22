@@ -121,8 +121,8 @@ const columns: TableColumn<AuditEntry>[] = [
 <template>
   <div class="space-y-6">
     <div>
-      <h1 class="text-lg font-semibold text-highlighted">Audit log</h1>
-      <p class="max-w-2xl text-sm text-muted">
+      <h1 class="title-page">Audit log</h1>
+      <p class="mt-2 max-w-2xl text-[15px] text-pretty text-muted">
         Who changed people, security settings, instance settings, apps and monitoring, and every sign-in. Secrets are never stored: when one changes, only the
         name of the field is recorded. Entries are kept for a year.
       </p>

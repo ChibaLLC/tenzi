@@ -13,7 +13,7 @@ const tone = computed(() => {
 </script>
 
 <template>
-  <div class="flex items-center gap-3 rounded-[10px] border border-default bg-default p-4" role="status">
+  <div class="flex items-center gap-3 panel p-4" role="status">
     <UIcon :name="tone.icon" class="size-5 shrink-0" :class="tone.iconClass" />
     <div class="min-w-0 flex-1">
       <p class="text-[17px] font-semibold tracking-[-0.01em] text-highlighted">{{ tone.title }}</p>

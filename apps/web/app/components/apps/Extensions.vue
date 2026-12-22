@@ -98,7 +98,7 @@ const actionItems = computed(() => actions.value.map((x) => ({ label: x.label, a
       <UButton icon="i-lucide-blocks" label="Apps" color="neutral" variant="outline" size="sm" trailing-icon="i-lucide-chevron-down" block />
     </UDropdownMenu>
 
-    <div v-for="x in panels" :key="panelKey(x)" class="rounded-lg border border-default p-3">
+    <div v-for="x in panels" :key="panelKey(x)" class="panel p-3">
       <p class="mb-2 flex items-center gap-2 text-xs font-medium text-muted">
         <img v-if="x.iconUrl" :src="x.iconUrl" alt="" class="size-4 rounded-sm" referrerpolicy="no-referrer" />
         <UIcon v-else name="i-lucide-blocks" class="size-4" />

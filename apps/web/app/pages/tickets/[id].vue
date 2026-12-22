@@ -322,7 +322,7 @@ const overflow = computed(() => [
       <UButton to="/" icon="i-lucide-arrow-left" label="My tickets" variant="link" color="neutral" class="min-h-11" />
       <header>
         <p class="text-sm text-muted">#{{ shortRef(ticket.reference) }} · {{ ticket.status }} · {{ ticket.visibility === 'public' ? 'Public' : 'Private' }}</p>
-        <h1 class="mt-1 text-xl font-semibold break-words text-highlighted">{{ ticket.title }}</h1>
+        <h1 class="mt-1 title-page break-words">{{ ticket.title }}</h1>
       </header>
       <MDC :value="ticket.info" :parser-options="userMarkdown" />
       <AttachmentGrid :attachments="ticket.attachments" />
@@ -461,7 +461,7 @@ const overflow = computed(() => [
           />
 
           <section class="space-y-6">
-            <h2 class="flex flex-wrap items-center gap-2 text-sm font-semibold text-highlighted">
+            <h2 class="flex flex-wrap items-center gap-2 title-group">
               <UIcon name="i-lucide-messages-square" class="size-4" />
               Activity
               <UBadge :label="String(publicCount)" color="neutral" variant="subtle" size="sm" />

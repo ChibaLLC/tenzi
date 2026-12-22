@@ -14,13 +14,13 @@ const { site } = useSite()
 <template>
   <section
     v-if="lead"
-    class="rounded-[10px] border border-default bg-default p-4"
+    class="panel p-4"
     aria-labelledby="setup-title"
     data-setup="lead"
   >
     <div class="flex flex-wrap items-start justify-between gap-2">
       <div>
-        <h2 id="setup-title" class="text-sm font-semibold text-highlighted">Set up {{ site.name }}</h2>
+        <h2 id="setup-title" class="title-group">Set up {{ site.name }}</h2>
         <p class="text-xs text-muted">{{ done }} of {{ steps.length }} done. Optional steps can wait.</p>
       </div>
       <UButton label="Hide" color="neutral" variant="ghost" size="sm" class="max-sm:min-h-11" @click="emit('hide')" />

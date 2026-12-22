@@ -33,7 +33,7 @@ async function onSubmit(event: FormSubmitEvent<Schema>) {
   <div class="space-y-6">
     <div class="space-y-1.5">
       <h1 class="title-page">Forgot your password?</h1>
-      <p class="text-sm text-muted">We'll email you a link to choose a new one.</p>
+      <p class="text-[15px] text-pretty text-muted">We'll email you a link to choose a new one.</p>
     </div>
 
     <UAlert

@@ -6,28 +6,35 @@ export default defineAppConfig({
     },
     // The look (assets/css/main.css): borders rather than rings, quiet headers, dense rows.
     card: {
-      slots: { root: 'rounded-[10px]' },
+      slots: { root: 'rounded-xl' },
       variants: {
         variant: {
-          outline: { root: 'bg-default ring-0 border border-default divide-y divide-default' },
-          subtle: { root: 'bg-default ring-0 border border-default divide-y divide-default' },
+          outline: { root: 'bg-panel ring-0 border border-default divide-y divide-default' },
+          subtle: { root: 'bg-panel ring-0 border border-default divide-y divide-default' },
         },
       },
     },
     table: {
       slots: {
-        root: 'rounded-[10px] border border-default',
-        thead: 'bg-muted',
+        root: 'panel',
+        thead: '',
         th: 'py-2 text-xs font-medium text-muted',
         td: 'py-2.5 text-sm',
         separator: 'bg-(--ui-border)',
       },
     },
+    // Warnings use the pale yellow of a note, not brown on beige.
+    alert: {
+      slots: { root: 'rounded-xl' },
+      compoundVariants: [{ color: 'warning', variant: 'subtle', class: { root: 'bg-note text-highlighted ring-note-line', icon: 'text-highlighted', description: 'text-default opacity-100' } }],
+    },
     modal: { slots: { content: 'rounded-xl ring-default shadow-float' } },
     // Empty states: a dashed outline, so "nothing here" doesn't look like a card with content.
-    empty: { variants: { variant: { outline: { root: 'rounded-[10px] bg-default ring-0 border border-dashed border-default' } } } },
+    empty: { variants: { variant: { outline: { root: 'rounded-xl bg-default ring-0 border border-dashed border-default' } } } },
     dropdownMenu: { slots: { content: 'shadow-float' } },
     popover: { slots: { content: 'shadow-float' } },
+    // Sideways only: `overflow-x: auto` alone would also scroll up and down by a pixel.
+    dashboardToolbar: { slots: { root: 'overflow-y-hidden' } },
     dashboardSidebar: { slots: { header: 'h-16' } },
     dashboardNavbar: { slots: { title: 'text-lg font-extrabold tracking-[-0.03em]' } },
     navigationMenu: {
