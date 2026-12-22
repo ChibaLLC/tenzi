@@ -2,7 +2,7 @@ import { and, eq } from 'drizzle-orm'
 import { z } from 'zod'
 import { db, schema } from 'hub:db'
 
-const body = z.object({
+export const body = z.object({
   title: z.string().trim().max(ARTICLE_TITLE_MAX),
   body: z.string().max(ARTICLE_BODY_MAX, 'The article is too long'),
   /** The version these changes were made to. Someone else's newer one is never written over: that answers 409. */

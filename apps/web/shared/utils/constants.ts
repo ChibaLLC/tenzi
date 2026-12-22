@@ -130,6 +130,8 @@ export const API_SCOPES = [
   'tasks:read',
   'tasks:write',
   'reports:read',
+  'articles:read',
+  'articles:write',
   'people:read',
   'notifications:read',
   'notifications:write',
