@@ -1,3 +1,4 @@
+import { fileURLToPath } from 'node:url'
 import { defineConfig } from 'vitepress'
 import llmstxt from 'vitepress-plugin-llms'
 
@@ -12,7 +13,17 @@ export default defineConfig({
     ['link', { rel: 'alternate icon', href: '/tenzi/favicon.ico' }],
   ],
   // llms.txt and llms-full.txt, plus a .md copy of every page, for AI assistants.
-  vite: { plugins: [llmstxt()] },
+  vite: {
+    plugins: [llmstxt()],
+    resolve: {
+      alias: [
+        {
+          find: /^.*\/VPNavBarTitle\.vue$/,
+          replacement: fileURLToPath(new URL('./theme/NavTitle.vue', import.meta.url)),
+        },
+      ],
+    },
+  },
   themeConfig: {
     logo: { src: '/mark.svg', alt: '' },
     nav: [
