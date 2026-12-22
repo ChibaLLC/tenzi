@@ -105,8 +105,11 @@ test('the timers follow the conversation', async () => {
   await expect.poll(() => timers(id)).toEqual({ first_reply: 'met', resolution: 'running' })
 
   const page = await roles.member.newPage()
+  // The page may still be loading once its text shows: updates arrive only after its live connection says hello.
+  const live = page.waitForEvent('websocket').then((socket) => socket.waitForEvent('framereceived'))
   await page.goto(`/tickets/${id}`)
   await expect(page.getByText('First reply on time')).toBeVisible()
+  await live
   await expect(page.getByText(/^Resolution due in 1d 1\dh$/)).toBeVisible()
   // It changes while the page is open.
   await call(roles.admin.request, origin, 'PATCH', `/api/tickets/${id}`, { status: 'Resolved' })
