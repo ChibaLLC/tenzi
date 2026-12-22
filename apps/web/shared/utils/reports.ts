@@ -55,7 +55,7 @@ export interface ReportPeriod {
 }
 
 export const dayOf = (at: number, timeZone: string) => new Date(wallClock(at, timeZone)).toISOString().slice(0, 10)
-const shiftDay = (day: string, days: number) => new Date(Date.parse(day) + days * DAY).toISOString().slice(0, 10)
+export const shiftDay = (day: string, days: number) => new Date(Date.parse(day) + days * DAY).toISOString().slice(0, 10)
 
 export function reportPeriod(from: string, to: string, timeZone: string): ReportPeriod {
   return {
@@ -282,6 +282,8 @@ export interface ReportQuestion {
 
 export interface ReportAnswer {
   title: string
+  about: ReportQuestion['about']
+  measure: ReportMeasure
   from: string
   to: string
   unit: 'count' | 'minutes' | 'percent'
@@ -306,6 +308,7 @@ const MEASURE_TITLES: Record<ReportMeasure, string> = {
 const WEEKDAYS = ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday', 'Sunday']
 const URGENCY_NAMES: Record<TicketUrgency, string> = { Default: 'Normal', Urgent: 'Urgent', Emergency: 'Emergency' }
 const MAX_ROWS = 40
+const MAX_DAY_ROWS = 92
 const MAX_EXAMPLES = 8
 
 /** Why a question can't be answered, or null. */
@@ -352,10 +355,12 @@ function measureTicket(t: TicketFact, measure: ReportMeasure, period: ReportPeri
 export function answerQuestion(
   tickets: TicketFact[],
   chats: ChatFact[],
-  q: ReportQuestion,
+  asked: ReportQuestion,
   period: ReportPeriod,
   now: number,
 ): ReportAnswer {
+  // More than a quarter by day is too fine to read, and by week nothing has to be left out.
+  const q: ReportQuestion = asked.by === 'day' && periodDays(period) > MAX_DAY_ROWS ? { ...asked, by: 'week' } : asked
   const same = (value: string | null, wanted: string | null) =>
     !wanted || (wanted.toLowerCase() === 'none' ? !value : value?.toLowerCase() === wanted.toLowerCase())
   const words = (q.words ?? '').toLowerCase().split(/\s+/).filter(Boolean)
@@ -417,12 +422,13 @@ export function answerQuestion(
     title: `${q.about === 'chats' ? 'Chats' : 'Tickets'}: ${MEASURE_TITLES[q.measure]}${q.by ? ` by ${q.by}` : ''}${filters.length ? ` (${filters.join(', ')})` : ''}`,
     from: period.from,
     to: period.to,
+    about: q.about,
+    measure: q.measure,
     unit,
     total: measure(rows),
     sample: rows.length,
     by: q.by,
-    // The latest days when there are too many, the largest otherwise.
-    rows: inTime ? table.slice(-MAX_ROWS) : table.slice(0, MAX_ROWS),
+    rows: inTime ? table.slice(-MAX_DAY_ROWS) : table.slice(0, MAX_ROWS),
     examples: examples.slice(0, MAX_EXAMPLES).map(({ fact, value }) => ({
       id: fact.id,
       about: q.about,
@@ -470,7 +476,8 @@ export function spokenMinutes(minutes: number) {
     const m = Math.round(minutes % 60)
     return m && m < 60 && h < 10 ? `${h} h ${m} min` : `${Math.round(minutes / 60)} h`
   }
-  const days = Math.round((minutes / 1440) * 10) / 10
+  const exact = minutes / 1440
+  const days = exact < 10 ? Math.round(exact * 10) / 10 : Math.round(exact)
   return `${days} ${days === 1 ? 'day' : 'days'}`
 }
 export function reportValue(value: number | null, unit: ReportAnswer['unit']) {
@@ -487,4 +494,47 @@ export function plainAnswer(text: string) {
     .replace(/https?:\/\/\S+/g, '')
     .replace(/ {2,}/g, ' ')
     .trim()
+}
+
+/**
+ * How an answer is drawn. AI chooses one for each question it asks; it has no way to give a value, so it can't make one
+ * up (rfcs/0012-answers-as-interfaces.md).
+ */
+export const REPORT_VIEWS = ['number', 'bars', 'line', 'table', 'tickets'] as const
+export type ReportView = (typeof REPORT_VIEWS)[number]
+export interface ReportBlock {
+  view: ReportView
+  answer: ReportAnswer
+}
+
+const TIME_GROUPS: readonly (ReportGroup | null)[] = ['day', 'week', 'month']
+
+/** The view that was asked for when it fits the question, otherwise the one that does. */
+export function fittingView(view: ReportView, by: ReportGroup | null): ReportView {
+  if (!by) return view === 'tickets' ? 'tickets' : 'number'
+  if (view === 'line') return TIME_GROUPS.includes(by) ? 'line' : 'bars'
+  return view === 'number' || view === 'tickets' ? (TIME_GROUPS.includes(by) ? 'line' : 'bars') : view
+}
+
+/** The sentence above an answer. Tenzi writes it, not AI: small models misquote and misread even numbers they are given. */
+export function sayAnswer(blocks: ReportBlock[]) {
+  const counted = blocks.filter((b) => b.answer.sample)
+  if (!counted.length) return 'Nothing matches that in these days.'
+  if (counted.length > 1) return 'Here’s what Tenzi counted.'
+  const a = counted[0]!.answer
+  const total = reportValue(a.total, a.unit)
+  const things = `${total} ${a.about === 'chats' ? 'support chat' : 'ticket'}${a.total === 1 ? '' : 's'}`
+  const most = a.rows.reduce<ReportAnswer['rows'][number] | null>(
+    (top, r) => ((r.value ?? 0) > (top?.value ?? 0) ? r : top),
+    null,
+  )
+  if (a.unit === 'count' && most && a.by === 'hour') return `Busiest at ${most.name}: ${most.value} of ${total}.`
+  if (a.unit === 'count' && most && a.by === 'weekday') return `Busiest on ${most.name}: ${most.value} of ${total}.`
+  if (a.unit === 'count' && most && a.by && !TIME_GROUPS.includes(a.by))
+    return `Most: ${most.name}, ${most.value} of ${total}.`
+  if (a.unit === 'percent') return `${total} of SLA targets met.`
+  if (a.unit === 'minutes') return `Typically ${total}.`
+  if (a.measure !== 'open') return `${things} ${a.measure}.`
+  const longest = a.examples[0]?.value
+  return `${things} open now.${longest ? ` The longest wait is ${spokenMinutes(longest)}.` : ''}`
 }

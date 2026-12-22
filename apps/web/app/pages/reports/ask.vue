@@ -6,7 +6,7 @@ useSeoMeta({ title: 'Ask your reports' })
 interface Turn {
   question: string
   text: string
-  answers: ReportAnswer[]
+  blocks: ReportBlock[]
   problem?: string
   waiting?: boolean
 }
@@ -23,7 +23,7 @@ const SUGGESTIONS = [
   'What do people ask about most this month?',
   'How fast did we reply last week, compared with the week before?',
   'Which open tickets have waited longest?',
-  'When are we busiest?',
+  'Give me an overview of this month',
 ]
 
 // Left in the middle of an answer: it isn't coming any more.
@@ -36,8 +36,8 @@ async function ask(text = question.value) {
   const history = turns.value
     .filter((t) => t.text)
     .slice(-6)
-    .map((t) => ({ question: t.question, answer: t.text }))
-  turns.value.push({ question: asked, text: '', answers: [], waiting: true })
+    .map((t) => ({ question: t.question, answer: [t.text, ...t.blocks.map((b) => b.answer.title)].join('\n') }))
+  turns.value.push({ question: asked, text: '', blocks: [], waiting: true })
   const turn = turns.value.at(-1)!
   await showLast()
   try {
@@ -102,7 +102,7 @@ async function showLast() {
         <div v-if="!turns.length" class="my-auto py-8">
           <h1 class="title-page">What would you like to know?</h1>
           <p class="mt-2 text-[15px] text-pretty text-muted">
-            Ask about tickets and support chats. Tenzi counts, AI puts it into words, and you see the numbers behind it.
+            Ask about tickets and support chats. AI works out what you mean, and Tenzi does the counting.
           </p>
           <ul class="mt-6 grid gap-2 sm:grid-cols-2">
             <li v-for="s in SUGGESTIONS" :key="s">
@@ -145,7 +145,7 @@ async function showLast() {
                   :parser-options="userMarkdown"
                   class="text-[15px] text-default [&>*:first-child]:mt-0 [&>*:last-child]:mb-0"
                 />
-                <ReportAnswer v-for="(a, n) in t.answers" :key="n" :answer="a" />
+                <ReportBlocks v-if="t.blocks.length" :blocks="t.blocks" />
               </div>
             </div>
           </li>
@@ -183,7 +183,7 @@ async function showLast() {
             />
           </div>
           <p class="mt-2 text-xs text-muted">
-            AI can misread a question. The numbers under each answer are counted by Tenzi. This chat isn’t saved.
+            AI can misread a question, so check what was counted. The numbers are Tenzi’s own. This chat isn’t saved.
           </p>
         </form>
       </div>

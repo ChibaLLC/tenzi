@@ -77,7 +77,7 @@ const FEATURES: { key: keyof AiView['features']; label: string; description: str
   { key: 'triage', label: 'Triage new tickets', description: 'Labels, urgency and possible spam, when a ticket is opened.' },
   { key: 'summaries', label: 'Summaries', description: 'Show a team-only summary under the ticket title on request.' },
   { key: 'writing', label: 'Writing help', description: 'Preview replies, follow-up questions and internal handoffs before posting.' },
-  { key: 'insights', label: 'Report insights', description: 'Sum up reports and answer questions about them. Sends counts, names and ticket titles, never replies.' },
+  { key: 'insights', label: 'Report insights', description: 'Find what people keep asking about, and answer questions about reports. Sends ticket titles, label and teammate names, never replies or numbers.' },
 ]
 const featureLabel = (f: string) => ({ triage: 'Triage', summary: 'Summaries', writing: 'Writing', insights: 'Reports', test: 'Tests' })[f] ?? f
 
