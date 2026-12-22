@@ -426,8 +426,9 @@ test('phones: main actions stay visible and are at least 44 px; nothing overflow
   const tall = async (locator: Locator) => {
     const box = await locator.boundingBox()
     expect(box, 'visible').not.toBeNull()
-    expect(box!.height).toBeGreaterThanOrEqual(44)
-    expect(box!.width).toBeGreaterThanOrEqual(44)
+    // To a hundredth of a pixel: while the drawer slides in, 44 px can measure 43.99998.
+    expect(Math.round(box!.height * 100) / 100).toBeGreaterThanOrEqual(44)
+    expect(Math.round(box!.width * 100) / 100).toBeGreaterThanOrEqual(44)
   }
   for (const width of [390, 320]) {
     const member = pages.member
