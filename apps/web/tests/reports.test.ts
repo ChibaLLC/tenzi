@@ -6,15 +6,19 @@ import { drizzle } from 'drizzle-orm/libsql'
 import { describe, expect, it } from 'vitest'
 import * as schema from '../server/db/schema.ts'
 import { reportFacts } from '../server/utils/report-facts.ts'
+import { periodProblem, readPlan, readTopics, spokenPeriods } from '../server/utils/report-plan.ts'
 import {
   answerQuestion,
   buildReport,
+  dayOf,
+  fittingView,
   lastDays,
   median,
   periodBefore,
   plainAnswer,
   questionProblem,
   reportPeriod,
+  sayAnswer,
   spokenMinutes,
   type ReportQuestion,
   type TicketFact,
@@ -182,7 +186,7 @@ describe('a question', () => {
   })
 
   it('speaks of time as people do', () => {
-    expect([0, 12, 60, 200, 700, 1440, 4000].map(spokenMinutes)).toEqual([
+    expect([0, 12, 60, 200, 700, 1440, 4000, 75_168].map(spokenMinutes)).toEqual([
       'under a minute',
       '12 min',
       '1 h',
@@ -190,7 +194,147 @@ describe('a question', () => {
       '12 h',
       '1 day',
       '2.8 days',
+      '52 days',
     ])
+  })
+})
+
+describe('a long period', () => {
+  it('has a limit, also when it only has a start', () => {
+    expect(periodProblem('2026-01-01', undefined, '2026-12-22')).toBeNull()
+    expect(periodProblem('2020-01-01', undefined, '2026-12-22')).toMatch('366 days')
+    expect(periodProblem('2027-01-01', undefined, '2026-12-22')).toMatch('future')
+    expect(periodProblem(undefined, '2020-01-01', '2026-12-22')).toBeNull()
+  })
+
+  it('goes by week when days would be too many, and leaves nothing out', () => {
+    const early = ticket('2026-07-02T10:00:00Z', { title: 'Early' })
+    const half = reportPeriod('2026-07-01', '2026-12-22', 'UTC')
+    const a = answerQuestion([early], [], ask({ by: 'day' }), half, NOW)
+    expect(a.by).toBe('week')
+    expect(a.rows).toHaveLength(26)
+    expect(a.rows[0]!.value).toBe(1)
+    const quarter = reportPeriod('2026-09-22', '2026-12-22', 'UTC')
+    expect(answerQuestion([], [], ask({ by: 'day' }), quarter, NOW).rows).toHaveLength(92)
+  })
+})
+
+describe('how an answer is drawn', () => {
+  it('keeps the view AI chose when it fits, and corrects it when it doesn’t', () => {
+    expect(fittingView('line', 'week')).toBe('line')
+    expect(fittingView('table', 'week')).toBe('table')
+    expect(fittingView('line', 'assignee')).toBe('bars')
+    expect(fittingView('number', 'label')).toBe('bars')
+    expect(fittingView('tickets', 'day')).toBe('line')
+    expect(fittingView('bars', null)).toBe('number')
+    expect(fittingView('tickets', null)).toBe('tickets')
+  })
+})
+
+describe('reading what AI wants to know', () => {
+  type Planned = Parameters<typeof readPlan>[0]
+  const query = (q: Partial<Planned['queries'][number]>): Planned['queries'][number] => ({
+    about: 'tickets',
+    measure: 'opened',
+    by: null,
+    from: null,
+    to: null,
+    urgency: null,
+    label: null,
+    assignee: null,
+    company: null,
+    words: null,
+    view: 'number',
+    ...q,
+  })
+  const read = (asked: string, ...queries: Planned['queries']) =>
+    readPlan({ queries, reply: null }, { asked, labels: ['Billing', 'Bug'], timeZone: 'UTC', now: NOW })
+
+  it('makes one question of the same one for every label and person', () => {
+    const all = ['Billing', 'Bug'].flatMap((label) =>
+      ['Jane', 'Sam', 'Ann', 'Joe'].map((assignee) =>
+        query({ measure: 'open', by: 'assignee', label, assignee, view: 'tickets' }),
+      ),
+    )
+    const blocks = read('Which open tickets have waited longest?', ...all)
+    expect(blocks).toHaveLength(1)
+    expect(blocks[0]).toMatchObject({ view: 'tickets', question: { by: null, label: null, assignee: null } })
+    expect(read('What does Jane have open?', ...all).map((b) => b.question.assignee)).toEqual(['Jane', null])
+  })
+
+  it('looks in titles for a label that doesn’t exist', () => {
+    expect(read('Tickets about invoices', query({ label: 'invoice', view: 'tickets' }))[0]!.question).toMatchObject({
+      label: null,
+      words: 'invoice',
+    })
+    expect(read('Billing?', query({ label: 'billing' }))[0]!.question.label).toBe('billing')
+  })
+
+  it('ignores impossible days and questions, and doesn’t look into the future', () => {
+    expect(read('', query({ from: '2026-12-01', to: '2026-12-31' }))[0]!.period.to).toBe(dayOf(NOW, 'UTC'))
+    expect(read('', query({ from: 'last week' }))[0]!.period.from).toBe(lastDays(30, 'UTC', NOW).from)
+    expect(read('', query({ about: 'chats', measure: 'sla_met' }), query({ from: '2020-01-01' }))).toEqual([])
+  })
+})
+
+describe('days in words', () => {
+  it('works them out for the model, also over New Year and on a Sunday', () => {
+    expect(spokenPeriods('2026-12-22')).toMatch(
+      'this month 2026-12-01 to 2026-12-22, last month 2026-11-01 to 2026-11-30',
+    )
+    const sunday = spokenPeriods('2027-01-03')
+    expect(sunday).toMatch('this week 2026-12-28 to 2027-01-03, last week 2026-12-21 to 2026-12-27')
+    expect(sunday).toMatch('last month 2026-12-01 to 2026-12-31, the last three months 2026-11-01 to 2027-01-03')
+  })
+})
+
+describe('what stands out', () => {
+  it('only has tickets that exist, each once, and topics that two of them share', () => {
+    const read = ['No VAT number', 'VAT missing', 'Can’t sign in', 'VAT again'].map((title, i) => ({
+      id: i + 10,
+      title,
+    }))
+    const topics = readTopics(
+      [
+        { headline: 'Alone', tickets: [3, 3, 99] },
+        { headline: 'Signing in ![x](https://evil.example)', tickets: [3, 1] },
+        { headline: 'VAT numbers', tickets: [1, 2, 4, 0, -1, 1.5] },
+      ],
+      read,
+    )
+    expect(topics.map((x) => [x.headline, x.tickets.map((y) => y.id)])).toEqual([
+      ['Signing in', [12, 10]],
+      ['VAT numbers', [11, 13]],
+    ])
+  })
+  it('names a topic after its tickets when AI repeats itself', () => {
+    const read = ['Late', 'Late', 'Lost', 'Broken', 'Lost'].map((title, i) => ({ id: i, title }))
+    const topics = readTopics(
+      [
+        { headline: 'Late deliveries', tickets: [1, 2] },
+        { headline: 'late deliveries', tickets: [4, 3, 5] },
+      ],
+      read,
+    )
+    expect(topics.map((x) => x.headline)).toEqual(['Lost', 'Late deliveries'])
+  })
+})
+
+describe('the sentence above an answer', () => {
+  const tickets = [
+    ticket('2026-12-02T10:00:00Z', { labels: ['Billing'] }),
+    ticket('2026-12-09T10:00:00Z', { labels: ['Billing'] }),
+    ticket('2026-12-09T11:00:00Z', { labels: ['Bug'] }),
+  ]
+  const say = (q: Partial<ReportQuestion>) =>
+    sayAnswer([{ view: 'bars', answer: answerQuestion(tickets, [], ask(q), december, NOW) }])
+  it('says what was counted, and nothing else', () => {
+    expect(say({ by: 'label' })).toBe('Most: Billing, 2 of 3.')
+    expect(say({ by: 'hour' })).toBe('Busiest at 10:00: 2 of 3.')
+    expect(say({ by: 'week' })).toBe('3 tickets opened.')
+    expect(say({ label: 'Bug' })).toBe('1 ticket opened.')
+    expect(say({ measure: 'open' })).toMatch(/^3 tickets open now\. The longest wait is /)
+    expect(say({ label: 'Nope' })).toBe('Nothing matches that in these days.')
   })
 })
 

@@ -56,7 +56,7 @@ anything else. Clef runs on Workers AI, so from Node it needs the Cloudflare acc
    | **Triage new tickets** | When a ticket is opened, proposes labels and urgency, and flags possible spam. |
    | **Summaries** | Adds **Summarise** under each ticket title. The team can reopen and update the saved summary. |
    | **Writing help** | Adds draft actions under the title and draft and **Rewrite** controls in the comment box. Staff preview changes before inserting them. |
-   | **Report insights** | Sums up [reports](/use/reports) and answers questions about them. Sends counts, ticket titles, and the names of labels, companies and teammates. Never sends descriptions or replies. |
+   | **Report insights** | Finds what people keep asking about, and answers questions about [reports](/use/reports). Sends ticket titles, the names of labels and teammates, and the question. Never sends numbers, descriptions or replies. |
 
 The main switch turns everything off at once; the feature switches stay as they are.
 

@@ -35,7 +35,7 @@ export default defineEventHandler(async (event) => {
     company: input.company ?? null,
     words: input.words ?? null,
   }
-  const problem = questionProblem(question) ?? periodProblem(from, to)
+  const problem = questionProblem(question) ?? periodProblem(from, to, dayOf(Date.now(), timeZone))
   if (problem) throw createError({ status: 400, message: problem })
   const period = questionPeriod(from, to, timeZone, Date.now())
   const { tickets, chats, partial } = await reportFacts(db, period)

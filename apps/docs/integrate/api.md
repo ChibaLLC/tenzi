@@ -161,8 +161,9 @@ curl "https://tickets.example.com/api/v1/reports/query?measure=first_reply&by=as
 | `words` | Words that are all in the title |
 | `timeZone` | Where days start and end. `UTC` by default |
 
-The answer has a `unit` (`count`, `minutes` or `percent`), the `total`, the `sample` it's worked out from, a row for
-each group in `rows`, and up to eight `examples`.
+The answer has the `measure` and `about` you asked for, a `unit` (`count`, `minutes` or `percent`), the `total`, the
+`sample` it's worked out from, a row for each group in `rows`, and up to eight `examples`. `by=day` over more than 92
+days answers by `week`; `by` in the answer says which.
 
 Answers have the same shape as what Tenzi's own pages show, so a ticket from the API looks like a ticket on screen.
 

@@ -76,7 +76,15 @@ test('the team reads reports and asks about them; people outside it can’t', as
       asks++
       if (asks === 1)
         return r.fulfill({ status: 502, json: { message: 'The AI provider didn’t answer. Try again in a moment.' } })
-      return r.fulfill({ json: { text: 'One, **resolved** the same day.', answers: [counted] } })
+      return r.fulfill({
+        json: {
+          text: 'One, **resolved** the same day.',
+          blocks: [
+            { view: 'bars', answer: counted },
+            { view: 'tickets', answer: counted },
+          ],
+        },
+      })
     })
     await page.getByRole('link', { name: 'Ask', exact: true }).click()
     await page.getByLabel('Your question').fill('How many receipts went missing?')
@@ -85,7 +93,8 @@ test('the team reads reports and asks about them; people outside it can’t', as
     await page.getByRole('button', { name: 'Try again' }).click()
     await expect(page.getByText('One, resolved the same day.')).toBeVisible()
     await page.getByText('Look at some of them').click()
-    await page.getByRole('link', { name: title }).click()
+    await expect(page.getByRole('link', { name: title })).toHaveCount(2)
+    await page.getByRole('link', { name: title }).first().click()
     await expect(page).toHaveURL(new RegExp(`/tickets/${id}`))
     // Still there on the way back, and gone when asked.
     await page.goBack()

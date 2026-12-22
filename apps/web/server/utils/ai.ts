@@ -214,14 +214,19 @@ export async function askModel<T = string>(
 ): Promise<AiAnswer<T>> {
   const model = config.model
   if (config.provider === 'workers-ai') {
-    const result = (await runWorkersAi(event, config, model, {
+    const body = {
       messages: [
         { role: 'system', content: input.system },
         { role: 'user', content: input.prompt },
       ],
       max_tokens: input.maxTokens,
-      ...(input.schema ? { response_format: { type: 'json_schema', json_schema: { name: 'answer', schema: z.toJSONSchema(input.schema), strict: true } } } : {}),
-      reasoning_effort: null,
+      ...(input.schema ? { temperature: 0.2, response_format: { type: 'json_schema', json_schema: { name: 'answer', schema: z.toJSONSchema(input.schema), strict: true } } } : {}),
+    }
+    // Models that think first, as the default one does, spend `max_tokens` on it and answer nothing, and
+    // `reasoning_effort: null` doesn't stop them. This does, but some models (Mistral's) refuse a request that has it.
+    const result = (await runWorkersAi(event, config, model, { ...body, chat_template_kwargs: { enable_thinking: false } }).catch((error: unknown) => {
+      if (!/chat_template/i.test(String(error))) throw error
+      return runWorkersAi(event, config, model, body)
     })) as { response?: unknown; choices?: { message?: { content?: string } }[]; usage?: { prompt_tokens?: number; completion_tokens?: number } }
     const raw = result.response ?? result.choices?.[0]?.message?.content ?? ''
     const value = input.schema ? input.schema.parse(typeof raw === 'string' ? JSON.parse(raw) : raw) : (String(raw).trim() as T)

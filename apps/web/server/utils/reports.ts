@@ -22,42 +22,12 @@ export async function loadReport(days: number, timeZone: string) {
   return { report: buildReport(tickets, chats, period, partial), tickets, period }
 }
 
-export function periodProblem(from?: string, to?: string) {
-  if (!from || !to) return null
-  if (from > to) return '`from` is after `to`'
-  return periodDays({ from, to }) > REPORT_MAX_DAYS ? `Ask about ${REPORT_MAX_DAYS} days at most` : null
-}
-
-export function questionPeriod(from: string | undefined, to: string | undefined, timeZone: string, now: number) {
-  const last = to ?? dayOf(now, timeZone)
-  const first = from ?? new Date(Date.parse(last) - 29 * 86_400_000).toISOString().slice(0, 10)
-  return reportPeriod(first > last ? last : first, last, timeZone)
-}
-
 // --- AI ----------------------------------------------------------------------------------------------------------------
 
 const TITLES_READ = 80
-const change = (c: Compared, unit: ReportAnswer['unit']) =>
-  `${reportValue(c.now, unit)} (before: ${reportValue(c.before, unit)})`
-/** The report as a model reads it. */
-export function reportText(r: ReportDTO) {
-  return [
-    `Period: ${r.from} to ${r.to}, ${r.days} days. "Before" is the ${r.days} days before that.`,
-    `Tickets opened: ${change(r.opened, 'count')}`,
-    `Tickets resolved: ${change(r.resolved, 'count')}`,
-    `Median time to first reply: ${change(r.firstReply, 'minutes')}`,
-    `Median time to resolve: ${change(r.resolution, 'minutes')}`,
-    r.sla ? `SLA targets met: ${r.sla.met} of ${r.sla.total}` : '',
-    `Open now: ${r.open.total}, of which unassigned: ${r.open.unassigned}`,
-    `Support chats started: ${change(r.chats.started, 'count')}; median first reply: ${change(r.chats.firstReply, 'minutes')}`,
-    `By label: ${r.labels.map((l) => `${l.name} ${l.now} (before: ${l.before})`).join('; ') || 'no labels'}`,
-    `By ${r.trendBy}, opened/resolved: ${r.trend.map((d) => `${d.day} ${d.opened}/${d.resolved}`).join('; ')}`,
-  ]
-    .filter(Boolean)
-    .join('\n')
-}
-
-const insightsAnswer = z.object({ insights: z.array(z.object({ headline: z.string(), detail: z.string() })) })
+const insightsAnswer = z.object({
+  topics: z.array(z.object({ tickets: z.array(z.number()), headline: z.string() })),
+})
 
 async function counted<T>(
   event: H3Event,
@@ -83,35 +53,28 @@ async function counted<T>(
   }
 }
 
+/** What people keep asking about. AI only groups the titles; which tickets are in a topic is there for people to check. */
 export async function reportInsights(event: H3Event, user: { id: string }, days: number, timeZone: string) {
   const config = await requireAiFeature(event, 'insights')
   await checkAiBudget(config, user.id, event)
-  const { report, tickets, period } = await loadReport(days, timeZone)
-  const titles = tickets.filter((t) => t.createdAt >= period.start && t.createdAt < period.end).slice(0, TITLES_READ)
-  if (!titles.length && !report.chats.started.now) return { insights: [] }
+  const now = Date.now()
+  const period = lastDays(days, timeZone, now)
+  const { tickets } = await reportFacts(db, period, now)
+  const read = tickets.filter((t) => t.createdAt >= period.start && t.createdAt < period.end).slice(0, TITLES_READ)
+  if (read.length < 2) return { read: read.length, insights: [] }
   return counted(event, config, user.id, async () => {
     const answer = await askModel(event, config, {
       system: [
-        'You read a support team’s report and tell them what is worth knowing.',
+        'You group a support team’s tickets by what people need, so the team sees what keeps coming back.',
         UNTRUSTED_RULE,
-        'Give two to four insights, the most useful first. Look for what people keep asking about (from the titles), what changed, and where tickets wait. Skip what is ordinary, and never pad.',
-        'Each has a headline of at most eight words and a detail of one or two short sentences with the numbers it rests on. Plain text, sentence case, calm: no exclamation marks, no blame, no advice to work harder.',
-        'Use only the numbers given. With few tickets, say that it is early to tell. Never compare people.',
+        'Find up to six topics that two or more tickets share. Be specific: "Invoices without a VAT number", not "Billing". Put a ticket in one topic only, and leave out the ones that fit none.',
+        'tickets has the numbers of a topic’s tickets. headline then says what those tickets share, in at most eight words, with the spelling and capitals of the titles, without numbers or advice. Every headline is different.',
       ].join('\n'),
-      prompt: [
-        untrusted('report', reportText(report)),
-        untrusted(
-          'titles',
-          titles.map((t) => `- ${t.title}${t.labels.length ? ` [${t.labels.join(', ')}]` : ''}`).join('\n'),
-        ),
-      ].join('\n\n'),
-      maxTokens: 900,
+      prompt: untrusted('tickets', read.map((t, i) => `${i + 1}. ${t.title}`).join('\n')),
+      maxTokens: 1200,
       schema: insightsAnswer,
     })
-    const insights = answer.value.insights
-      .slice(0, 4)
-      .map((i) => ({ headline: plainAnswer(i.headline).slice(0, 120), detail: plainAnswer(i.detail).slice(0, 500) }))
-    return { value: { insights }, calls: [answer] }
+    return { value: { read: read.length, insights: readTopics(answer.value.topics, read) }, calls: [answer] }
   })
 }
 
@@ -125,47 +88,11 @@ export const askReportBody = z.object({
   timeZone: reportTimeZone,
 })
 
-/** Loose on purpose: a model's near miss is repaired in `readPlan`, not an error for the person who asked. */
-const plan = z.object({
-  queries: z.array(
-    z.object({
-      about: z.enum(['tickets', 'chats']),
-      measure: z.enum(REPORT_MEASURES),
-      by: z.enum(REPORT_GROUPS).nullable(),
-      from: z.string().nullable(),
-      to: z.string().nullable(),
-      urgency: z.enum(TICKET_URGENCIES).nullable(),
-      label: z.string().nullable(),
-      assignee: z.string().nullable(),
-      company: z.string().nullable(),
-      words: z.string().nullable(),
-    }),
-  ),
-  reply: z.string().nullable(),
-})
-
-/** Up to three questions Tenzi can answer. Ones it can't, or with impossible days, are left out. */
-export function readPlan(value: z.output<typeof plan>, timeZone: string, now: number) {
-  const isDay = (day: string | null) => (day && z.iso.date().safeParse(day).success ? day : undefined)
-  return value.queries.slice(0, 3).flatMap(({ from, to, ...q }) => {
-    const text = (s: string | null) => s?.trim().slice(0, 100) || null
-    const question: ReportQuestion = {
-      ...q,
-      label: text(q.label),
-      assignee: text(q.assignee),
-      company: text(q.company),
-      words: text(q.words),
-    }
-    if (questionProblem(question) || periodProblem(isDay(from), isDay(to))) return []
-    return [{ question, period: questionPeriod(isDay(from), isDay(to), timeZone, now) }]
-  })
-}
-
 export async function askReport(
   event: H3Event,
   user: { id: string },
   input: z.output<typeof askReportBody>,
-): Promise<{ text: string; answers: ReportAnswer[] }> {
+): Promise<{ text: string; blocks: ReportBlock[] }> {
   const config = await requireAiFeature(event, 'insights')
   await checkAiBudget(config, user.id, event)
   const now = Date.now()
@@ -188,17 +115,7 @@ export async function askReport(
   const said = input.history.map((h) => `Question: ${h.question}\nAnswer: ${h.answer}`).join('\n\n')
   return counted(event, config, user.id, async () => {
     const planned = await askModel(event, config, {
-      system: [
-        'You turn a support team’s question about their tickets and support chats into queries. You never see or guess the numbers.',
-        UNTRUSTED_RULE,
-        `Today is ${new Date(today).toLocaleDateString('en-GB', { weekday: 'long', timeZone: 'UTC' })} ${today}. Weeks start on Monday.`,
-        'measure: opened or resolved (how many); open (how many are open right now, and which have waited longest); first_reply or resolution (median time); sla_met (percent of targets met).',
-        'by: splits the answer; null for one number. from and to: days as YYYY-MM-DD, both included; null for the last 30 days.',
-        'Filters are null unless asked for. label, assignee and company are exact names, or "none" for tickets without one. urgency Default is what people call normal. words must all be in the ticket’s title: use one or two.',
-        'Chats have only opened, open and first_reply, and no label, urgency or status.',
-        'To compare two periods, use two queries. Use at most three, and no more than the question needs.',
-        'If these can’t answer the question, leave queries empty and say in reply, in one or two friendly sentences, what you can help with instead. Otherwise reply is null.',
-      ].join('\n'),
+      system: planRules(today, UNTRUSTED_RULE),
       prompt: [
         untrusted('labels', labels.map((l) => l.name).join('\n')),
         untrusted('team', team.map((p) => p.name).join('\n')),
@@ -207,53 +124,33 @@ export async function askReport(
       ]
         .filter(Boolean)
         .join('\n\n'),
-      maxTokens: 700,
-      schema: plan,
+      maxTokens: 1200,
+      schema: reportPlan,
     })
-    const queries = readPlan(planned.value, input.timeZone, now)
+    const queries = readPlan(planned.value, {
+      asked: [input.question, ...input.history.map((h) => h.question)].join(' '),
+      labels: labels.map((l) => l.name),
+      timeZone: input.timeZone,
+      now,
+    })
     if (!queries.length) {
       const text =
         plainAnswer(planned.value.reply ?? '') ||
         'I can’t work that out from tickets and chats. Try asking how many, how fast, by whom or about what.'
-      return { value: { text, answers: [] }, calls: [planned] }
+      return { value: { text, blocks: [] }, calls: [planned] }
     }
 
-    const answers: ReportAnswer[] = []
-    for (const { question, period } of queries) {
+    const blocks: ReportBlock[] = []
+    for (const { view, question, period } of queries) {
       const { tickets, chats } = await reportFacts(db, period, now)
-      answers.push(answerQuestion(tickets, chats, question, period, now))
+      blocks.push({ view, answer: answerQuestion(tickets, chats, question, period, now) })
     }
-    const written = await askModel(event, config, {
-      system: [
-        'You answer a support team’s question from the results given. The person sees the same results under your answer.',
-        UNTRUSTED_RULE,
-        'Start with the answer itself, in one to three short sentences, in the language of the question. Use only the numbers in the results, as they are written there. Say when there is too little to go on. Don’t repeat the whole table, don’t judge people, and don’t mention queries, results or tags. Plain text or simple Markdown, no headings, no links.',
-      ].join('\n'),
-      prompt: [
-        said ? untrusted('conversation', said) : '',
-        untrusted('results', answers.map(answerText).join('\n\n')),
-        `Question: ${input.question}`,
-      ]
-        .filter(Boolean)
-        .join('\n\n'),
-      maxTokens: 500,
-    })
-    return { value: { text: plainAnswer(written.value), answers }, calls: [planned, written] }
+    return { value: { text: sayAnswer(blocks), blocks: withSomething(blocks) }, calls: [planned] }
   })
 }
 
-function answerText(a: ReportAnswer) {
-  const kind = a.unit === 'minutes' ? 'median ' : ''
-  return [
-    `${a.title}, ${a.from} to ${a.to}`,
-    `Total: ${kind}${reportValue(a.total, a.unit)}, from ${a.sample}`,
-    ...a.rows.map(
-      (r) => `- ${r.name}: ${reportValue(r.value, a.unit)}${a.unit === 'count' ? '' : ` (from ${r.sample})`}`,
-    ),
-    a.examples.length
-      ? `Some of them:\n${a.examples.map((e) => `- ${e.title}${e.value === null ? '' : `: ${spokenMinutes(e.value)}`}`).join('\n')}`
-      : '',
-  ]
-    .filter(Boolean)
-    .join('\n')
+/** An overview without its empty parts; everything when all of them are. */
+function withSomething(blocks: ReportBlock[]) {
+  const some = blocks.filter((b) => b.answer.sample)
+  return some.length ? some : blocks
 }
