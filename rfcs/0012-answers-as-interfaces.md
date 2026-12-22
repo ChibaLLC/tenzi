@@ -109,43 +109,38 @@ On the page, one component:
 | Data          | Tools: a description, a schema and a function that runs on the server as the person asking                   |
 | The chat      | Slots, or leave out `<Answers>` and draw a stored layout with `<Answer :layout="…" />`                       |
 
-### What exists already
+### What exists already, and what we tried
 
-Two libraries do the core in Vue: a catalogue with schemas, a prompt made from it, and a renderer for a layout that
-streams in. Writing that again would be a waste.
+[OpenUI](https://www.openui.com/docs/openui-lang) and [json-render](https://github.com/vercel-labs/json-render) do parts
+of this in Vue: a catalogue with schemas, a prompt made from it, a renderer for a layout that streams in. OpenUI came
+closest, with queries that keep an answer live, so we tried it on 22 December 2026 with six questions and the default
+Workers AI model, `glm-4.7-flash`.
 
-|               | [OpenUI](https://www.openui.com/docs/openui-lang)                  | [json-render](https://github.com/vercel-labs/json-render) |
-| ------------- | ------------------------------------------------------------------ | --------------------------------------------------------- |
-| License       | MIT                                                                | Apache 2.0                                                |
-| Vue           | `.vue` files                                                       | Render functions                                          |
-| Layout format | A short language of its own                                        | JSON                                                      |
-| Live data     | Built in: `Query()`, from functions or an MCP server               | Bring your own                                            |
-| Bothersome    | Sends install statistics unless scripts are blocked (pnpm does so) | More tokens for each layout                               |
+|                             | OpenUI's language, components that take values          | JSON, blocks that take only a question |
+| --------------------------- | ------------------------------------------------------- | -------------------------------------- |
+| Fits the schema             | 1 of 6. The rest made up measures, fields or components | 6 of 6                                 |
+| Invented tickets or numbers | In 4 of 6, such as "Ticket #1024 - Billing Issue"       | None: there's nowhere to write one     |
+| Instructions                | 12,700 characters, most of them OpenUI's own            | Under 2,000 characters                 |
+| Length of an answer         | 92 to 377 tokens                                        | 31 to 303 tokens                       |
 
-**Proposal:** build on OpenUI. `Query()` over MCP is the "questions, not numbers" idea, and Tenzi's MCP server already has
-`query_report`. Its runtime is 22 kB compressed, fetched only when an answer is on screen.
+A larger model would do better with the first. But a help desk can't show a ticket that doesn't exist because someone
+chose a small model. Six questions, asked once, are a hint and not proof; phase 1 starts with a proper set.
 
-What neither has, and what the module adds:
+**Proposal:** the second, as our own small module. **A block takes a question, never a value.** That one rule makes the
+rest simple: the layout is short JSON checked with zod, and a block fetches its own numbers.
 
-- **Loading on demand.** Both want every component imported up front. The module registers names and schemas, and loads
-  a component's code when a layout first uses it.
-- **Nuxt.** Components found by folder, the spec for the server made at build time (a Nuxt server can't import `.vue`
-  files), rendering on the server.
-- **Nuxt UI components**, ready to use: number, line, bars, table, list, filters.
-- **Boards.** Saved layouts that count themselves again without AI, and a way to change them by asking.
+Loading a component only when a layout first names it works with Vue's own async components; we tried that too.
 
 ## Phases
 
-1. A trial inside Tenzi: OpenUI, four components loaded on demand, `query_report`, in **Ask**. Tried with the models
-   people really use, small ones included. If it isn't clearly better than today's answers, we stop here.
+1. Layouts in **Ask**: number, bars, line, table and tickets, loaded on demand. Checked against a set of questions, with
+   small models and large ones. If it isn't clearly better than today's answers, we stop here.
 2. **AI** in the sidebar, with Tenzi's own tools: reading first, then changes that ask.
 3. The module as `packages/answers`, used by Tenzi. Pinning, boards, filters that everything on a board follows.
 4. Published for others, with its own docs. Changing a board by asking, the MCP tool, and other MCP servers.
 
 ## Open questions
 
-- Which models lay things out well enough? The default Workers AI model is small. It may need a few ready-made layouts to
-  choose from, with free ones for larger models.
 - The name of the module, and whether it gets its own repository in phase 4.
 - Should a board be able to go on a wall screen, signed in as nobody?
 - Do projects, monitoring and paging join as data in phase 3, or after?
