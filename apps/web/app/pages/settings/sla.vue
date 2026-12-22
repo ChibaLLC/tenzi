@@ -81,7 +81,7 @@ const touch = 'max-sm:min-h-11'
       color="error"
       variant="subtle"
       title="Couldn’t load the settings"
-      :actions="[{ label: 'Try again', onClick: () => void refresh() }]"
+      :actions="[{ label: 'Try again', onClick: () => void refresh(), class: touch }]"
     />
     <template v-else>
       <div class="flex items-center justify-between gap-4 rounded-[10px] border border-default px-4 py-3">
@@ -149,7 +149,13 @@ const touch = 'max-sm:min-h-11'
           </UFormField>
           <p v-if="browserZone && browserZone !== state.timeZone" class="text-sm text-muted">
             You’re in {{ browserZone }}.
-            <UButton variant="link" :label="`Use ${browserZone}`" class="p-0" @click="state.timeZone = browserZone!" />
+            <UButton
+              variant="link"
+              :label="`Use ${browserZone}`"
+              class="p-0"
+              :class="touch"
+              @click="state.timeZone = browserZone!"
+            />
           </p>
           <ul class="divide-y divide-default rounded-[10px] border border-default">
             <li

@@ -81,6 +81,19 @@ test('an admin turns the timers on', async () => {
   expect((await put(settings)).ok()).toBe(true)
 })
 
+test('phones: the time zone shortcut is tall enough to tap', async () => {
+  const page = await roles.admin.newPage()
+  await page.setViewportSize({ width: 390, height: 800 })
+  await page.goto('/settings/sla')
+  // Offered when the browser's time zone isn't the one saved (Africa/Nairobi).
+  const zone = await page.evaluate(() => Intl.DateTimeFormat().resolvedOptions().timeZone)
+  test.skip(zone === settings.timeZone, 'The browser is in the saved time zone')
+  const button = page.getByRole('button', { name: `Use ${zone}` })
+  await expect(button).toBeVisible()
+  expect((await button.boundingBox())!.height).toBeGreaterThanOrEqual(44)
+  await page.close()
+})
+
 test('the timers follow the conversation', async () => {
   const id = await open('Followed', 'Default')
   await expect.poll(() => timers(id)).toEqual({ first_reply: 'running', resolution: 'running' })
