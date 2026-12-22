@@ -420,7 +420,7 @@ const overflow = computed(() => [
               <span class="font-medium text-default">{{ isReporter ? 'You' : (ticket.creatorName ?? 'Someone') }}</span>
               opened this <NuxtTime :datetime="ticket.createdAt" relative :title="formatDateTime(ticket.createdAt)" />
               <span v-if="ticket.email" class="flex flex-wrap items-center gap-x-1.5 break-all">
-                <span aria-hidden="true">·</span>{{ ticket.email.address }}
+                <span aria-hidden="true">·</span><span>{{ ticket.email.address }}</span>
                 <UBadge v-if="ticket.email.unverified" label="Sender not verified" color="warning" variant="subtle" size="sm" />
               </span>
             </p>
