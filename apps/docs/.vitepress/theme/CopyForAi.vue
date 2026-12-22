@@ -11,7 +11,8 @@ onUnmounted(() => clearTimeout(timer))
 
 async function copy() {
   const path = page.value.relativePath
-  const here = path === 'index.md' ? '' : `\n## Where they are now\n\nReading ${new URL(withBase(`/${path}`), location.origin)}\n`
+  const here =
+    path === 'index.md' ? '' : `\n## Where they are now\n\nReading ${new URL(withBase(`/${path}`), location.origin)}\n`
   try {
     await navigator.clipboard.writeText(brief + here)
     state.value = 'copied'
