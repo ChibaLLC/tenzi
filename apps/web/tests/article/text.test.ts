@@ -1,7 +1,7 @@
 import { MarkdownManager } from '@tiptap/markdown'
 import StarterKit from '@tiptap/starter-kit'
 import { describe, expect, it } from 'vitest'
-import { articleExtensions } from '../../app/utils/articleEditor'
+import { articleExtensions, textOwner } from '../../app/utils/articleEditor'
 import { keepsText } from '../../shared/utils/article-text'
 
 const manager = new MarkdownManager({
@@ -135,5 +135,16 @@ describe('texts it can’t hold', () => {
     for (const noise of ['- ', '| ', '`', '> ', '<a ', '|-', '- [ ] a\n', '```\n', '\\|'])
       keepsText(noise.repeat(40_000), noise.repeat(40_000))
     expect(Date.now() - start).toBeLessThan(5000)
+  })
+})
+
+describe('versions from elsewhere', () => {
+  it('shows a teammate’s version, even when it is the same as what was written here before it', () => {
+    const owner = textOwner()
+    owner.wrote('A')
+    expect(owner.isOther('A')).toBe(false)
+    expect(owner.isOther('B')).toBe(true)
+    // The teammate undoes their change.
+    expect(owner.isOther('A')).toBe(true)
   })
 })
