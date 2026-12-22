@@ -5,8 +5,8 @@ defineProps<{ support: TaskSupportDTO }>()
 
 <template>
   <section class="space-y-2" aria-labelledby="support-heading">
-    <h2 id="support-heading" class="text-sm font-semibold text-highlighted">From a ticket</h2>
-    <ul class="divide-y divide-default overflow-hidden rounded-lg border border-default text-sm">
+    <h2 id="support-heading" class="title-group">From a ticket</h2>
+    <ul class="divide-y divide-default panel text-sm">
       <li>
         <NuxtLink :to="`/tickets/${support.ticket.id}`" class="flex items-center gap-2 px-3 py-2 max-sm:min-h-11 hover:bg-elevated/50">
           <UIcon name="i-lucide-life-buoy" class="size-4 shrink-0 text-muted" />

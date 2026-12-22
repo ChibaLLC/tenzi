@@ -130,8 +130,8 @@ async function sendTest() {
 <template>
   <div v-if="data" class="space-y-8">
     <div>
-      <h1 class="text-lg font-semibold text-highlighted">Email</h1>
-      <p class="text-sm text-muted">Used for invitations and password resets.</p>
+      <h1 class="title-page">Email</h1>
+      <p class="mt-2 max-w-2xl text-[15px] text-pretty text-muted">Used for invitations and password resets.</p>
     </div>
 
     <UAlert v-if="status" :color="status.color" variant="subtle" :icon="status.icon" :title="status.title" :description="status.description" />
@@ -147,7 +147,7 @@ async function sendTest() {
 
     <UForm v-if="!data.managedBy" :schema="schema" :state="state" class="space-y-8" @submit="onSubmit">
       <section class="space-y-4">
-        <h2 class="text-sm font-semibold text-highlighted">Sender</h2>
+        <h2 class="title-group">Sender</h2>
         <UFormField
           label="From address"
           name="from"
@@ -159,7 +159,7 @@ async function sendTest() {
 
       <section v-if="!onCloudflare" class="space-y-4">
         <div>
-          <h2 class="text-sm font-semibold text-highlighted">SMTP server</h2>
+          <h2 class="title-group">SMTP server</h2>
           <p v-if="smtpLocked" class="mt-1 flex items-center gap-1.5 text-sm text-muted">
             <UIcon name="i-lucide-lock" class="size-4" />
             Set by the NUXT_MAIL_SMTP_URL environment variable. Remove it to manage the server here.
@@ -203,9 +203,9 @@ async function sendTest() {
       </div>
     </UForm>
 
-    <section class="space-y-3 rounded-lg border border-default p-4">
+    <section class="space-y-3 panel p-4">
       <div>
-        <h2 class="text-sm font-semibold text-highlighted">Send a test message</h2>
+        <h2 class="title-group">Send a test message</h2>
         <p class="text-sm text-muted">Uses the saved settings. Save first if you changed something.</p>
       </div>
       <form class="flex flex-col gap-2 sm:flex-row" @submit.prevent="sendTest">

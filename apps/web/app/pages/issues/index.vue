@@ -67,7 +67,7 @@ const [DefinePage, ReusePage] = createReusableTemplate()
 <template>
   <DefinePage>
     <div class="mb-8 space-y-2">
-      <h1 class="text-[1.75rem] leading-tight font-semibold tracking-[-0.025em] text-highlighted sm:text-[2rem]">Status and known issues</h1>
+      <h1 :class="registered ? 'title-page' : 'text-[clamp(2.25rem,6vw,3.25rem)] leading-none font-black tracking-[-0.045em] text-balance text-highlighted'">Status and known issues</h1>
       <p class="max-w-2xl text-muted">
           Known issues, fixes in progress and announcements from the team.<template v-if="!registered"> Sign in to follow an issue or add details.</template>
         </p>
@@ -94,9 +94,9 @@ const [DefinePage, ReusePage] = createReusableTemplate()
 
     <p class="mb-2 text-xs text-dimmed">{{ data.total }} issue{{ data.total === 1 ? '' : 's' }}</p>
 
-    <ul v-if="data.items.length" class="divide-y divide-default overflow-hidden rounded-[10px] border border-default bg-default">
+    <ul v-if="data.items.length" class="divide-y divide-default panel">
       <li v-for="issue in data.items" :key="issue.id">
-        <NuxtLink :to="`/issues/${issue.reference}`" class="flex items-start gap-3 px-4 py-3.5 transition-colors hover:bg-muted">
+        <NuxtLink :to="`/issues/${issue.reference}`" class="flex items-start gap-3 px-4 py-3.5 transition-colors hover:bg-elevated/50">
           <UIcon :name="statusMeta[issue.status].icon" class="mt-0.5 size-4 shrink-0" :class="statusText[issue.status]" />
           <div class="min-w-0 flex-1">
             <p class="font-medium break-words text-highlighted">{{ issue.title }}</p>
@@ -120,7 +120,6 @@ const [DefinePage, ReusePage] = createReusableTemplate()
       :title="filters.q || filters.status ? 'No issues match' : 'No public issues'"
       :description="filters.q || filters.status ? 'Try a different search or status.' : 'Nothing has been reported publicly. Everything is running smoothly.'"
       :actions="[{ label: 'Report an issue', to: '/tickets/new', icon: 'i-lucide-square-pen', variant: 'outline', color: 'neutral' }]"
-      class="rounded-[10px] border border-dashed border-default"
     />
 
     <div v-if="data.total > pageSize" class="mt-6 flex justify-center">

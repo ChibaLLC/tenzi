@@ -140,10 +140,10 @@ const todayTokens = computed(() => data.value?.usage.today.reduce((s, r) => s + 
 
 <template>
   <div v-if="data" class="mx-auto max-w-3xl space-y-8">
-    <div class="flex flex-wrap items-start justify-between gap-4">
+    <div class="flex items-start justify-between gap-x-8 gap-y-4 max-sm:flex-col">
       <div>
-        <h2 class="text-lg font-semibold text-highlighted">AI</h2>
-        <p class="text-sm text-muted">
+        <h1 class="title-page">AI</h1>
+        <p class="mt-2 max-w-2xl text-[15px] text-pretty text-muted">
           Ticket tools for your team. Enabled features send ticket text to your provider.
         </p>
       </div>
@@ -204,7 +204,7 @@ const todayTokens = computed(() => data.value?.usage.today.reduce((s, r) => s + 
     </section>
 
     <!-- Cloudflare from Node -->
-    <section v-if="needsCloudflare && !v.managed?.by" class="space-y-4 rounded-lg border border-default p-4">
+    <section v-if="needsCloudflare && !v.managed?.by" class="space-y-4 panel p-4">
       <h3 class="font-medium text-highlighted">Cloudflare account</h3>
       <p class="text-sm text-muted">This server isn’t on Cloudflare, so Workers AI is reached with an API token that has the <strong>Workers AI</strong> permission.</p>
       <div class="grid gap-4 sm:grid-cols-2">
@@ -220,9 +220,9 @@ const todayTokens = computed(() => data.value?.usage.today.reduce((s, r) => s + 
       </div>
     </section>
 
-    <div class="flex flex-wrap gap-2">
-      <UButton label="Save" :loading="saving" @click="save()" />
+    <div class="flex flex-wrap justify-end gap-2">
       <UButton label="Test" icon="i-lucide-flask-conical" color="neutral" variant="outline" :loading="testing" @click="test" />
+      <UButton label="Save" :loading="saving" @click="save()" />
     </div>
     <ul v-if="results" class="space-y-1 text-sm" aria-label="Test results">
       <li v-for="r in results" :key="r.what" class="flex items-start gap-2">
@@ -235,7 +235,7 @@ const todayTokens = computed(() => data.value?.usage.today.reduce((s, r) => s + 
     <section class="space-y-3">
       <h3 class="font-medium text-highlighted">Features</h3>
       <p v-if="v.enabled && !FEATURES.some(f => v.features[f.key])" class="text-sm text-muted">Turn on a feature below to use AI on tickets.</p>
-      <div v-for="f in FEATURES" :key="f.key" class="flex items-start justify-between gap-4 rounded-lg border border-default p-3">
+      <div v-for="f in FEATURES" :key="f.key" class="flex items-start justify-between gap-4 panel p-3">
         <div>
           <p class="text-sm font-medium text-default">{{ f.label }}</p>
           <p class="text-sm text-muted">{{ f.description }}</p>
@@ -283,7 +283,7 @@ const todayTokens = computed(() => data.value?.usage.today.reduce((s, r) => s + 
           <UInputNumber v-model="draft.limits.perPersonDaily" :min="1" class="w-full" />
         </UFormField>
       </div>
-      <UButton label="Save" :loading="saving" @click="save()" />
+      <div class="flex justify-end"><UButton label="Save" :loading="saving" @click="save()" /></div>
       <p class="text-sm text-muted">Today: {{ tokens(todayTokens) }} of {{ tokens(v.limits.dailyTokens) }} tokens.</p>
       <table class="w-full text-sm">
         <thead>

@@ -157,7 +157,7 @@ const dayLabel = (day: string) => formatCalendarDay(day, { weekday: 'long', mont
 <template>
   <div class="flex min-h-0 flex-1 flex-col">
     <div class="flex items-center gap-2 border-b border-default px-4 py-2 sm:px-6">
-      <h2 class="min-w-0 flex-1 truncate text-base font-semibold text-highlighted capitalize" aria-live="polite">{{ formatMonth(month) }}</h2>
+      <h2 class="min-w-0 flex-1 truncate text-base title-group capitalize" aria-live="polite">{{ formatMonth(month) }}</h2>
       <UButton size="xs" color="neutral" variant="outline" label="Today" :disabled="month === monthOf(today)" @click="setMonth(monthOf(today))" />
       <UFieldGroup size="xs">
         <UButton icon="i-lucide-chevron-left" color="neutral" variant="outline" aria-label="Previous month" @click="setMonth(addMonths(month, -1))" />

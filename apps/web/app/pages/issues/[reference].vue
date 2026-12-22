@@ -107,7 +107,7 @@ const [DefinePage, ReusePage] = createReusableTemplate()
             <UBadge v-if="issue.urgency !== 'Default'" :color="urgencyMeta[issue.urgency].color" variant="soft" icon="i-lucide-flame" :label="urgencyMeta[issue.urgency].label" />
             <span class="font-mono text-xs text-muted">#{{ shortRef(issue.reference) }}</span>
           </div>
-          <h1 class="text-2xl font-semibold tracking-tight break-words text-highlighted sm:text-3xl">{{ issue.title }}</h1>
+          <h1 class="title-page break-words sm:text-4xl">{{ issue.title }}</h1>
           <p class="text-sm text-muted">
             <template v-if="issue.reporterName">Reported by {{ issue.reporterName }} · </template>
             <NuxtTime :datetime="issue.createdAt" date-style="medium" />
@@ -120,7 +120,7 @@ const [DefinePage, ReusePage] = createReusableTemplate()
         </section>
 
         <section class="space-y-5" aria-labelledby="replies-heading">
-          <h2 id="replies-heading" class="flex items-center gap-2 border-b border-default pb-2 text-sm font-semibold text-highlighted">
+          <h2 id="replies-heading" class="flex items-center gap-2 border-b border-default pb-2 title-group">
             <UIcon name="i-lucide-messages-square" class="size-4" />
             Updates and replies
             <UBadge :label="String(issue.replyCount)" color="neutral" variant="subtle" size="sm" />

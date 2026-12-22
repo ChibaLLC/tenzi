@@ -29,6 +29,9 @@ const groups = computed(() => {
   return Object.values(buckets).filter((b) => b.tasks.length)
 })
 
+/** Null while it loads or when it failed, so the heading never claims you have nothing to do. */
+const taskCount = computed(() => (status.value === 'success' ? groups.value.reduce((n, g) => n + g.tasks.length, 0) : null))
+
 const open = ref<{ id: number; key: string } | null>(null)
 </script>
 
@@ -40,8 +43,18 @@ const open = ref<{ id: number; key: string } | null>(null)
 
     <template #body>
       <div class="mx-auto w-full max-w-4xl space-y-8">
-        <UButton label="From a ticket" icon="i-lucide-ticket" color="neutral" :variant="filters.origin ? 'soft' : 'outline'"
-          :aria-pressed="!!filters.origin" class="max-sm:min-h-11" @click="setFilters({ origin: filters.origin ? undefined : 'ticket' })" />
+        <div class="flex flex-wrap items-center justify-between gap-3">
+          <h2 class="title-page">{{ taskCount === null ? 'Your tasks' : taskCount === 1 ? 'One task for you' : taskCount ? `${taskCount} tasks for you` : 'All clear' }}</h2>
+          <UButton
+            label="From a ticket"
+            icon="i-lucide-ticket"
+            color="neutral"
+            :variant="filters.origin ? 'soft' : 'outline'"
+            :aria-pressed="!!filters.origin"
+            class="max-sm:min-h-11"
+            @click="setFilters({ origin: filters.origin ? undefined : 'ticket' })"
+          />
+        </div>
         <UAlert v-if="status === 'error'" color="error" variant="subtle" title="Could not load your tasks" :actions="[{ label: 'Try again', onClick: () => refresh(), class: 'max-sm:min-h-11' }]" />
         <div v-else-if="status === 'pending'" class="space-y-2" role="status">
           <span class="sr-only">Loading your tasks</span>
@@ -51,21 +64,21 @@ const open = ref<{ id: number; key: string } | null>(null)
         <UEmpty v-else-if="!groups.length" icon="i-lucide-party-popper" title="Nothing assigned to you" description="Open tasks assigned to you across all projects show up here." :actions="[{ label: 'Browse projects', to: '/projects', class: 'max-sm:min-h-11' }]" />
 
         <section v-for="group in status === 'success' ? groups : []" :key="group.label" class="space-y-2">
-          <h2 class="flex items-center gap-2 text-sm font-semibold text-highlighted">
+          <h2 class="flex items-center gap-2 title-group">
             <UIcon :name="group.icon" class="size-4 text-muted" />
             {{ group.label }}
             <UBadge :label="String(group.tasks.length)" color="neutral" variant="subtle" size="sm" class="tabular-nums" />
           </h2>
-          <ul class="divide-y divide-default overflow-hidden rounded-xl ring ring-default">
+          <ul class="divide-y divide-default panel">
             <li v-for="t in group.tasks" :key="t.id">
               <button
                 type="button"
-                class="flex w-full items-center gap-2 bg-default px-3 py-2.5 text-left hover:bg-elevated/60 focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-primary max-sm:min-h-11 sm:gap-3 sm:px-4"
+                class="flex w-full items-center gap-2 px-4 py-3 text-left transition-colors hover:bg-elevated/50 focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-primary max-sm:min-h-11 sm:gap-3 sm:px-4"
                 @click="open = { id: t.id, key: projectById.get(t.projectId)!.key }"
               >
                 <UIcon :name="priorityMeta[t.priority].icon" class="size-4 shrink-0" :class="priorityMeta[t.priority].class" :aria-label="priorityMeta[t.priority].label" role="img" />
                 <span class="shrink-0 font-mono text-xs text-muted sm:w-16">{{ t.ref }}</span>
-                <span class="min-w-0 flex-1 text-sm text-highlighted">
+                <span class="min-w-0 flex-1 text-[15px] font-medium tracking-[-0.01em] text-highlighted">
                   <span class="block truncate">{{ t.title }}</span>
                   <ProjectOriginBadge v-if="t.ticketId" />
                 </span>

@@ -84,8 +84,8 @@ async function runTest() {
 <template>
   <div v-if="data" class="space-y-8">
     <div>
-      <h1 class="text-lg font-semibold text-highlighted">Bot protection</h1>
-      <p class="text-sm text-muted">
+      <h1 class="title-page">Bot protection</h1>
+      <p class="mt-2 max-w-2xl text-[15px] text-pretty text-muted">
         Asks for a quick “I’m not a robot” check on the forms anyone can use: creating an account without an invitation, resetting a password,
         and reporting an issue or starting a chat without signing in. People who are signed in never see it.
       </p>
@@ -131,9 +131,9 @@ async function runTest() {
       </div>
     </form>
 
-    <section v-if="savedConfig" class="space-y-3 rounded-lg border border-default p-4">
+    <section v-if="savedConfig" class="space-y-3 panel p-4">
       <div>
-        <h2 class="text-sm font-semibold text-highlighted">Try it</h2>
+        <h2 class="title-group">Try it</h2>
         <p class="text-sm text-muted">Complete the check, then verify it. This proves the saved site key and secret key belong together. Save first if you changed them.</p>
       </div>
       <CaptchaWidget ref="testWidget" v-model="testToken" :config="savedConfig" />

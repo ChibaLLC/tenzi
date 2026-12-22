@@ -66,8 +66,8 @@ const confirmation = computed(() => data.value?.messages.find((m) => m.text))
 <template>
   <div class="space-y-8">
     <div>
-      <h1 class="text-lg font-semibold text-highlighted">Email tickets</h1>
-      <p class="text-sm text-muted">Messages to your support address open tickets. Replies go back by email.</p>
+      <h1 class="title-page">Email tickets</h1>
+      <p class="mt-2 max-w-2xl text-[15px] text-pretty text-muted">Messages to your support address open tickets. Replies go back by email.</p>
     </div>
 
     <UAlert
@@ -81,7 +81,7 @@ const confirmation = computed(() => data.value?.messages.find((m) => m.text))
 
     <template v-else-if="data">
       <form class="space-y-6" @submit.prevent="save">
-        <div class="flex items-center justify-between gap-4 rounded-[10px] border border-default px-4 py-3">
+        <div class="flex items-center justify-between gap-4 panel px-4 py-3">
           <p class="text-sm font-medium text-highlighted">Turn email into tickets</p>
           <USwitch v-model="state.enabled" aria-label="Turn email into tickets" />
         </div>
@@ -137,17 +137,17 @@ const confirmation = computed(() => data.value?.messages.find((m) => m.text))
 
       <section v-if="confirmation" class="space-y-3">
         <div>
-          <h2 class="text-sm font-semibold text-highlighted">Confirm forwarding</h2>
+          <h2 class="title-group">Confirm forwarding</h2>
           <p class="text-sm text-muted">From {{ confirmation.address }}. Only use it if you just set up forwarding.</p>
         </div>
-        <p class="rounded-[10px] border border-default px-4 py-3 text-sm break-words whitespace-pre-wrap text-default">
+        <p class="panel px-4 py-3 text-sm break-words whitespace-pre-wrap text-default">
           {{ confirmation.text }}
         </p>
       </section>
 
       <section v-if="data.enabled" class="space-y-3">
         <div>
-          <h2 class="text-sm font-semibold text-highlighted">Deliver messages to Tenzi</h2>
+          <h2 class="title-group">Deliver messages to Tenzi</h2>
           <p class="text-sm text-muted">Your mail service posts each message here, with the secret.</p>
         </div>
         <IntegrationsCodeBlock label="Address" :code="data.endpoint" />
@@ -164,8 +164,8 @@ const confirmation = computed(() => data.value?.messages.find((m) => m.text))
       </section>
 
       <section v-if="data.messages.length" class="space-y-3">
-        <h2 class="text-sm font-semibold text-highlighted">Recent messages</h2>
-        <ul class="divide-y divide-default rounded-[10px] border border-default">
+        <h2 class="title-group">Recent messages</h2>
+        <ul class="divide-y divide-default panel">
           <li v-for="message in data.messages" :key="message.id" class="flex items-start gap-4 px-4 py-3 text-sm">
             <div class="min-w-0 flex-1">
               <p class="truncate text-highlighted">{{ message.subject || 'No subject' }}</p>

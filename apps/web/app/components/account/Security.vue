@@ -255,10 +255,10 @@ function removePasskey(item: PasskeyDTO) {
 </script>
 
 <template>
-  <section v-if="security" id="security" class="scroll-mt-4 space-y-4">
+  <section v-if="security" id="security" class="scroll-mt-4 space-y-6">
     <div class="flex flex-wrap items-start justify-between gap-2">
       <div>
-        <h2 class="flex items-center gap-2 font-semibold text-highlighted">
+        <h2 class="flex items-center gap-2 title-page">
           Two-factor sign-in
           <UBadge
             v-if="security.available"
@@ -268,7 +268,7 @@ function removePasskey(item: PasskeyDTO) {
             size="sm"
           />
         </h2>
-        <p class="mt-1 text-sm text-muted">
+        <p class="mt-2 max-w-2xl text-[15px] text-pretty text-muted">
           <template v-if="!security.available"
             >You sign in without a password here (single sign-on or a link from another app). Your identity provider
             protects your account.</template
@@ -290,7 +290,7 @@ function removePasskey(item: PasskeyDTO) {
       description="Set up an authenticator app or add a passkey to keep using Tenzi."
     />
 
-    <div v-if="security.available" class="divide-y divide-default rounded-lg border border-default">
+    <div v-if="security.available" class="divide-y divide-default panel">
       <!-- Authenticator app -->
       <div class="flex items-start justify-between gap-4 px-4 py-3">
         <div class="flex min-w-0 gap-3">

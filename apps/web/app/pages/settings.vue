@@ -36,6 +36,9 @@ const current = computed(
       .find((i) => (i.to === '/settings' ? route.path === '/settings' : route.path.startsWith(String(i.to)))) ??
     flat.value[0]!,
 )
+// The menu is taller than most screens: bring the open section into view.
+const menu = useTemplateRef('menu')
+onMounted(() => menu.value?.querySelector('[data-active]')?.scrollIntoView({ block: 'nearest' }))
 const pickerItems = computed(() =>
   groups.value.flatMap((g, gi) => [
     ...(g.label ? [{ type: 'label' as const, label: g.label }] : []),
@@ -62,12 +65,15 @@ const pickerItems = computed(() =>
       </UDashboardToolbar>
     </template>
     <template #body>
-      <div class="mx-auto flex w-full max-w-6xl gap-10">
+      <div class="mx-auto flex w-full max-w-6xl gap-12">
         <!-- Wide screens: a grouped side menu -->
-        <nav class="sticky top-0 hidden w-52 shrink-0 self-start lg:block" aria-label="Settings">
-          <div v-for="g in groups" :key="g.label || 'top'" class="mb-5">
-            <p v-if="g.label" class="mb-1 px-2.5 text-xs font-medium text-dimmed">{{ g.label }}</p>
-            <UNavigationMenu :items="g.items" orientation="vertical" highlight />
+        <!-- It scrolls by itself: all its sections are taller than most screens. -->
+        <nav
+          ref="menu"
+          class="sticky top-0 -my-6 hidden max-h-[calc(100dvh-4rem)] w-56 shrink-0 self-start overflow-y-auto py-6 pr-2 lg:block" aria-label="Settings">
+          <div v-for="g in groups" :key="g.label || 'top'" class="mb-4">
+            <p v-if="g.label" class="mb-1 px-2.5 text-xs font-bold text-highlighted">{{ g.label }}</p>
+            <UNavigationMenu :items="g.items" orientation="vertical" />
           </div>
         </nav>
         <div class="min-w-0 max-w-3xl flex-1">

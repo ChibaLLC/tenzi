@@ -158,7 +158,7 @@ For admins and members, the comment box has two choices: **Reply** and **Interna
 
 - To answer the person who reported the ticket, type your reply and select **Reply**. The box says who will see it: the
   reporter and anyone following, or everyone when the issue is public.
-- To write a note only the team sees, select **Internal note**, then **Add note**. The box turns amber, the same colour
+- To write a note only the team sees, select **Internal note**, then **Add note**. The box turns yellow, the same colour
   as notes in the thread. People outside the team never receive notes: not in the page, not in notifications, and not
   as files. Replies inside a note's thread are internal too, and only people on the team can be mentioned in a note.
 

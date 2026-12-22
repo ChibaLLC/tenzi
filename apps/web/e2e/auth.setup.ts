@@ -16,7 +16,7 @@ setup(
         (HTMLElement & { __vue_app__?: { $nuxt?: { isHydrating: boolean } } }) | null
       return root?.__vue_app__?.$nuxt?.isHydrating === false
     })
-    await expect(page.getByRole('heading', { name: 'Create your account' })).toBeVisible()
+    await expect(page.getByRole('heading', { name: 'Make the first account' })).toBeVisible()
     await page.getByLabel('Email').fill(ADMIN.email)
     await page.getByLabel('Password', { exact: true }).fill(ADMIN.password)
     await page.getByLabel('Confirm password').fill(ADMIN.password)

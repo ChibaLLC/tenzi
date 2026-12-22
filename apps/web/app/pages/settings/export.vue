@@ -84,18 +84,18 @@ const when = (value: string | null) => (value ? new Date(value).toLocaleString()
 <template>
   <div class="space-y-8">
     <div>
-      <h1 class="text-lg font-semibold text-highlighted">Export data</h1>
-      <p class="text-sm text-muted">
+      <h1 class="title-page">Export data</h1>
+      <p class="mt-2 max-w-2xl text-[15px] text-pretty text-muted">
         Download everything in this workspace as one ZIP file: every ticket, chat, task and setting as data you can read
         or import elsewhere, with all the attached files. Exports take from a few seconds to several minutes, and stay
         available for 7 days.
       </p>
     </div>
 
-    <section class="space-y-3 rounded-lg border border-default p-4">
+    <section class="space-y-3 panel p-4">
       <div class="flex flex-wrap items-center justify-between gap-3">
         <div class="min-w-0">
-          <h2 class="text-sm font-semibold text-highlighted">{{ active ? 'Export in progress' : 'New export' }}</h2>
+          <h2 class="title-group">{{ active ? 'Export in progress' : 'New export' }}</h2>
           <p class="text-sm text-muted">
             {{
               active
@@ -115,9 +115,9 @@ const when = (value: string | null) => (value ? new Date(value).toLocaleString()
     </section>
 
     <section class="space-y-3">
-      <h2 class="text-sm font-semibold text-highlighted">Recent exports</h2>
+      <h2 class="title-group">Recent exports</h2>
       <p v-if="!data.exports.length" class="text-sm text-muted">No exports yet.</p>
-      <ul v-else class="divide-y divide-default rounded-lg border border-default">
+      <ul v-else class="divide-y divide-default panel">
         <li v-for="e in data.exports" :key="e.id" class="flex flex-wrap items-center gap-3 px-4 py-3">
           <div class="min-w-0 flex-1">
             <p class="truncate text-sm font-medium text-highlighted">{{ e.fileName }}</p>
@@ -145,7 +145,7 @@ const when = (value: string | null) => (value ? new Date(value).toLocaleString()
 
     <section class="grid gap-6 sm:grid-cols-2">
       <div class="space-y-2">
-        <h2 class="text-sm font-semibold text-highlighted">What's included</h2>
+        <h2 class="title-group">What's included</h2>
         <ul class="list-disc space-y-1 ps-5 text-sm text-muted">
           <li>People, companies and invitations, with their roles</li>
           <li>Tickets, replies and internal notes, support chats and direct messages</li>
@@ -156,7 +156,7 @@ const when = (value: string | null) => (value ? new Date(value).toLocaleString()
         </ul>
       </div>
       <div class="space-y-2">
-        <h2 class="text-sm font-semibold text-highlighted">What's left out</h2>
+        <h2 class="title-group">What's left out</h2>
         <ul class="list-disc space-y-1 ps-5 text-sm text-muted">
           <li>Passwords, two-factor secrets, recovery codes and passkeys</li>
           <li>Access tokens, OAuth grants and sign-in sessions</li>

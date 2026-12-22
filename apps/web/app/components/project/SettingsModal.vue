@@ -376,7 +376,7 @@ watch(
         </form>
 
         <UEmpty v-if="!sortedLabels.length" icon="i-lucide-tags" title="No labels yet" description="Add one above, or type a new name in a task's label picker." size="sm" />
-        <ul v-else class="divide-y divide-default rounded-lg ring ring-default">
+        <ul v-else class="divide-y divide-default panel">
           <li v-for="label in sortedLabels" :key="label.id" class="flex items-center gap-2 px-2 py-1.5">
             <UPopover>
               <UButton color="neutral" variant="ghost" size="sm" square :aria-label="`Colour of ${label.name}: ${label.color}`">
