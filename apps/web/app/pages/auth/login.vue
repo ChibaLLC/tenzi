@@ -24,6 +24,9 @@ const [{ data: signup }, { data: providers }] = await Promise.all([
   useFetch<AuthProviders>('/api/auth/providers', { default: () => ({ password: true, oidc: null }) }),
 ])
 
+state.email = typedEarly('email')
+state.password = typedEarly('current-password')
+
 const redirect = computed(() => {
   const value = route.query.redirect
   return typeof value === 'string' && value.startsWith('/') && !value.startsWith('//') ? value : '/'
@@ -134,9 +137,9 @@ async function signInWithPasskey() {
 <template>
   <AuthTwoFactorStep v-if="challenge" :challenge="challenge" @done="(r) => signedIn(r.recoveryCodesLeft)" @cancel="challenge = null" />
   <div v-else class="space-y-6">
-    <div class="space-y-1 text-center">
-      <h1 class="text-xl font-semibold text-highlighted">Welcome back</h1>
-      <p class="text-sm text-muted">Sign in to manage your tickets</p>
+    <div class="space-y-1.5">
+      <h1 class="title-page">Welcome back</h1>
+      <p class="text-[15px] text-pretty text-muted">Sign in to manage your tickets</p>
     </div>
 
     <UAlert v-if="problem" color="error" variant="subtle" icon="i-lucide-circle-alert" :title="problem.title" :description="problem.description" />

@@ -224,9 +224,13 @@ const roleOptions = USER_ROLES.map((value) => ({ value, label: roleMeta[value].l
 
 <template>
   <div v-if="settings" class="mx-auto w-full max-w-3xl space-y-6">
-    <section v-if="twoFactor" aria-labelledby="two-factor-heading" class="space-y-4 rounded-lg border border-default p-4 sm:p-6">
+    <div>
+      <h1 class="title-page">Sign-in</h1>
+      <p class="mt-2 max-w-2xl text-[15px] text-pretty text-muted">How the team and your customers get in: passwords, a second factor, or your identity provider.</p>
+    </div>
+    <section v-if="twoFactor" aria-labelledby="two-factor-heading" class="space-y-4 panel p-4 sm:p-6">
       <div class="space-y-1">
-        <h2 id="two-factor-heading" class="flex items-center gap-2 font-semibold text-highlighted">
+        <h2 id="two-factor-heading" class="flex items-center gap-2 title-group">
           <UIcon name="i-lucide-shield-check" class="size-5 text-muted" />
           Two-factor sign-in
         </h2>
@@ -263,10 +267,10 @@ const roleOptions = USER_ROLES.map((value) => ({ value, label: roleMeta[value].l
       </p>
     </section>
 
-    <section aria-labelledby="sso-heading" class="space-y-5 rounded-lg border border-default p-4 sm:p-6">
+    <section aria-labelledby="sso-heading" class="space-y-5 panel p-4 sm:p-6">
       <div class="flex flex-wrap items-start gap-3">
         <div class="min-w-0 flex-1 space-y-1">
-          <h2 id="sso-heading" class="flex items-center gap-2 font-semibold text-highlighted">
+          <h2 id="sso-heading" class="flex items-center gap-2 title-group">
             <UIcon name="i-lucide-key-round" class="size-5 text-muted" />
             Single sign-on (OpenID Connect)
           </h2>
@@ -380,9 +384,9 @@ const roleOptions = USER_ROLES.map((value) => ({ value, label: roleMeta[value].l
       </div>
     </section>
 
-    <section aria-labelledby="sso-access-heading" class="space-y-5 rounded-lg border border-default p-4 sm:p-6">
+    <section aria-labelledby="sso-access-heading" class="space-y-5 panel p-4 sm:p-6">
       <div class="space-y-1">
-        <h2 id="sso-access-heading" class="font-semibold text-highlighted">Who gets in, and with which role</h2>
+        <h2 id="sso-access-heading" class="title-group">Who gets in, and with which role</h2>
         <p class="text-sm text-muted">
           Accounts are matched by the provider's user id, then by a verified email (existing accounts are linked). A pending invitation for the
           email decides a new account's role. The very first account becomes an admin.

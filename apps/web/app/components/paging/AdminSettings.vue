@@ -106,7 +106,7 @@ async function unlink(l: Linked) {
 
 <template>
   <template v-if="settings">
-    <section class="space-y-4 rounded-lg border border-default p-4">
+    <section class="space-y-4 panel p-4">
       <div>
         <h2 class="font-medium text-highlighted">Telegram bot for personal pages</h2>
         <p class="text-sm text-muted">
@@ -157,7 +157,7 @@ async function unlink(l: Linked) {
       </p>
     </section>
 
-    <section class="space-y-4 rounded-lg border border-default p-4">
+    <section class="space-y-4 panel p-4">
       <div>
         <h2 class="font-medium text-highlighted">Reminders and escalation</h2>
         <p class="text-sm text-muted">
@@ -186,10 +186,10 @@ async function unlink(l: Linked) {
         label="Escalate unacknowledged pages to every admin"
         description="Critical escalations go through quiet hours; Urgent ones wait for them to end."
       />
-      <UButton label="Save" :loading="saving" @click="saveTiming" />
+      <div class="flex justify-end"><UButton label="Save" :loading="saving" @click="saveTiming" /></div>
     </section>
 
-    <section class="space-y-4 rounded-lg border border-default p-4">
+    <section class="space-y-4 panel p-4">
       <div>
         <h2 class="font-medium text-highlighted">Personal channels</h2>
         <p class="text-sm text-muted">
@@ -219,10 +219,10 @@ async function unlink(l: Linked) {
           class="w-full sm:w-96"
         />
       </UFormField>
-      <UButton label="Save" :loading="saving" @click="savePersonal" />
+      <div class="flex justify-end"><UButton label="Save" :loading="saving" @click="savePersonal" /></div>
     </section>
 
-    <section class="space-y-3 rounded-lg border border-default p-4">
+    <section class="space-y-3 panel p-4">
       <h2 class="font-medium text-highlighted">Linked accounts</h2>
       <p v-if="!links.length" class="text-sm text-muted">Nobody has connected Telegram or ntfy yet.</p>
       <div v-for="l in links" :key="l.id" class="flex flex-wrap items-center gap-3 text-sm">

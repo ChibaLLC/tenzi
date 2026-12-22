@@ -7,7 +7,7 @@ useSeoMeta({ title: 'Reset password' })
 
 const schema = z.object({ email: z.email('Enter a valid email') })
 type Schema = z.output<typeof schema>
-const state = reactive<Partial<Schema>>({ email: '' })
+const state = reactive<Partial<Schema>>({ email: typedEarly('email') })
 const loading = ref(false)
 const sent = ref(false)
 const error = ref('')
@@ -31,9 +31,9 @@ async function onSubmit(event: FormSubmitEvent<Schema>) {
 
 <template>
   <div class="space-y-6">
-    <div class="space-y-1 text-center">
-      <h1 class="text-xl font-semibold text-highlighted">Forgot your password?</h1>
-      <p class="text-sm text-muted">We'll email you a link to choose a new one.</p>
+    <div class="space-y-1.5">
+      <h1 class="title-page">Forgot your password?</h1>
+      <p class="text-[15px] text-pretty text-muted">We'll email you a link to choose a new one.</p>
     </div>
 
     <UAlert

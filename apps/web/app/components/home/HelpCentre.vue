@@ -12,7 +12,7 @@ const top = computed(() => articles.value.filter((item) => !item.parentId).slice
         All articles <UIcon name="i-lucide-arrow-right" class="size-3.5" />
       </NuxtLink>
     </div>
-    <ul class="divide-y divide-default overflow-hidden rounded-[10px] border border-default bg-default">
+    <ul class="divide-y divide-default panel">
       <li v-for="article in top" :key="article.id">
         <NuxtLink
           :to="article.path"

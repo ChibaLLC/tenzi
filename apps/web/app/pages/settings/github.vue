@@ -125,8 +125,8 @@ async function copy(text: string) {
 <template>
   <div v-if="data" class="space-y-8">
     <div>
-      <h1 class="text-lg font-semibold text-highlighted">GitHub</h1>
-      <p class="text-sm text-muted">
+      <h1 class="title-page">GitHub</h1>
+      <p class="mt-2 max-w-2xl text-[15px] text-pretty text-muted">
         Sync a project’s tasks with a repository’s issues, both ways: new issues become tasks, tasks become issues, and titles, descriptions, open/closed,
         labels and comments stay in step. Each project picks its repository in its settings.
       </p>
@@ -134,9 +134,9 @@ async function copy(text: string) {
 
     <!-- Not set up -->
     <template v-if="!data.appId">
-      <section class="space-y-4 rounded-lg border border-default p-5">
+      <section class="space-y-4 panel p-5">
         <div>
-          <h2 class="font-semibold text-highlighted">1. Create the GitHub App</h2>
+          <h2 class="title-group">1. Create the GitHub App</h2>
           <p class="mt-1 text-sm text-muted">
             GitHub opens with everything filled in: permissions (issues), events and the webhook address. Confirm there, and you come back here with the
             app’s keys saved.
@@ -168,7 +168,7 @@ async function copy(text: string) {
         title="GitHub sync isn’t working"
         :description="data.problem"
       />
-      <section class="space-y-3 rounded-lg border border-default p-5">
+      <section class="space-y-3 panel p-5">
         <div class="flex flex-wrap items-start justify-between gap-3">
           <div class="flex items-center gap-3">
             <span class="grid size-10 place-items-center rounded-lg bg-elevated"><UIcon name="i-lucide-github" class="size-6" /></span>
@@ -198,7 +198,7 @@ async function copy(text: string) {
       <section class="space-y-3">
         <div class="flex flex-wrap items-center justify-between gap-2">
           <div>
-            <h2 class="text-sm font-semibold text-highlighted">{{ data.installations.length ? 'Installed on' : '2. Install the app' }}</h2>
+            <h2 class="title-group">{{ data.installations.length ? 'Installed on' : '2. Install the app' }}</h2>
             <p class="text-sm text-muted">Install it on the account or organisation that owns the repositories, and choose which repositories it may use.</p>
           </div>
           <div class="flex gap-2">
@@ -206,7 +206,7 @@ async function copy(text: string) {
             <UButton icon="i-lucide-plus" :label="data.installations.length ? 'Install on another account' : 'Install on GitHub'" size="sm" :loading="installing" :disabled="!!data.problem" @click="install" />
           </div>
         </div>
-        <ul v-if="data.installations.length" class="divide-y divide-default rounded-lg border border-default">
+        <ul v-if="data.installations.length" class="divide-y divide-default panel">
           <li v-for="i in data.installations" :key="i.id" class="flex items-center gap-3 px-4 py-2.5">
             <UIcon :name="i.type === 'Organization' ? 'i-lucide-building-2' : 'i-lucide-user'" class="size-4 text-muted" />
             <span class="flex-1 text-sm text-highlighted">{{ i.account }}</span>
@@ -227,9 +227,9 @@ async function copy(text: string) {
     </template>
 
     <!-- Manual entry -->
-    <section v-if="manual" class="space-y-4 rounded-lg border border-default p-5">
+    <section v-if="manual" class="space-y-4 panel p-5">
       <div>
-        <h2 class="text-sm font-semibold text-highlighted">Enter an existing GitHub App</h2>
+        <h2 class="title-group">Enter an existing GitHub App</h2>
         <p class="text-sm text-muted">
           The app needs <strong>Issues: read and write</strong> and <strong>Metadata: read</strong>, the <strong>Issues</strong> and
           <strong>Issue comment</strong> events, and its webhook pointed at {{ data.webhookUrl }}.

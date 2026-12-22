@@ -25,13 +25,13 @@ const interval = (sec: number) => (sec >= 60 ? `${Math.round(sec / 60)} min` : `
 
 <template>
   <div v-if="managed" class="space-y-8">
-    <div class="flex flex-wrap items-start justify-between gap-4">
+    <div class="flex items-start justify-between gap-x-8 gap-y-4 max-sm:flex-col">
       <div>
-        <h1 class="flex items-center gap-2 text-lg font-semibold text-highlighted">
+        <h1 class="title-page flex items-center gap-2">
           {{ managed.plan.name }} plan
           <UBadge v-if="statusBadge" :color="statusBadge.color" variant="subtle" :label="statusBadge.label" />
         </h1>
-        <p class="text-sm text-muted">This workspace is hosted and managed by {{ managed.managedBy }}.</p>
+        <p class="mt-2 max-w-2xl text-[15px] text-pretty text-muted">This workspace is hosted and managed by {{ managed.managedBy }}.</p>
       </div>
       <UButton
         v-if="managed.consoleUrl"
@@ -56,7 +56,7 @@ const interval = (sec: number) => (sec >= 60 ? `${Math.round(sec / 60)} min` : `
     />
 
     <section class="space-y-4">
-      <h2 class="text-sm font-semibold text-highlighted">Usage</h2>
+      <h2 class="title-group">Usage</h2>
       <ul class="space-y-4">
         <li v-for="u in managed.usage" :key="u.name" class="space-y-1.5">
           <div class="flex items-baseline justify-between gap-4 text-sm">
@@ -84,9 +84,9 @@ const interval = (sec: number) => (sec >= 60 ? `${Math.round(sec / 60)} min` : `
       </p>
     </section>
 
-    <section class="space-y-3 rounded-lg border border-default p-4">
+    <section class="space-y-3 panel p-4">
       <div>
-        <h2 class="text-sm font-semibold text-highlighted">Export or delete the workspace</h2>
+        <h2 class="title-group">Export or delete the workspace</h2>
         <p class="text-sm text-muted">
           Download all the workspace's data in
           <NuxtLink to="/settings/export" class="text-primary hover:underline">Export data</NuxtLink>. Deleting the

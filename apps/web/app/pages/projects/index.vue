@@ -35,7 +35,7 @@ function progress(p: ProjectDTO) {
         </div>
         <template v-else>
           <div class="flex items-center justify-between tabular-nums">
-            <p class="text-sm text-muted">{{ visible.length }} project{{ visible.length === 1 ? '' : 's' }}</p>
+            <h2 class="title-page">{{ visible.length }} project{{ visible.length === 1 ? '' : 's' }}</h2>
             <USwitch v-if="archivedCount" v-model="showArchived" :label="`Show archived (${archivedCount})`" size="sm" />
           </div>
 
@@ -54,7 +54,7 @@ function progress(p: ProjectDTO) {
               v-for="p in visible"
               :key="p.id"
               :to="`/projects/${p.key}`"
-              class="group flex flex-col gap-4 rounded-xl bg-default p-5 ring ring-default hover:bg-muted focus-visible:outline-2 focus-visible:outline-primary"
+              class="group flex flex-col gap-6 panel p-5 transition-colors hover:border-accented hover:bg-elevated/50 focus-visible:outline-2 focus-visible:outline-primary"
               :class="{ 'opacity-60': !!p.archivedAt }"
             >
               <div class="flex items-start gap-3">
@@ -62,7 +62,7 @@ function progress(p: ProjectDTO) {
                   {{ p.key.slice(0, 3) }}
                 </span>
                 <div class="min-w-0">
-                  <p class="truncate font-semibold text-highlighted">{{ p.name }}</p>
+                  <p class="truncate text-lg leading-snug font-bold tracking-[-0.02em] text-highlighted">{{ p.name }}</p>
                   <p class="line-clamp-2 text-sm text-muted">{{ p.description || 'No description' }}</p>
                 </div>
                 <UBadge v-if="p.archivedAt" label="Archived" color="neutral" variant="subtle" size="sm" class="ml-auto" />

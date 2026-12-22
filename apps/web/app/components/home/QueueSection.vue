@@ -57,17 +57,15 @@ const hiddenOnPhones = computed(() => Math.max(0, props.items.length - 3))
 
 <template>
   <section
-    class="overflow-hidden rounded-[10px] border border-default bg-default"
+    class="panel min-w-0"
     :aria-labelledby="`q-${id}`"
     :data-queue="id"
     :data-queue-state="loading ? 'loading' : failed ? 'failed' : items.length || total ? 'ready' : 'empty'"
   >
     <header
-      class="flex flex-wrap items-center gap-x-2 gap-y-1 border-default px-4 py-2.5"
-      :class="{ 'border-b': open }"
+      class="flex min-h-14 flex-wrap items-center gap-x-2 gap-y-1 px-5 py-2.5 max-sm:px-4"
     >
-      <UIcon :name="icon" class="size-4 text-muted" />
-      <h2 :id="`q-${id}`" class="text-sm font-semibold text-highlighted">
+      <h2 :id="`q-${id}`" class="title-section">
         <button
           v-if="collapsible"
           type="button"
@@ -83,7 +81,7 @@ const hiddenOnPhones = computed(() => Math.max(0, props.items.length - 3))
       </h2>
       <span
         v-if="!loading && !failed && total"
-        class="rounded-full bg-elevated px-2 text-xs leading-5 font-medium text-muted tabular-nums"
+        class="text-lg font-bold tracking-[-0.02em] text-dimmed tabular-nums"
         :aria-label="`${total} in total`"
         >{{ total }}</span
       >
@@ -98,20 +96,20 @@ const hiddenOnPhones = computed(() => Math.max(0, props.items.length - 3))
     </header>
 
     <div v-if="open" :id="`q-${id}-body`">
-      <div v-if="loading" class="space-y-px" aria-busy="true" :aria-label="`Loading ${title}`">
-        <div v-for="n in 3" :key="n" class="flex items-center gap-3 px-4 py-3">
+      <div v-if="loading" class="space-y-px border-t border-default px-5 max-sm:px-4" aria-busy="true" :aria-label="`Loading ${title}`">
+        <div v-for="n in 3" :key="n" class="flex items-center gap-3 py-3">
           <USkeleton class="size-8 rounded-lg" />
           <div class="flex-1 space-y-1.5"><USkeleton class="h-3.5 w-2/3" /><USkeleton class="h-3 w-1/3" /></div>
         </div>
       </div>
-      <p v-else-if="failed" class="flex items-center gap-2 px-4 py-5 text-sm text-muted">
+      <p v-else-if="failed" class="flex items-center gap-2 border-t border-default px-5 py-5 text-sm text-muted max-sm:px-4">
         <UIcon name="i-lucide-cloud-off" class="size-4" /> Couldn’t load this list.
       </p>
-      <p v-else-if="!items.length" class="flex items-center gap-2 px-4 py-5 text-sm text-dimmed">
+      <p v-else-if="!items.length" class="flex items-center gap-2 border-t border-default px-5 py-5 text-sm text-dimmed max-sm:px-4">
         <UIcon name="i-lucide-check" class="size-4" />
         {{ total ? 'More items are available in the full list.' : empty }}
       </p>
-      <ul v-else class="divide-y divide-default">
+      <ul v-else class="divide-y divide-default border-t border-default">
         <li
           v-for="(item, i) in items"
           :key="item.key"
@@ -124,11 +122,11 @@ const hiddenOnPhones = computed(() => Math.max(0, props.items.length - 3))
             :is="item.to ? link : 'div'"
             :to="item.to ?? undefined"
             @click.capture="openMention($event, item)"
-            class="flex min-w-0 flex-1 items-center gap-3 py-2.5 pr-2 pl-4 outline-none hover:bg-muted focus-visible:bg-muted max-sm:min-h-14"
+            class="flex min-w-0 flex-1 items-center gap-3 px-5 py-3 outline-none hover:bg-elevated focus-visible:bg-elevated max-sm:min-h-14 max-sm:px-4"
             :data-queue-link="item.to ? '' : undefined"
             @focus="emit('focus', item)"
           >
-            <span class="grid size-8 shrink-0 place-items-center rounded-lg bg-elevated text-muted">
+            <span class="grid size-5 shrink-0 place-items-center text-dimmed">
               <UIcon :name="KIND[item.kind].icon" class="size-4" />
               <span class="sr-only">{{ KIND[item.kind].label }}</span>
             </span>
@@ -141,7 +139,7 @@ const hiddenOnPhones = computed(() => Math.max(0, props.items.length - 3))
                 >
                   <UIcon name="i-lucide-flame" class="size-3.5" />{{ item.urgency }}
                 </span>
-                <span class="truncate text-sm font-medium text-highlighted">{{ item.title }}</span>
+                <span class="truncate text-[15px] font-medium tracking-[-0.01em] text-highlighted">{{ item.title }}</span>
                 <span
                   v-if="item.unread"
                   class="shrink-0 rounded-full bg-primary px-1.5 text-[11px] leading-4 font-medium text-inverted tabular-nums"
@@ -169,7 +167,8 @@ const hiddenOnPhones = computed(() => Math.max(0, props.items.length - 3))
                 </span>
               </span>
             </span>
-            <TicketStatusBadge v-if="item.status" :status="item.status" size="sm" class="hidden md:inline-flex" />
+            <!-- What can be taken is always open, so its title gets the room instead. -->
+            <TicketStatusBadge v-if="item.status && !takeable" :status="item.status" size="sm" class="hidden md:inline-flex" />
             <!-- How long it has waited. Tasks show their date in the row instead; on phones, Take needs the room. -->
             <span
               class="w-16 shrink-0 text-right text-xs whitespace-nowrap text-dimmed tabular-nums"
@@ -188,7 +187,7 @@ const hiddenOnPhones = computed(() => Math.max(0, props.items.length - 3))
             class="max-sm:size-11"
             @click="emit('dismiss', item)"
           />
-          <div v-if="takeable && (item.kind === 'chat' || item.kind === 'ticket')" class="shrink-0 pr-3">
+          <div v-if="takeable && (item.kind === 'chat' || item.kind === 'ticket')" class="shrink-0 pr-5 max-sm:pr-4">
             <UButton
               size="sm"
               color="neutral"

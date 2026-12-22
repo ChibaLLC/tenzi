@@ -34,7 +34,7 @@ const incidents = (s: PublicServiceDTO) => s.days.filter((d) => d.downMinutes > 
       <h2 id="services-heading" class="title-section">Services</h2>
       <span class="text-xs text-dimmed">Last 90 days</span>
     </div>
-    <div class="overflow-hidden rounded-[10px] border border-default bg-default">
+    <div class="panel">
       <template v-for="([group, list], gi) in groups" :key="group">
         <p v-if="group" class="border-b border-default bg-muted px-4 py-2 text-xs font-medium text-muted" :class="gi ? 'border-t' : ''">{{ group }}</p>
         <div v-for="(s, i) in list" :key="s.id" class="px-4 py-4" :class="i ? 'border-t border-default' : ''">

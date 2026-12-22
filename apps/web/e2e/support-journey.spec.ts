@@ -119,16 +119,16 @@ test('the comment box remembers Reply or Internal note after a reload', async ()
 
   await reply.click()
   await expect(reply).toHaveAttribute('aria-selected', 'true')
-  await expect(page.getByText('Reply — visible to', { exact: false })).toBeVisible()
+  await expect(page.getByText('Goes to', { exact: false })).toBeVisible()
   await page.reload()
   await expect(reply).toHaveAttribute('aria-selected', 'true')
 
   await note.click()
   await expect(note).toHaveAttribute('aria-selected', 'true')
-  await expect(page.getByText('Internal note — only your team can see this')).toBeVisible()
+  await expect(page.getByText('Only your team sees this')).toBeVisible()
   await page.reload()
   await expect(note).toHaveAttribute('aria-selected', 'true')
-  await expect(page.getByText('Internal note — only your team can see this')).toBeVisible()
+  await expect(page.getByText('Only your team sees this')).toBeVisible()
 })
 
 test('Ctrl+K finds the ticket and opens it', async () => {

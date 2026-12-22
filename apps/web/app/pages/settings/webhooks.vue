@@ -172,10 +172,10 @@ async function copy(text: string) {
 
 <template>
   <div v-if="data" class="space-y-8">
-    <div class="flex flex-wrap items-start justify-between gap-4">
+    <div class="flex items-start justify-between gap-x-8 gap-y-4 max-sm:flex-col">
       <div>
-        <h1 class="text-lg font-semibold text-highlighted">Webhooks</h1>
-        <p class="max-w-2xl text-sm text-muted">
+        <h1 class="title-page">Webhooks</h1>
+        <p class="mt-2 max-w-2xl text-[15px] text-pretty text-muted">
           Tenzi sends a signed request to these addresses when tickets, chats, projects or tasks change, so other tools (n8n, Zapier, your own code) can
           react. Requests follow the <ULink to="https://www.standardwebhooks.com" target="_blank" class="text-primary">Standard Webhooks</ULink> format.
         </p>
@@ -185,7 +185,7 @@ async function copy(text: string) {
 
     <UEmpty v-if="!data.webhooks.length" icon="i-lucide-webhook" title="No webhooks yet" description="Add one to send events to another tool." />
 
-    <ul v-else class="divide-y divide-default rounded-lg border border-default">
+    <ul v-else class="divide-y divide-default panel">
       <li v-for="hook in data.webhooks" :key="hook.id" class="flex flex-wrap items-center gap-4 px-4 py-3.5">
         <div class="min-w-0 flex-1">
           <p class="flex flex-wrap items-center gap-2 text-sm font-medium text-highlighted">

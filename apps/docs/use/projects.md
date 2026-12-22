@@ -43,7 +43,7 @@ Open a project and select the settings button next to the view tabs. The setting
 
 ## Switch views
 
-Each project has four views. The view is kept in the URL, so a link opens the same view.
+Each project has four views, at the top of the page (on a phone, icons beside the search box). The view is kept in the URL, so a link opens the same view.
 
 | View | What it shows |
 | --- | --- |

@@ -166,10 +166,10 @@ async function copy(text: string) {
 
 <template>
   <div class="space-y-8">
-    <div class="flex flex-wrap items-start justify-between gap-4">
+    <div class="flex items-start justify-between gap-x-8 gap-y-4 max-sm:flex-col">
       <div>
-        <h1 class="text-lg font-semibold text-highlighted">Apps</h1>
-        <p class="max-w-2xl text-sm text-muted">
+        <h1 class="title-page">Apps</h1>
+        <p class="mt-2 max-w-2xl text-[15px] text-pretty text-muted">
           Apps are other software (a Slack bridge, a sync with another tracker, your own tool) that work in Tenzi with
           their own account, within the access you give them. They show up in history under their own name.
           <ULink to="https://chiballc.github.io/tenzi/integrate/apps" target="_blank" class="text-primary"
@@ -187,7 +187,7 @@ async function copy(text: string) {
       description="Add one you've built, or install one from its manifest address."
     />
 
-    <ul v-else class="divide-y divide-default rounded-lg border border-default">
+    <ul v-else class="divide-y divide-default panel">
       <li v-for="app in data.apps" :key="app.id" class="space-y-2 px-4 py-3.5">
         <div class="flex flex-wrap items-center gap-3">
           <img v-if="app.iconUrl" :src="app.iconUrl" alt="" class="size-8 rounded-md" referrerpolicy="no-referrer" />

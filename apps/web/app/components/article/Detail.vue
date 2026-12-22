@@ -325,7 +325,7 @@ await loaded()
             :maxlength="ARTICLE_TITLE_MAX"
             class="w-full"
             :ui="{
-              base: 'p-0 text-2xl sm:text-2xl md:text-2xl font-semibold tracking-tight text-highlighted resize-none',
+              base: 'p-0 text-[2rem] sm:text-[2rem] md:text-[2rem] leading-tight font-extrabold tracking-[-0.035em] text-highlighted resize-none',
             }"
             @keydown="sharedTitle.onKeydown"
             @keydown.enter.prevent="text?.focus()"

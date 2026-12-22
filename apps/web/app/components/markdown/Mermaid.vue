@@ -45,7 +45,7 @@ onBeforeUnmount(() => {
 </script>
 
 <template>
-  <figure class="my-4 rounded-lg border border-default p-4">
+  <figure class="my-4 panel p-4">
     <div v-if="image" class="overflow-x-auto">
       <img :src="image" alt="Mermaid diagram; source available below" class="mx-auto max-w-none" />
     </div>

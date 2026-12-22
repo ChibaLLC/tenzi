@@ -278,10 +278,11 @@ test('journey: the palette finds settings by name, old name and provider (today:
   }
 })
 
-test('account sections scroll into view, and Profile goes back to the top', async () => {
+test('Account shows one section at a time, from links and from the palette', async () => {
   const page = pages.member
   await page.goto('/account#paging')
   await expect(page.locator('#paging')).toBeInViewport()
+  await expect(page.locator('#profile')).toBeHidden()
   const palette = await openPalette(page)
   await palette.getByRole('textbox').fill('profile')
   await palette
@@ -290,7 +291,14 @@ test('account sections scroll into view, and Profile goes back to the top', asyn
     .click()
   await expect(page).toHaveURL(/\/account#profile$/)
   await expect(page.locator('#profile')).toBeInViewport()
-  await expect(page.locator('#paging')).not.toBeInViewport()
+  await expect(page.locator('#paging')).toBeHidden()
+  // What you typed waits for you while you look at another section.
+  await page.getByLabel('Display name').fill('Half typed')
+  const menu = page.getByRole('navigation', { name: 'Account sections' })
+  await menu.getByRole('link', { name: 'Password' }).click()
+  await expect(page.locator('#profile')).toBeHidden()
+  await menu.getByRole('link', { name: 'Profile' }).click()
+  await expect(page.getByLabel('Display name')).toHaveValue('Half typed')
   // Straight from one section to another, the latest wins.
   await page.goto('/account#devices')
   await page.goto('/account#security')

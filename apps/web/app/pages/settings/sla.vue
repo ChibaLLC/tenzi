@@ -70,8 +70,8 @@ const touch = 'max-sm:min-h-11'
 <template>
   <div class="space-y-8">
     <div>
-      <h1 class="text-lg font-semibold text-highlighted">SLA timers</h1>
-      <p class="text-sm text-muted">
+      <h1 class="title-page">SLA timers</h1>
+      <p class="mt-2 max-w-2xl text-[15px] text-pretty text-muted">
         How soon customers should get an answer. Your team is warned before a target is missed. Customers never see it.
       </p>
     </div>
@@ -84,7 +84,7 @@ const touch = 'max-sm:min-h-11'
       :actions="[{ label: 'Try again', onClick: () => void refresh(), class: touch }]"
     />
     <template v-else>
-      <div class="flex items-center justify-between gap-4 rounded-[10px] border border-default px-4 py-3">
+      <div class="flex items-center justify-between gap-4 panel px-4 py-3">
         <div>
           <p class="text-sm font-medium text-highlighted">Use SLA timers</p>
           <p class="text-sm text-muted">For tickets from people outside the team, opened from now on.</p>
@@ -94,8 +94,8 @@ const touch = 'max-sm:min-h-11'
 
       <template v-if="state.enabled">
         <section class="space-y-3" aria-labelledby="targets">
-          <h2 id="targets" class="text-sm font-semibold text-highlighted">Targets</h2>
-          <div class="divide-y divide-default rounded-[10px] border border-default">
+          <h2 id="targets" class="title-group">Targets</h2>
+          <div class="divide-y divide-default panel">
             <fieldset
               v-for="urgency in TICKET_URGENCIES"
               :key="urgency"
@@ -137,7 +137,7 @@ const touch = 'max-sm:min-h-11'
         </section>
 
         <section class="space-y-3" aria-labelledby="hours">
-          <h2 id="hours" class="text-sm font-semibold text-highlighted">Business hours</h2>
+          <h2 id="hours" class="title-group">Business hours</h2>
           <UFormField label="Time zone">
             <USelectMenu
               v-model="state.timeZone"
@@ -157,7 +157,7 @@ const touch = 'max-sm:min-h-11'
               @click="state.timeZone = browserZone!"
             />
           </p>
-          <ul class="divide-y divide-default rounded-[10px] border border-default">
+          <ul class="divide-y divide-default panel">
             <li
               v-for="(name, i) in DAYS"
               :key="name"

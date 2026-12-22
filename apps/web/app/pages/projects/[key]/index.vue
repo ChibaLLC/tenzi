@@ -178,7 +178,7 @@ defineShortcuts({
             variant="pill"
             color="neutral"
             aria-label="View"
-            :ui="{ label: 'hidden sm:inline' }"
+            class="max-sm:hidden"
           />
           <UTooltip v-if="board && !readonly" text="Project settings">
             <UButton icon="i-lucide-settings-2" color="neutral" variant="ghost" aria-label="Project settings" @click="settingsOpen = true" />
@@ -193,7 +193,19 @@ defineShortcuts({
       <UDashboardToolbar v-if="board">
         <template #left>
           <div class="flex min-w-0 flex-1 items-center gap-2">
-            <span class="size-2.5 shrink-0 rounded-full" :class="color(board.project.color).dot" aria-hidden="true" />
+            <!-- Phones: the views sit here, so the project's name keeps the top bar. -->
+            <UTabs
+              v-model="view"
+              :items="viewItems"
+              :content="false"
+              size="xs"
+              variant="pill"
+              color="neutral"
+              aria-label="View"
+              class="shrink-0 sm:hidden"
+              :ui="{ label: 'sr-only' }"
+            />
+            <span class="size-2.5 shrink-0 rounded-full max-sm:hidden" :class="color(board.project.color).dot" aria-hidden="true" />
             <span class="me-1 hidden font-mono text-xs text-muted sm:inline">{{ board.project.key }}</span>
             <ProjectFilterBar ref="filterBar" :members="board.members" :labels="board.labels" :count="visibleTasks.length" :show-origin="view === 'list'" />
           </div>

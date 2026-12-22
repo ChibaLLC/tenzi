@@ -200,6 +200,10 @@ async function setLabels(labelIds: number[]) {
 }
 
 const updating = ref<TicketStatus | null>(null)
+const statusItems = computed(() => TICKET_STATUSES.map((s) => ({
+  label: statusMeta[s].label, icon: statusMeta[s].icon, type: 'checkbox' as const, checked: ticket.value?.status === s,
+  onSelect: () => { if (ticket.value?.status !== s) void setStatus(s) },
+})))
 async function setStatus(status: TicketStatus) {
   updating.value = status
   try {
@@ -318,7 +322,7 @@ const overflow = computed(() => [
       <UButton to="/" icon="i-lucide-arrow-left" label="My tickets" variant="link" color="neutral" class="min-h-11" />
       <header>
         <p class="text-sm text-muted">#{{ shortRef(ticket.reference) }} · {{ ticket.status }} · {{ ticket.visibility === 'public' ? 'Public' : 'Private' }}</p>
-        <h1 class="mt-1 text-xl font-semibold break-words text-highlighted">{{ ticket.title }}</h1>
+        <h1 class="mt-1 title-page break-words">{{ ticket.title }}</h1>
       </header>
       <MDC :value="ticket.info" :parser-options="userMarkdown" />
       <AttachmentGrid :attachments="ticket.attachments" />
@@ -335,7 +339,36 @@ const overflow = computed(() => [
           </UDropdownMenu>
         </template>
       </AppNavbar>
-      <UDashboardToolbar>
+      <UDashboardToolbar :ui="{ root: 'gap-3', left: 'shrink-0' }">
+        <template v-if="ticket" #right>
+          <UButton
+            v-if="canFollow"
+            :icon="ticket.watching ? 'i-lucide-bell-ring' : 'i-lucide-bell'"
+            :label="ticket.watching ? 'Following' : 'Follow'"
+            :aria-label="`${ticket.watching ? 'Unfollow' : 'Follow'} this ticket. ${ticket.watcherCount} follower${ticket.watcherCount === 1 ? '' : 's'}`"
+            color="neutral"
+            variant="ghost"
+            :loading="following"
+            class="max-sm:min-h-11 max-sm:min-w-11 max-sm:justify-center"
+            :ui="{ label: 'max-sm:hidden' }"
+            @click="toggleFollow"
+          >
+            <template #trailing><span class="text-dimmed tabular-nums max-sm:hidden">{{ ticket.watcherCount }}</span></template>
+          </UButton>
+          <UDropdownMenu v-if="staff" :items="statusItems" :content="{ align: 'end' }">
+            <UButton
+              :color="statusMeta[ticket.status].color"
+              variant="soft"
+              :icon="statusMeta[ticket.status].icon"
+              :label="statusMeta[ticket.status].label"
+              :aria-label="`Status: ${statusMeta[ticket.status].label}. Change it`"
+              trailing-icon="i-lucide-chevron-down"
+              :loading="!!updating"
+              class="font-semibold max-sm:min-h-11"
+            />
+          </UDropdownMenu>
+          <TicketStatusBadge v-else :status="ticket.status" />
+        </template>
         <template #left>
           <UButton :to="backLocation" color="neutral" variant="ghost" icon="i-lucide-arrow-left" label="Back" aria-label="Back" class="max-sm:min-h-11 max-sm:min-w-11" @click="rememberBack" />
           <UButton v-if="listContext" :to="neighbors?.previous ? neighborLocation(neighbors.previous) : undefined" :disabled="!neighbors?.previous" color="neutral" variant="ghost" icon="i-lucide-chevron-left" label="Previous" aria-label="Previous ticket" class="max-sm:min-h-11 max-sm:min-w-11" @click="neighbors?.previous && rememberNeighbor(neighbors.previous)" />
@@ -345,11 +378,11 @@ const overflow = computed(() => [
     </template>
 
     <template #body>
-      <div v-if="ticket" class="mx-auto grid w-full max-w-6xl gap-5 lg:grid-cols-[minmax(0,1fr)_17rem]">
+      <div v-if="ticket" class="mx-auto grid w-full max-w-6xl gap-5 gap-x-12 lg:grid-cols-[minmax(0,1fr)_16rem]">
         <div class="min-w-0 space-y-8">
           <section class="space-y-4">
             <div class="flex flex-wrap items-center gap-2">
-              <TicketStatusBadge :status="ticket.status" />
+              <span class="ref-chip">#{{ shortRef(ticket.reference) }}</span>
               <TicketUrgencyBadge v-if="ticket.urgency !== 'Default'" :urgency="ticket.urgency" />
               <UBadge v-if="isPublic" color="info" variant="soft" icon="i-lucide-globe" label="Public" />
               <UBadge v-else-if="internal" color="neutral" variant="soft" icon="i-lucide-lock" label="Private" />
@@ -369,7 +402,7 @@ const overflow = computed(() => [
               <UButton color="neutral" variant="ghost" icon="i-lucide-x" aria-label="Cancel editing" @click="editingTitle = false" />
             </form>
             <div v-else class="group flex items-start gap-2">
-              <h1 class="min-w-0 text-[22px] leading-tight font-semibold tracking-[-0.02em] break-words text-highlighted">{{ ticket.title }}</h1>
+              <h1 class="title-page min-w-0 break-words">{{ ticket.title }}</h1>
               <UButton
                 v-if="staff"
                 icon="i-lucide-pencil"
@@ -381,6 +414,16 @@ const overflow = computed(() => [
                 @click="editTitle"
               />
             </div>
+
+            <p class="-mt-2 flex flex-wrap items-center gap-x-1.5 text-sm text-muted">
+              <UAvatar :text="initials(ticket.creatorName ?? '?')" size="2xs" />
+              <span class="font-medium text-default">{{ isReporter ? 'You' : (ticket.creatorName ?? 'Someone') }}</span>
+              opened this <NuxtTime :datetime="ticket.createdAt" relative :title="formatDateTime(ticket.createdAt)" />
+              <span v-if="ticket.email" class="flex flex-wrap items-center gap-x-1.5 break-all">
+                <span aria-hidden="true">·</span><span>{{ ticket.email.address }}</span>
+                <UBadge v-if="ticket.email.unverified" label="Sender not verified" color="warning" variant="subtle" size="sm" />
+              </span>
+            </p>
 
             <AiTicketPanel
               v-if="internal"
@@ -418,7 +461,7 @@ const overflow = computed(() => [
           />
 
           <section class="space-y-6">
-            <h2 class="flex flex-wrap items-center gap-2 text-sm font-semibold text-highlighted">
+            <h2 class="flex flex-wrap items-center gap-2 title-group">
               <UIcon name="i-lucide-messages-square" class="size-4" />
               Activity
               <UBadge :label="String(publicCount)" color="neutral" variant="subtle" size="sm" />
@@ -444,8 +487,9 @@ const overflow = computed(() => [
               />
             </div>
 
+            <!-- Always in reach: the thread scrolls behind it. -->
+            <div v-if="canReply" class="sticky -bottom-6 z-10 -mx-1 bg-default px-1 pt-1 pb-6 max-sm:static max-sm:pb-0">
             <CommentComposer
-              v-if="canReply"
               ref="composer"
               :endpoint="`/api/tickets/${ticket.id}/comments`"
               :people="people"
@@ -457,6 +501,7 @@ const overflow = computed(() => [
               :placeholder="staff && isPublic ? 'Reply publicly… anyone with the link can read this' : undefined"
               @posted="addComment"
             />
+            </div>
             <UAlert
               v-else
               color="neutral"
@@ -472,69 +517,9 @@ const overflow = computed(() => [
 
         <aside class="space-y-4 lg:sticky lg:top-0 lg:self-start">
           <!-- One properties panel: sections divided by rules instead of separate cards -->
-          <div class="divide-y divide-default overflow-hidden rounded-[10px] border border-default bg-default">
-            <section class="p-3">
-              <div class="flex items-center justify-between gap-2">
-                <UButton
-                  v-if="canFollow"
-                  :icon="ticket.watching ? 'i-lucide-bell-off' : 'i-lucide-bell'"
-                  :label="ticket.watching ? 'Unfollow' : 'Follow'"
-                  :color="ticket.watching ? 'neutral' : 'primary'"
-                  :variant="ticket.watching ? 'outline' : 'soft'"
-                  size="sm"
-                  :loading="following"
-                  @click="toggleFollow"
-                />
-                <span class="flex items-center gap-1 text-sm text-muted">
-                  <UIcon name="i-lucide-users" class="size-4" />
-                  {{ ticket.watcherCount }} follower{{ ticket.watcherCount === 1 ? '' : 's' }}
-                </span>
-              </div>
-            </section>
-            <section v-if="internal && (ticket.tasks.length || (staff && projects.length))" class="p-3">
-              <p class="mb-3 text-sm font-medium text-highlighted">Tasks</p>
-              <ul v-if="ticket.tasks.length" class="mb-3 space-y-1.5">
-                <li v-for="t in ticket.tasks" :key="t.id">
-                  <NuxtLink :to="`/projects/${t.projectKey}/${t.number}`" class="flex items-center gap-2 rounded-md px-1.5 py-1 text-sm hover:bg-elevated">
-                    <UIcon :name="t.isDone ? 'i-lucide-circle-check' : 'i-lucide-circle-dashed'" class="size-4 shrink-0" :class="t.isDone ? 'text-success' : 'text-muted'" />
-                    <span class="font-mono text-xs text-muted">{{ t.ref }}</span>
-                    <span class="min-w-0 flex-1 truncate">{{ t.title }}</span>
-                  </NuxtLink>
-                  <p class="ml-7 text-xs text-dimmed">{{ t.status }}</p>
-                </li>
-              </ul>
-              <UDropdownMenu v-if="staff && projects.length" :items="handOffItems" :content="{ align: 'start' }">
-                <UButton
-                  icon="i-lucide-folder-input"
-                  :label="ticket.tasks.length ? 'Create another task in…' : 'Create task in…'"
-                  color="neutral"
-                  variant="outline"
-                  size="sm"
-                  block
-                  :loading="handingOff"
-                />
-              </UDropdownMenu>
-            </section>
-            <LinkedItems v-if="internal" class="p-3 empty:hidden" subject="ticket" :id="ticket.id" :editable="staff" />
-            <section class="p-3">
+          <div class="divide-y divide-default">
+            <section class="py-4 first:pt-0">
               <dl class="space-y-2.5 text-sm">
-                <div>
-                  <dt class="text-muted">Reference</dt>
-                  <dd class="mt-0.5 flex items-center gap-1 font-mono text-xs text-highlighted">
-                    <span class="truncate">{{ ticket.reference }}</span>
-                  </dd>
-                </div>
-                <div>
-                  <dt class="text-muted">Reporter</dt>
-                  <dd class="mt-0.5 flex items-center gap-2 text-highlighted">
-                    <UAvatar :text="initials(ticket.creatorName ?? '?')" size="2xs" />
-                    {{ isReporter ? `${ticket.creatorName ?? 'You'} (you)` : (ticket.creatorName ?? 'Unknown') }}
-                  </dd>
-                  <dd v-if="ticket.email" class="mt-1 break-all text-muted">
-                    {{ ticket.email.address }}
-                    <span v-if="ticket.email.unverified" class="block text-warning">Sender not verified</span>
-                  </dd>
-                </div>
                 <div>
                   <dt class="flex items-center justify-between text-muted">
                     Assignee
@@ -584,10 +569,6 @@ const overflow = computed(() => [
                     />
                   </dd>
                 </div>
-                <div>
-                  <dt class="text-muted">Opened</dt>
-                  <dd class="mt-0.5 text-highlighted">{{ formatDateTime(ticket.createdAt) }}</dd>
-                </div>
                 <div v-if="ticket.publishedAt && isPublic">
                   <dt class="text-muted">Published</dt>
                   <dd class="mt-0.5 text-highlighted">{{ formatDateTime(ticket.publishedAt) }}</dd>
@@ -598,27 +579,34 @@ const overflow = computed(() => [
                 </div>
               </dl>
             </section>
-            <section v-if="staff" class="p-3">
-              <p class="mb-1 text-sm font-medium text-highlighted">Paging</p>
-              <UButton icon="i-lucide-siren" label="Page the team" color="neutral" variant="outline" size="sm" block @click="pagingBanner?.pageTheTeam()" />
-            </section>
-            <section v-if="staff" class="p-3">
-              <p class="mb-3 text-sm font-medium text-highlighted">Status</p>
-              <div class="grid grid-cols-2 gap-2">
+            <section v-if="internal && (ticket.tasks.length || (staff && projects.length))" class="py-4 first:pt-0">
+              <p class="mb-3 text-sm font-semibold text-highlighted">Tasks</p>
+              <ul v-if="ticket.tasks.length" class="mb-3 space-y-1.5">
+                <li v-for="t in ticket.tasks" :key="t.id">
+                  <NuxtLink :to="`/projects/${t.projectKey}/${t.number}`" class="flex items-center gap-2 rounded-md px-1.5 py-1 text-sm hover:bg-elevated">
+                    <UIcon :name="t.isDone ? 'i-lucide-circle-check' : 'i-lucide-circle-dashed'" class="size-4 shrink-0" :class="t.isDone ? 'text-success' : 'text-muted'" />
+                    <span class="font-mono text-xs text-muted">{{ t.ref }}</span>
+                    <span class="min-w-0 flex-1 truncate">{{ t.title }}</span>
+                  </NuxtLink>
+                  <p class="ml-7 text-xs text-dimmed">{{ t.status }}</p>
+                </li>
+              </ul>
+              <UDropdownMenu v-if="staff && projects.length" :items="handOffItems" :content="{ align: 'start' }">
                 <UButton
-                  v-for="status in TICKET_STATUSES"
-                  :key="status"
-                  :icon="statusMeta[status].icon"
-                  :label="statusMeta[status].label"
-                  :color="ticket.status === status ? statusMeta[status].color : 'neutral'"
-                  :variant="ticket.status === status ? 'soft' : 'outline'"
-                  :loading="updating === status"
-                  :disabled="ticket.status === status"
+                  icon="i-lucide-folder-input"
+                  :label="ticket.tasks.length ? 'Create another task in…' : 'Create task in…'"
+                  color="neutral"
+                  variant="outline"
                   size="sm"
                   block
-                  @click="setStatus(status)"
+                  :loading="handingOff"
                 />
-              </div>
+              </UDropdownMenu>
+            </section>
+            <LinkedItems v-if="internal" class="py-4 empty:hidden" subject="ticket" :id="ticket.id" :editable="staff" />
+            <section v-if="staff" class="py-4 first:pt-0">
+              <p class="mb-1 text-sm font-semibold text-highlighted">Paging</p>
+              <UButton icon="i-lucide-siren" label="Page the team" color="neutral" variant="outline" size="sm" block @click="pagingBanner?.pageTheTeam()" />
             </section>
 
           </div>

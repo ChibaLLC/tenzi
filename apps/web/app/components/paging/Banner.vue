@@ -112,7 +112,7 @@ const actions = computed(() => {
   <div>
     <UAlert
       v-if="page"
-      :color="page.state === 'open' ? 'error' : page.state === 'held' ? 'neutral' : 'warning'"
+      :color="page.state === 'open' ? 'warning' : 'neutral'"
       variant="subtle"
       :icon="page.state === 'held' ? 'i-lucide-bell-off' : 'i-lucide-siren'"
       :title="title"

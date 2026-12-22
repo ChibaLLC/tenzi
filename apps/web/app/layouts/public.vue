@@ -13,17 +13,19 @@ const nav = computed(() => [
 
 // A toast whenever an issue is made public.
 useNewPublicIssueToasts()
+const front = computed(() => ['/', '/help'].includes(route.path.replace(/(.)\/$/, '$1')))
 </script>
 
 <template>
   <div class="flex min-h-dvh flex-col bg-default">
-    <header class="sticky top-0 z-30 border-b border-default/70 bg-default/80 backdrop-blur-md">
+    <!-- On the help pages the header is part of the yellow opening. -->
+    <header class="sticky top-0 z-30 border-b backdrop-blur-md" :class="front ? 'light border-transparent bg-ticket/90 text-default' : 'border-default/70 bg-default/80'">
       <div class="mx-auto flex h-14 w-full max-w-5xl items-center gap-2 px-4 sm:px-6">
         <a v-if="rootBrandHref" :href="rootBrandHref" class="mr-2 flex min-w-0 items-center">
-          <BrandMark />
+          <BrandMark :ink="front" />
         </a>
         <NuxtLink v-else to="/" class="mr-2 flex min-w-0 items-center">
-          <BrandMark />
+          <BrandMark :ink="front" />
         </NuxtLink>
         <nav class="hidden items-center gap-0.5 md:flex" aria-label="Help pages">
           <NuxtLink

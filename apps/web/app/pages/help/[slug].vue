@@ -52,20 +52,20 @@ useSeoMeta({
 
 <template>
   <ArticlePublicPage>
-    <article v-if="article">
+    <article v-if="article" class="max-w-3xl">
       <NuxtLink
         :to="parent?.path ?? '/help'"
         class="inline-flex items-center gap-1 text-sm text-muted hover:text-highlighted max-sm:min-h-11"
       >
         <UIcon name="i-lucide-arrow-left" class="size-4" />{{ parent?.title ?? 'Help centre' }}
       </NuxtLink>
-      <h1 class="title-page mt-4 break-words">{{ article.title }}</h1>
-      <MDC v-if="article.body" :value="article.body" :parser-options="userMarkdown" class="mt-4 break-words" />
-      <ArticleLinks v-if="inside.length" :nodes="inside" class="mt-6 border-t border-default pt-4" />
-      <p class="mt-10 border-t border-default pt-4 text-sm text-muted">
-        Didn’t find the answer?
-        <NuxtLink to="/tickets/new" class="text-primary underline">Report an issue</NuxtLink>
-      </p>
+      <h1 class="mt-4 text-[clamp(2.25rem,6vw,3.25rem)] leading-none font-black tracking-[-0.045em] text-balance break-words text-highlighted">{{ article.title }}</h1>
+      <MDC v-if="article.body" :value="article.body" :parser-options="userMarkdown" class="mt-6 text-[17px] break-words" />
+      <ArticleLinks v-if="inside.length" :nodes="inside" class="mt-8" />
+      <div class="mt-12 flex flex-wrap items-center justify-between gap-3 panel px-5 py-4">
+        <p class="title-group">Didn’t find the answer?</p>
+        <UButton to="/tickets/new" label="Report an issue" color="neutral" class="max-sm:min-h-11" />
+      </div>
     </article>
   </ArticlePublicPage>
 </template>

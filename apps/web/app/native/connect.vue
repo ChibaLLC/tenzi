@@ -119,7 +119,7 @@ async function installUpdate() {
       </div>
 
       <!-- Waiting for the browser -->
-      <div v-if="waiting" class="space-y-4 rounded-xl border border-default bg-default p-6 text-center shadow-float">
+      <div v-if="waiting" class="space-y-4 panel p-6 text-center shadow-float">
         <UIcon name="i-lucide-external-link" class="mx-auto size-8 text-primary" />
         <div>
           <p class="font-medium text-highlighted">Finish signing in in your browser</p>
@@ -134,7 +134,7 @@ async function installUpdate() {
         <!-- Saved servers -->
         <div
           v-if="list.servers.length"
-          class="divide-y divide-default rounded-xl border border-default bg-default shadow-float"
+          class="divide-y divide-default panel shadow-float"
         >
           <div v-for="server in list.servers" :key="server.id" class="flex items-center gap-3 px-4 py-3">
             <UIcon
@@ -166,7 +166,7 @@ async function installUpdate() {
           </div>
         </div>
 
-        <div class="space-y-4 rounded-xl border border-default bg-default p-6 shadow-float">
+        <div class="space-y-4 panel p-6 shadow-float">
           <div class="grid grid-cols-2 gap-1 rounded-lg bg-elevated p-1 text-sm">
             <button
               type="button"

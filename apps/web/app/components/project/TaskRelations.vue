@@ -116,7 +116,7 @@ async function add(hit: SearchHit) {
 <template>
   <section v-if="task.relations.length || !readonly" class="space-y-2" aria-labelledby="relations-heading">
     <div class="flex items-center gap-2">
-      <h2 id="relations-heading" class="text-sm font-semibold text-highlighted">Relations</h2>
+      <h2 id="relations-heading" class="title-group">Relations</h2>
       <span v-if="task.relations.length" class="text-xs text-muted tabular-nums">{{ task.relations.length }}</span>
       <UPopover v-if="!readonly" v-model:open="pickerOpen" :content="{ align: 'end' }">
         <UButton icon="i-lucide-link-2" size="xs" color="neutral" variant="ghost" label="Add relation" class="ms-auto" />
@@ -152,7 +152,7 @@ async function add(hit: SearchHit) {
           <UIcon :name="group.icon" class="size-3.5" :class="group.kind === 'blocked_by' && 'text-error'" />
           {{ group.label }}
         </p>
-        <ul class="divide-y divide-default rounded-lg ring ring-default">
+        <ul class="divide-y divide-default panel">
           <li v-for="r in group.items" :key="r.id" class="group/rel flex items-center gap-2 px-2 py-1.5">
             <NuxtLink
               :to="link(r)"

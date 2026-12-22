@@ -26,35 +26,36 @@ useSeoMeta({
 
 <template>
   <div>
-    <header class="mx-auto w-full max-w-5xl px-4 pt-12 pb-8 sm:px-6 sm:pt-16">
-      <h1 class="text-4xl font-semibold tracking-[-0.03em] text-highlighted sm:text-5xl">How can we help?</h1>
-      <p class="mt-3 text-[17px] text-muted">{{ overview.reply.text ?? 'The team replies here as soon as they can' }}.</p>
+    <header class="light bg-ticket text-ink">
+      <div class="mx-auto w-full max-w-5xl px-4 pt-14 pb-12 sm:px-6 sm:pt-20 sm:pb-16">
+        <h1 class="text-[clamp(2.75rem,9vw,6rem)] leading-[0.94] font-black tracking-[-0.05em]">How can we help?</h1>
+        <p class="mt-5 text-lg">{{ overview.reply.text ?? 'The team replies here as soon as they can' }}.</p>
+        <section class="mt-10 grid gap-3 sm:grid-cols-3" aria-label="Ways to get help">
+          <component
+            :is="way.to ? NuxtLink : 'button'"
+            v-for="way in ways"
+            :key="way.title"
+            :to="way.to"
+            :type="way.to ? undefined : 'button'"
+            draggable="false"
+            class="rounded-xl bg-white p-5 text-left transition-colors hover:bg-ink hover:text-white focus-visible:outline-2 focus-visible:outline-ink"
+            @click="way.action === 'chat' && openSupportChat()"
+          >
+            <span class="flex items-center gap-2 text-lg leading-tight font-bold tracking-[-0.02em]">
+              <UIcon :name="way.icon" class="size-5 shrink-0" />
+              {{ way.title }}
+            </span>
+            <span class="mt-2 block text-[15px] opacity-85">{{ way.text }}</span>
+          </component>
+        </section>
+      </div>
     </header>
 
-    <div class="mx-auto w-full max-w-5xl px-4 pb-16 sm:px-6">
+    <div class="mx-auto w-full max-w-5xl px-4 pt-10 pb-16 sm:px-6">
       <HomeGuestTickets v-if="user?.isGuest" :key="user.id" />
-      <!-- Ways to get help -->
-      <section class="grid gap-3 sm:grid-cols-3" aria-label="Ways to get help">
-        <component
-          :is="way.to ? NuxtLink : 'button'"
-          v-for="way in ways"
-          :key="way.title"
-          :to="way.to"
-          :type="way.to ? undefined : 'button'"
-          draggable="false"
-          class="rounded-[10px] border border-default bg-default p-4 text-left transition-colors hover:border-accented hover:bg-muted focus-visible:outline-2 focus-visible:outline-primary sm:p-5"
-          @click="way.action === 'chat' && openSupportChat()"
-        >
-          <span class="flex items-center gap-2 font-semibold tracking-[-0.01em] text-highlighted">
-            <UIcon :name="way.icon" class="size-[18px] shrink-0 text-muted" />
-            {{ way.title }}
-          </span>
-          <span class="mt-1.5 block text-sm text-muted">{{ way.text }}</span>
-        </component>
-      </section>
 
       <!-- Status -->
-      <div class="mt-14 space-y-8">
+      <div class="space-y-8">
         <HomeHelpCentre />
         <section class="space-y-3" aria-labelledby="status-heading">
           <div class="flex items-baseline justify-between gap-3">
@@ -64,7 +65,7 @@ useSeoMeta({
             </NuxtLink>
           </div>
           <PublicStatusBanner :status="overview.status" :services="services.services" />
-          <ul v-if="overview.status.latest.length" class="overflow-hidden rounded-[10px] border border-default bg-default">
+          <ul v-if="overview.status.latest.length" class="panel">
             <li v-for="(issue, i) in overview.status.latest" :key="issue.reference" :class="i ? 'border-t border-default' : ''">
               <NuxtLink draggable="false" :to="`/issues/${issue.reference}`" class="flex items-center gap-3 px-4 py-3 transition-colors hover:bg-muted">
                 <UIcon :name="statusMeta[issue.status].icon" class="size-4 shrink-0 text-dimmed" />

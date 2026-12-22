@@ -12,8 +12,8 @@ their own, with their tickets and chats; see [Work with tickets](/use/tickets).
 
 Home shows, from the top:
 
-1. **Today's date**, and three numbers, each a link: open tickets, unassigned chats and unassigned tickets.
-2. **A page alert**, when a page is waiting for someone to acknowledge it, or a [monitored service](/admin/monitoring)
+1. **A greeting**, today's date, and three numbers, each a link: open tickets, unassigned chats and unassigned tickets.
+2. **A page alert**, on yellow, when a page is waiting for someone to acknowledge it, or a [monitored service](/admin/monitoring)
    is down.
 3. **Needs you** (**For you** for viewers), beside **Unassigned chats** and **Unassigned tickets**.
 4. **Setup**, for admins, while it isn't done. See [Finish setting up](#finish-setting-up).

@@ -249,8 +249,8 @@ const STATE_WORD: Record<State, string | null> = {
   <div class="space-y-8">
     <div class="space-y-3">
       <div>
-        <h1 class="text-lg font-semibold text-highlighted">Overview</h1>
-        <p class="text-sm text-muted">
+        <h1 class="title-page">Overview</h1>
+        <p class="mt-2 max-w-2xl text-[15px] text-pretty text-muted">
           Workspace-wide settings. They apply right away; values set through environment variables win and show as
           locked. Your own preferences are under
           <ULink to="/account" class="text-primary">Account</ULink>.
@@ -267,17 +267,17 @@ const STATE_WORD: Record<State, string | null> = {
 
     <!-- Only once every request has answered, so the list doesn't grow under the reader. -->
     <section v-if="!q && settled && attention.length" aria-labelledby="needs-attention">
-      <h2 id="needs-attention" class="mb-2 flex items-center gap-2 text-sm font-semibold text-highlighted">
-        <UIcon name="i-lucide-triangle-alert" class="size-4 text-warning" /> Needs attention
+      <h2 id="needs-attention" class="mb-2 flex items-center gap-2 title-group">
+        <UIcon name="i-lucide-triangle-alert" class="size-4" /> Needs attention
         <UBadge :label="String(attention.length)" color="warning" variant="subtle" size="sm" class="tabular-nums" />
       </h2>
-      <ul class="divide-y divide-default rounded-lg border border-warning/40">
+      <ul class="divide-y divide-default overflow-hidden rounded-xl border border-note-line bg-note">
         <li v-for="r in attention" :key="r.id">
           <NuxtLink
             :to="r.to"
             class="flex items-center gap-3 px-4 py-3 transition-colors hover:bg-elevated/50 focus-visible:bg-elevated focus-visible:outline-none"
           >
-            <UIcon :name="r.icon" class="size-5 shrink-0 text-warning" />
+            <UIcon :name="r.icon" class="size-5 shrink-0 text-highlighted" />
             <span class="min-w-0 flex-1">
               <span class="block text-sm font-medium text-highlighted"
                 ><span>{{ r.label }}</span> <span class="font-normal text-dimmed">· {{ r.group }}</span></span
@@ -295,17 +295,15 @@ const STATE_WORD: Record<State, string | null> = {
       <USkeleton v-for="n in 6" :key="n" class="h-14 w-full rounded-lg" />
     </div>
     <template v-else>
-      <section v-for="g in groups" :key="g.group" :aria-label="g.group">
-        <h2 class="mb-2 text-sm font-semibold text-highlighted">{{ g.group }}</h2>
-        <ul class="divide-y divide-default rounded-lg border border-default">
+      <section v-for="g in groups" :key="g.group" :aria-label="g.group" class="space-y-2">
+        <h2 class="title-group">{{ g.group }}</h2>
+        <ul class="divide-y divide-default panel">
           <li v-for="r in g.rows" :key="r.id" :data-settings-state="r.state">
             <NuxtLink
               :to="r.to"
               class="flex items-center gap-4 px-4 py-2.5 transition-colors hover:bg-elevated/50 focus-visible:bg-elevated focus-visible:outline-none"
             >
-              <span class="grid size-9 shrink-0 place-items-center rounded-lg bg-elevated"
-                ><UIcon :name="r.icon" class="size-5 text-muted"
-              /></span>
+              <UIcon :name="r.icon" class="size-5 shrink-0 text-muted" />
               <span class="min-w-0 flex-1">
                 <span class="block text-sm font-medium text-highlighted">{{ r.label }}</span>
                 <!-- The state in words first; colour only adds to it. -->

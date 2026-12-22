@@ -46,7 +46,7 @@ useScrollToHash()
 
         <section id="channels" class="scroll-mt-4 space-y-3" aria-labelledby="channels-heading">
           <div class="flex flex-wrap items-center justify-between gap-2">
-            <h2 id="channels-heading" class="font-semibold text-highlighted">Where alerts go</h2>
+            <h2 id="channels-heading" class="title-group">Where alerts go</h2>
             <UButton
               v-if="admin"
               to="/settings/alert-channels"

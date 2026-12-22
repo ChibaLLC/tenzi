@@ -270,14 +270,14 @@ function onPaste(event: ClipboardEvent) {
     class="relative rounded-xl ring transition"
     :class="[
       // The same colours as the comment once posted (CommentItem): amber for an internal note, plain for a reply.
-      internal ? 'bg-amber-50/80 ring-amber-400 focus-within:ring-amber-500 dark:bg-amber-950/25 dark:ring-amber-500/70 dark:focus-within:ring-amber-500' : 'bg-default ring-default focus-within:ring-primary',
+      internal ? 'bg-note ring-note-line focus-within:ring-ink dark:focus-within:ring-ticket' : 'bg-default ring-accented focus-within:ring-primary',
       dragging && 'ring-2 ring-primary',
     ]"
     @dragover.prevent="dragging = true"
     @dragleave="dragging = false"
     @drop.prevent="onDrop"
   >
-    <div v-if="showSwitch || internal || outward" class="flex flex-wrap items-center gap-2 border-b px-2 py-1.5" :class="internal ? 'border-amber-200 dark:border-amber-900' : 'border-default'">
+    <div v-if="showSwitch || internal || outward" class="flex flex-wrap items-center gap-2 border-b px-2 py-1.5" :class="internal ? 'border-note-line' : 'border-default'">
       <UTabs
         v-if="showSwitch"
         v-model="mode"
@@ -288,13 +288,13 @@ function onPaste(event: ClipboardEvent) {
         color="neutral"
         aria-label="Comment type"
       />
-      <p v-if="internal" class="flex items-center gap-1 text-xs font-medium text-amber-800 dark:text-amber-300">
+      <p v-if="internal" class="flex items-center gap-1 text-xs font-medium text-toned">
         <UIcon name="i-lucide-lock" class="size-3.5" />
-        Internal note — only your team can see this
+        Only your team sees this
       </p>
       <p v-else-if="outward" class="flex items-center gap-1 text-xs text-muted">
         <UIcon name="i-lucide-eye" class="size-3.5" />
-        Reply — visible to {{ audience ?? 'people outside the team' }}
+        Goes to {{ audience ?? 'people outside the team' }}
       </p>
     </div>
     <div v-if="aiOn" class="flex flex-wrap items-center gap-1 px-2 pt-2">
@@ -321,7 +321,7 @@ function onPaste(event: ClipboardEvent) {
       ref="textarea"
       v-model="body"
       :placeholder="internal ? 'Write an internal note… only the team sees it' : (placeholder ?? 'Write a comment… use @ to mention someone')"
-      :rows="parentId ? 2 : 3"
+      :rows="2"
       autoresize
       :maxrows="14"
       variant="none"
@@ -408,7 +408,7 @@ function onPaste(event: ClipboardEvent) {
       </div>
     </div>
 
-    <div class="flex items-center gap-2 border-t px-2 py-1.5" :class="internal ? 'border-amber-200 dark:border-amber-900' : 'border-default'">
+    <div class="flex items-center gap-2 border-t px-2 py-1.5" :class="internal ? 'border-note-line' : 'border-default'">
       <FileChips ref="chips" v-model="files" :disabled="sending" class="flex-1" />
       <span class="hidden text-xs text-dimmed sm:inline">Ctrl + Enter</span>
       <UButton v-if="parentId" size="sm" color="neutral" variant="ghost" label="Cancel" @click="emit('cancel')" />
@@ -416,7 +416,7 @@ function onPaste(event: ClipboardEvent) {
         size="sm"
         :loading="sending"
         :disabled="!body.trim() && !files.length"
-        :color="internal ? 'warning' : 'primary'"
+        :color="internal ? 'neutral' : 'primary'"
         :icon="internal ? 'i-lucide-lock' : outward ? 'i-lucide-send' : undefined"
         :label="internal ? 'Add note' : parentId ? 'Reply' : (submitLabel ?? 'Comment')"
         @click="submit"
