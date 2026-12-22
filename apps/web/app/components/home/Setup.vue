@@ -21,7 +21,7 @@ const { site } = useSite()
     <div class="flex flex-wrap items-start justify-between gap-2">
       <div>
         <h2 id="setup-title" class="text-sm font-semibold text-highlighted">Set up {{ site.name }}</h2>
-        <p class="text-xs text-muted tabular-nums">{{ done }} of {{ steps.length }} done. Optional steps can wait.</p>
+        <p class="text-xs text-muted">{{ done }} of {{ steps.length }} done. Optional steps can wait.</p>
       </div>
       <UButton label="Hide" color="neutral" variant="ghost" size="sm" class="max-sm:min-h-11" @click="emit('hide')" />
     </div>
@@ -56,7 +56,7 @@ const { site } = useSite()
     data-setup="row"
   >
     <UIcon name="i-lucide-list-checks" class="size-4 text-muted" />
-    <span class="text-highlighted tabular-nums">Setup: {{ done }} of {{ steps.length }} done</span>
+    <span class="font-semibold text-highlighted">Setup: {{ done }} of {{ steps.length }} done</span>
     <template v-if="next">
       <span class="text-muted">Next: {{ next.label.toLowerCase() }}</span>
       <UButton

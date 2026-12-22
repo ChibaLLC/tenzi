@@ -25,6 +25,15 @@ export default defineNuxtConfig({
   compatibilityDate: '2026-11-01',
   devtools: { enabled: true },
 
+  // The same type as tenzi.app. @nuxt/fonts downloads it at build time and serves it from this host.
+  fonts: {
+    defaults: { subsets: ['latin', 'latin-ext'] },
+    families: [
+      { name: 'Schibsted Grotesk', provider: 'google', weights: ['400 900'], styles: ['normal'] },
+      { name: 'Geist Mono', provider: 'google', weights: ['100 900'], styles: ['normal'] },
+    ],
+  },
+
   // The apps' build has no server code: no database or blob storage (NuxtHub refuses `nuxt generate` anyway), and an
   // empty server directory. Their pages render in the app, and app/native points requests at the chosen server.
   modules: ['@nuxt/ui', '@nuxtjs/mdc', ...(isNative ? [] : ['@nuxthub/core']), 'nuxt-auth-utils'],

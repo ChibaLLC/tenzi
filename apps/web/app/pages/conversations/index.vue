@@ -85,6 +85,13 @@ const activeTab = computed({
   set: (value: string) => setQuery({ view: VIEWS.find((v) => v === value) ?? 'open' }),
 })
 
+/** Nothing open yet: offer the chat that has waited longest for an answer. */
+const waiting = computed(() =>
+  data.value.items
+    .filter((c) => c.status === 'open' && (c.unread > 0 || !c.assigneeId) && c.preview && !c.preview.fromTeam && c.lastMessageAt)
+    .sort((a, b) => +new Date(a.lastMessageAt!) - +new Date(b.lastMessageAt!)),
+)
+
 const emptyText = computed(() => {
   if (filters.value.q) return { title: 'No matches', description: 'Try a name, email, subject or words from a message.' }
   switch (filters.value.view) {
@@ -110,8 +117,8 @@ const emptyActions = computed(() => {
     <template #header>
       <AppNavbar title="Chats">
         <template #title>
-          <span class="font-semibold">Chats</span>
-          <span class="ml-2 hidden text-sm font-normal text-muted sm:inline">Customer chats</span>
+          <span>Chats</span>
+          <span class="ml-2 hidden text-sm font-normal tracking-normal text-muted sm:inline">Customer chats</span>
         </template>
       </AppNavbar>
     </template>
@@ -146,10 +153,17 @@ const emptyActions = computed(() => {
       <!-- Thread -->
       <section class="min-h-0 min-w-0 flex-1 flex-col lg:flex" :class="selectedId ? 'flex' : 'hidden'" aria-label="Chat">
         <ConversationDetail v-if="selectedId" :id="selectedId" :staff="staff" @back="setQuery({ c: null })" @changed="onChanged" />
-        <div v-else class="flex flex-1 flex-col items-center justify-center gap-2 p-6 text-center">
-          <UIcon name="i-lucide-messages-square" class="size-10 text-dimmed" />
-          <p class="font-medium text-highlighted">Pick a chat</p>
-          <p class="max-w-xs text-sm text-muted">Reply to people outside the team, assign chats, and turn them into tickets.</p>
+        <div v-else-if="waiting[0]" class="flex flex-1 flex-col justify-center gap-5 bg-muted p-10 xl:p-16">
+          <p class="title-page max-w-lg sm:text-[2.25rem]">{{ waiting[0].customer.name }} has waited longest</p>
+          <blockquote class="line-clamp-4 max-w-lg text-lg leading-relaxed text-toned">“{{ waiting[0].preview!.body }}”</blockquote>
+          <div class="flex items-center gap-4">
+            <UButton size="lg" label="Open the chat" @click="setQuery({ c: waiting[0].id })" />
+            <span class="text-sm text-muted">Wrote <NuxtTime :datetime="waiting[0].lastMessageAt!" relative /></span>
+          </div>
+        </div>
+        <div v-else class="flex flex-1 flex-col justify-center gap-2 bg-muted p-10 xl:p-16">
+          <p class="title-page sm:text-[2.25rem]">Nobody is waiting</p>
+          <p class="max-w-md text-muted">Pick a chat on the left to read it. New ones show up there by themselves.</p>
         </div>
       </section>
     </template>

@@ -134,8 +134,8 @@ async function signInWithPasskey() {
 <template>
   <AuthTwoFactorStep v-if="challenge" :challenge="challenge" @done="(r) => signedIn(r.recoveryCodesLeft)" @cancel="challenge = null" />
   <div v-else class="space-y-6">
-    <div class="space-y-1 text-center">
-      <h1 class="text-xl font-semibold text-highlighted">Welcome back</h1>
+    <div class="space-y-1.5">
+      <h1 class="title-page">Welcome back</h1>
       <p class="text-sm text-muted">Sign in to manage your tickets</p>
     </div>
 

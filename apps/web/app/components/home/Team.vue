@@ -172,6 +172,16 @@ const headline = computed(() =>
     : [],
 )
 
+// --- The greeting: the time of day where the person is, and how much waits -----------------------------------------
+const now = useState('home-now', () => Date.now())
+const greeting = computed(() => {
+  const hour = Number(
+    new Intl.DateTimeFormat('en-GB', { hour: '2-digit', timeZone: data.value?.timeZone ?? 'UTC' }).format(now.value),
+  )
+  const name = (user.value?.name ?? '').split(' ')[0]
+  return `${hour < 12 ? 'Good morning' : hour < 18 ? 'Good afternoon' : 'Good evening'}${name ? `, ${name}` : ''}`
+})
+
 // --- Setup (admins) ----------------------------------------------------------------------------------------------
 const setupHidden = useCookie<'1' | null>('tenzi-home-setup-hidden', {
   maxAge: 60 * 60 * 24 * 365,
@@ -271,8 +281,11 @@ defineShortcuts({
     </template>
 
     <template #body>
-      <div ref="root" class="mx-auto w-full max-w-6xl space-y-5">
-        <div class="flex flex-wrap items-baseline justify-between gap-x-6 gap-y-1">
+      <div ref="root" class="mx-auto w-full max-w-6xl space-y-8">
+        <div class="space-y-1.5 pt-2">
+          <p v-if="data" class="title-page sm:text-[2.25rem]">{{ greeting }}</p>
+          <USkeleton v-else class="h-10 w-72 max-w-full" />
+          <div class="flex flex-wrap items-baseline gap-x-5 gap-y-1">
           <p class="text-sm text-muted">
             <NuxtTime
               v-if="data"
@@ -288,6 +301,7 @@ defineShortcuts({
               <span class="font-semibold text-highlighted tabular-nums">{{ h.n }}</span> {{ h.label }}
             </NuxtLink>
           </p>
+          </div>
         </div>
 
         <!-- Couldn't load anything: say so, never "nothing to do". -->
@@ -346,7 +360,7 @@ defineShortcuts({
           </p>
           <div
             v-if="loading || hasWork"
-            class="grid grid-cols-1 items-start gap-5"
+            class="grid grid-cols-1 items-start gap-x-14 gap-y-10"
             :class="{ 'lg:grid-cols-2': loading || (needs.all && hasPool) }"
           >
             <HomeQueueSection
@@ -422,7 +436,7 @@ defineShortcuts({
 
             <div
               v-if="loading || hasPool"
-              class="grid min-w-0 grid-cols-1 items-start gap-5"
+              class="grid min-w-0 grid-cols-1 items-start gap-10"
               :class="{ 'lg:grid-cols-2': !needs.all && totals?.unassignedChats && totals.unassignedTickets }"
             >
               <HomeQueueSection
@@ -464,7 +478,7 @@ defineShortcuts({
 
           <div
             v-if="hasLater"
-            class="grid grid-cols-1 items-start gap-5"
+            class="grid grid-cols-1 items-start gap-x-14 gap-y-10"
             :class="{ 'lg:grid-cols-2': totals?.comingUp && totals.waiting }"
           >
             <HomeQueueSection

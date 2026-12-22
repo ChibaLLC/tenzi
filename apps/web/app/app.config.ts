@@ -28,8 +28,8 @@ export default defineAppConfig({
     empty: { variants: { variant: { outline: { root: 'rounded-[10px] bg-default ring-0 border border-dashed border-default' } } } },
     dropdownMenu: { slots: { content: 'shadow-float' } },
     popover: { slots: { content: 'shadow-float' } },
-    dashboardSidebar: { slots: { header: 'h-14' } },
-    dashboardNavbar: { slots: { title: 'font-semibold tracking-[-0.01em]' } },
+    dashboardSidebar: { slots: { header: 'h-16' } },
+    dashboardNavbar: { slots: { title: 'text-lg font-extrabold tracking-[-0.03em]' } },
     navigationMenu: {
       slots: { link: 'py-1.5 text-[13.5px]', linkLeadingIcon: 'size-4' },
     },

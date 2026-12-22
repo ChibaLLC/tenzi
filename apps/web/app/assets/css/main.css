@@ -6,8 +6,14 @@
  * for status. Fonts are self-hosted by @nuxt/fonts at build time (no requests to Google from visitors' browsers).
  */
 @theme {
-  --font-sans: "Geist", ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif;
+  --font-sans: "Schibsted Grotesk", ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif;
   --font-mono: "Geist Mono", ui-monospace, SFMono-Regular, Menlo, monospace;
+  /* The frame around the page, and Tenzi's yellow ticket: the same ink and yellow as tenzi.app. */
+  --color-ink: #14151a;
+  --color-ticket: #ffdf3d;
+  /* The paler yellow of an internal note. */
+  --color-note: var(--tenzi-note);
+  --color-note-line: var(--tenzi-note-line);
 }
 
 /*
@@ -47,6 +53,8 @@
   --ui-text-muted: #52525b;
   --ui-text-dimmed: #71717a;
   --shadow-float: 0 8px 24px -8px rgb(0 0 0 / 0.14), 0 2px 6px -2px rgb(0 0 0 / 0.06);
+  --tenzi-note: #fff4c7;
+  --tenzi-note-line: #e8d488;
 }
 
 .dark {
@@ -66,11 +74,12 @@
   --ui-text-muted: #a1a1aa;
   --ui-text-dimmed: #8b8b94;
   --shadow-float: 0 12px 32px -12px rgb(0 0 0 / 0.7);
+  --tenzi-note: #2c260f;
+  --tenzi-note-line: #5e5120;
 }
 
 @layer base {
   html {
-    font-feature-settings: "ss01", "cv11";
     -webkit-font-smoothing: antialiased;
     -moz-osx-font-smoothing: grayscale;
     text-rendering: optimizeLegibility;
@@ -89,10 +98,10 @@
 @layer components {
   /* Page and section titles: tight tracking, as in the rest of the type scale. */
   .title-page {
-    @apply text-2xl font-semibold tracking-[-0.02em] text-highlighted;
+    @apply text-[1.75rem] leading-[1.1] font-extrabold tracking-[-0.035em] text-balance text-highlighted;
   }
   .title-section {
-    @apply text-lg font-semibold tracking-[-0.015em] text-highlighted;
+    @apply text-lg font-bold tracking-[-0.02em] text-highlighted;
   }
   /* Short references (ticket #ABC123, task WEB-12) in mono on a grey chip. */
   .ref-chip {
@@ -105,6 +114,14 @@
   .status-pill::before {
     content: "";
     @apply size-1.5 rounded-full bg-current;
+  }
+  /* A ticket: solid colour with a notch bitten out of each side (the shape of the mark). */
+  .ticket {
+    --notch: 9px;
+    @apply rounded-[10px];
+    mask:
+      radial-gradient(circle var(--notch) at 0 50%, transparent 98%, #000) left / 51% 100% no-repeat,
+      radial-gradient(circle var(--notch) at 100% 50%, transparent 98%, #000) right / 51% 100% no-repeat;
   }
   .shadow-float {
     box-shadow: var(--shadow-float);

@@ -77,8 +77,8 @@ async function onSubmit(event: FormSubmitEvent<Schema>) {
 
 <template>
   <div class="space-y-6">
-    <div class="space-y-1 text-center">
-      <h1 class="text-xl font-semibold text-highlighted">{{ invite ? 'Accept your invitation' : closed && !sso ? 'Invitation needed' : 'Create your account' }}</h1>
+    <div class="space-y-1.5">
+      <h1 class="title-page">{{ invite ? 'Accept your invitation' : closed && !sso ? 'Invitation needed' : 'Create your account' }}</h1>
       <p class="text-sm text-muted">
         <template v-if="invite">
           <span v-if="invite.invitedBy" class="font-medium text-default">{{ invite.invitedBy }}</span>

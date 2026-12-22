@@ -171,7 +171,7 @@ const opsLinks = computed<NavigationMenuItem[]>(() => [
     active: under('/paging'),
     // Open pages nobody has acknowledged; no badge at zero.
     badge: ops.value.pages
-      ? { label: String(ops.value.pages), 'aria-label': `${ops.value.pages} unacknowledged page${ops.value.pages === 1 ? '' : 's'}`, color: 'error' as const, variant: 'solid' as const }
+      ? { label: String(ops.value.pages), 'aria-label': `${ops.value.pages} unacknowledged page${ops.value.pages === 1 ? '' : 's'}`, color: 'warning' as const, variant: 'solid' as const, class: 'bg-ticket text-ink' }
       : undefined,
   },
   { label: 'Status page', icon: 'i-lucide-globe', to: '/issues', active: under('/issues') },
@@ -369,7 +369,11 @@ useNewPublicIssueToasts()
 // The sidebar's size and state are kept in a cookie: keep it with this site when others share the host.
 const sidebarCookie = { path: useSitePaths().cookiePath, sameSite: 'lax' as const }
 // Phones and tablets (the sidebar is a drawer there): rows at least 44 px tall to tap.
-const navUi = { linkTrailingBadge: 'tabular-nums', link: 'max-lg:min-h-11' }
+const navUi = {
+  linkTrailingBadge: 'tabular-nums',
+  link: 'max-lg:min-h-11 font-medium text-toned hover:text-white data-active:text-white data-active:before:bg-white/12 hover:before:bg-white/6',
+  linkLeadingIcon: 'text-white/55 group-hover:text-white group-data-active:text-white',
+}
 </script>
 
 <template>
@@ -378,9 +382,9 @@ const navUi = { linkTrailingBadge: 'tabular-nums', link: 'max-lg:min-h-11' }
       v-model:open="sidebarOpen"
       collapsible
       resizable
-      class="bg-muted"
+      class="dark border-transparent bg-ink text-default"
       :toggle="{ class: 'size-11 justify-center' }"
-      :ui="{ footer: 'lg:border-t lg:border-default', content: 'sidebar-drawer-safe-area' }"
+      :ui="{ footer: 'lg:border-t lg:border-white/10', content: 'sidebar-drawer-safe-area dark bg-ink text-default' }"
       :menu="{ content: { onCloseAutoFocus: restoreMoreFocus } }"
     >
       <template #header="{ collapsed }">
@@ -392,11 +396,11 @@ const navUi = { linkTrailingBadge: 'tabular-nums', link: 'max-lg:min-h-11' }
       <template #default="{ collapsed }">
         <div class="@container flex items-center gap-1.5" :class="collapsed && 'flex-col'">
           <UTooltip text="Search or jump to" :kbds="['meta', 'k']" :disabled="collapsed">
-            <UDashboardSearchButton :collapsed="collapsed" class="min-w-0 bg-transparent ring-default max-lg:min-h-11" :class="!collapsed && 'flex-1'" :ui="{ trailing: 'lg:hidden lg:@min-[12.5rem]:flex' }" />
+            <UDashboardSearchButton :collapsed="collapsed" class="min-w-0 bg-white/8 text-white/70 ring-0 hover:bg-white/12 max-lg:min-h-11" :class="!collapsed && 'flex-1'" :ui="{ trailing: 'lg:hidden lg:@min-[12.5rem]:flex' }" />
           </UTooltip>
           <UDropdownMenu v-if="internal" :items="createItems" :content="{ align: 'end' }">
             <!-- Neutral: each page's own main action is the one accent in view. -->
-            <UButton icon="i-lucide-plus" square color="neutral" variant="outline" aria-label="New" title="New" class="max-lg:size-11 max-lg:justify-center" />
+            <UButton icon="i-lucide-plus" square color="neutral" variant="ghost" aria-label="New" title="New" class="shrink-0 bg-white/8 hover:bg-white/12 max-lg:size-11 max-lg:justify-center" />
           </UDropdownMenu>
         </div>
         <UButton
@@ -460,7 +464,7 @@ const navUi = { linkTrailingBadge: 'tabular-nums', link: 'max-lg:min-h-11' }
               variant="ghost"
               block
               :square="collapsed"
-              class="gap-1.5 px-2.5 text-[13.5px] data-[state=open]:bg-elevated max-lg:min-h-11"
+              class="gap-1.5 px-2.5 text-[13.5px] hover:bg-white/6 data-[state=open]:bg-white/12 max-lg:min-h-11"
               :label="collapsed ? undefined : user?.name"
               :trailing-icon="collapsed ? undefined : 'i-lucide-chevrons-up-down'"
               :aria-label="`Account menu for ${user?.name ?? 'you'}`"

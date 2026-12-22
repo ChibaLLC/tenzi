@@ -31,8 +31,8 @@ async function onSubmit(event: FormSubmitEvent<Schema>) {
 
 <template>
   <div class="space-y-6">
-    <div class="space-y-1 text-center">
-      <h1 class="text-xl font-semibold text-highlighted">Forgot your password?</h1>
+    <div class="space-y-1.5">
+      <h1 class="title-page">Forgot your password?</h1>
       <p class="text-sm text-muted">We'll email you a link to choose a new one.</p>
     </div>
 
